@@ -295,7 +295,7 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                                                     key={cat.value}
                                                     className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${formData.category === cat.value
                                                         ? 'border-[#08482d] bg-[#edf3e3] dark:bg-emerald-950/40'
-                                                        : 'border-border hover:border-cyan-300 hover:bg-muted/50'
+                                                        : 'border-[#d7e2c7] dark:border-slate-700 hover:border-[#08482d] hover:bg-[#f5f8ef] dark:hover:bg-emerald-950/20'
                                                         }`}
                                                 >
                                                     <RadioGroupItem value={cat.value} id={cat.value} className="mt-1" />

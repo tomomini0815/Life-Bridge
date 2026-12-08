@@ -47,6 +47,7 @@ export function DashboardHome({
   const [activeTab, setActiveTab] = useState<'overview' | 'timeline'>('overview');
   const [profile, setProfile] = useState<any>(null);
   const [expandedRecId, setExpandedRecId] = useState<string | null>(null);
+  const [showAllRecommendations, setShowAllRecommendations] = useState(false);
   const [showAllUrgentTasks, setShowAllUrgentTasks] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [menuVisibility, setMenuVisibility] = useState<Record<string, boolean>>({});
@@ -293,18 +294,44 @@ export function DashboardHome({
 
           {/* Recommendations Section */}
           {visibleRecommendations.length > 0 && profile?.name && profile.name !== 'ゲスト' && (
-            <section className="space-y-4">
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em]">
-                  あなたへのおすすめ
-                </h2>
-                <span className="text-xs text-[#5e5e61] dark:text-slate-400">
-                  プロフィール情報に基づく提案
-                </span>
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h2 className="text-base sm:text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em] truncate">
+                    あなたへのおすすめ
+                  </h2>
+                  <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-[#dce9cc] text-[#08482d] dark:bg-emerald-950/50 dark:text-emerald-300 shrink-0">
+                    {visibleRecommendations.length} 件
+                  </span>
+                </div>
+
+                {visibleRecommendations.length > 6 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllRecommendations((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#08482d] dark:text-emerald-300 hover:underline shrink-0"
+                  >
+                    {showAllRecommendations ? (
+                      <>
+                        折りたたむ
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        すべて見る
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <span className="text-xs text-[#5e5e61] dark:text-slate-400 shrink-0">
+                    プロフィール情報に基づく提案
+                  </span>
+                )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {visibleRecommendations.map((rec) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                {(showAllRecommendations ? visibleRecommendations : visibleRecommendations.slice(0, 6)).map((rec) => (
                   <div
                     key={rec.id}
                     className="rounded-[20px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-5 flex flex-col justify-between transition-colors hover:border-[#08482d]/45"
@@ -501,28 +528,6 @@ export function DashboardHome({
                   </button>
                 ))}
               </div>
-
-              {allUrgentTasks.length > 4 && (
-                <div className="mt-3 pt-2.5 border-t border-[#edf3e3] dark:border-slate-800 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllUrgentTasks((prev) => !prev)}
-                    className="w-full sm:w-auto h-9 px-5 rounded-full bg-[#f5f8ef] hover:bg-[#e6efdb] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#d7e2c7] dark:border-slate-700 text-xs font-semibold text-[#08482d] dark:text-emerald-300 inline-flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    {showAllUrgentTasks ? (
-                      <>
-                        最初の4件のみ表示に戻す
-                        <ChevronUp className="w-3.5 h-3.5" />
-                      </>
-                    ) : (
-                      <>
-                        残り {allUrgentTasks.length - 4} 件をすべて表示（全 {allUrgentTasks.length} 件）
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
             </section>
           )}
 
