@@ -23,54 +23,44 @@ export function ProgressRing({
 
   return (
     <div className={cn("relative inline-flex items-center justify-center", className)}>
-      <svg width={size} height={size} className="transform -rotate-90 drop-shadow-lg">
+      <svg width={size} height={size} className="transform -rotate-90">
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={isWhite ? "rgba(255,255,255,0.2)" : "hsl(var(--muted))"}
+          stroke={isWhite ? "rgba(255,255,255,0.2)" : "#dae7c7"}
           strokeWidth={strokeWidth}
-          className={isWhite ? "" : "opacity-30"}
         />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={isWhite ? "white" : "url(#gradient)"}
+          stroke={isWhite ? "#f5f8ef" : "#08482d"}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className={cn(
-            "transition-all duration-1000 ease-out",
-            !isWhite && "filter drop-shadow-[0_0_4px_rgba(20,184,166,0.4)]"
-          )}
+          className="transition-all duration-700 ease-out"
         />
-        {!isWhite && (
-          <defs>
-            <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="hsl(var(--primary))" />
-              <stop offset="100%" stopColor="hsl(var(--accent))" />
-            </linearGradient>
-          </defs>
-        )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className={cn(
-          "font-bold font-display leading-none flex items-baseline tracking-tight", 
-          size <= 60 ? "text-sm" : size <= 80 ? "text-lg" : "text-3xl",
-          isWhite ? "text-white" : "text-foreground"
+          "font-bold leading-none flex items-baseline tracking-[-0.03em]",
+          size <= 64 ? "text-sm" : size <= 84 ? "text-base" : "text-2xl",
+          isWhite ? "text-[#f5f8ef]" : "text-[#101410] dark:text-slate-100"
         )}>
           {Math.round(progress)}
-          <span className={size <= 80 ? "text-[0.6em] ml-0.5" : "text-xl ml-1"}>%</span>
+          <span className={size <= 84 ? "text-[0.65em] ml-0.5 font-semibold" : "text-sm ml-0.5 font-semibold"}>%</span>
         </span>
-        <span className={cn(
-          size <= 60 ? "text-[9px] scale-90" : size <= 80 ? "text-[10px] mt-1" : "text-xs mt-1", 
-          isWhite ? "text-white/80" : "text-muted-foreground",
-          "leading-none font-medium"
-        )}>完了</span>
+        {size >= 68 && (
+          <span className={cn(
+            size <= 84 ? "text-[9px] mt-0.5" : "text-[11px] mt-1",
+            isWhite ? "text-[#dae7c7]" : "text-[#5e5e61] dark:text-slate-400",
+            "leading-none font-medium"
+          )}>完了</span>
+        )}
       </div>
     </div>
   );

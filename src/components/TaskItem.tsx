@@ -1,8 +1,7 @@
 import { Task } from '@/types/lifeEvent';
 import { cn } from '@/lib/utils';
-import { Check, Clock, FileText, MapPin, Wifi, AlertCircle, ChevronDown, Coins, Briefcase, Landmark, ExternalLink } from 'lucide-react';
+import { Check, ChevronDown, ExternalLink, Star } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from './ui/button';
 
 interface TaskItemProps {
   task: Task;
@@ -12,33 +11,19 @@ interface TaskItemProps {
   eventColor: string;
 }
 
-const priorityStyles = {
-  high: 'border-l-red-500 bg-red-50/50 dark:bg-red-900/10 hover:bg-red-50/80',
-  medium: 'border-l-amber-500 bg-amber-50/50 dark:bg-amber-900/10 hover:bg-amber-50/80',
-  low: 'border-l-emerald-500 bg-emerald-50/50 dark:bg-emerald-900/10 hover:bg-emerald-50/80',
-};
-
-const categoryIcons = {
-  government: Landmark,
-  benefit: Coins,
-  private: Briefcase,
-};
-
 const categoryLabels = {
   government: '行政手続き',
   benefit: '給付金申請',
-  private: '自己管理',
+  private: '民間・自己管理',
 };
 
-const categoryStyles = {
-  government: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
-  benefit: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300',
-  private: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-};
-
-export function TaskItem({ task, onToggle, onToggleUrgent, isUserUrgent, eventColor }: TaskItemProps) {
+export function TaskItem({
+  task,
+  onToggle,
+  onToggleUrgent,
+  isUserUrgent,
+}: TaskItemProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const CategoryIcon = categoryIcons[task.category];
 
   const handleExternalLink = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -47,171 +32,166 @@ export function TaskItem({ task, onToggle, onToggleUrgent, isUserUrgent, eventCo
     }
   };
 
+  const isUrgent = isUserUrgent || task.priority === 'high';
+
   return (
-    <>
-      <div
-        className={cn(
-          "group rounded-2xl border-l-[6px] transition-all duration-300 overflow-hidden",
-          "glass-light hover:glass-medium shadow-sm hover:shadow-lg border-y border-r border-border/50",
-          task.completed ? "opacity-60 grayscale-[0.5] border-l-muted hover:opacity-80" : priorityStyles[task.priority]
-        )}
-      >
-        <div
-          className="p-5 cursor-pointer"
-          onClick={() => setIsExpanded(!isExpanded)}
-        >
-          <div className="flex items-start gap-4">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggle(task.id);
-              }}
-              className={cn(
-                "w-7 h-7 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5",
-                "transition-all duration-300 shadow-sm",
-                task.completed
-                  ? "bg-primary border-primary text-primary-foreground scale-110"
-                  : "border-muted-foreground/30 bg-background hover:border-primary hover:scale-110"
+    <div
+      className={cn(
+        'group rounded-[18px] border transition-all duration-200 overflow-hidden',
+        task.completed
+          ? 'bg-[#edf3e3]/55 dark:bg-slate-900/50 border-[#e4ecd8] dark:border-slate-800/80'
+          : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/45 hover:shadow-[0_10px_26px_-16px_rgba(8,72,45,0.14)]'
+      )}
+    >
+      <div className="p-3.5 sm:p-4 cursor-pointer" onClick={() => setIsExpanded(!isExpanded)}>
+        <div className="flex items-start gap-3">
+          {/* Check Button */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle(task.id);
+            }}
+            aria-label={task.completed ? `${task.title}を未完了に戻す` : `${task.title}を完了にする`}
+            className={cn(
+              'w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center flex-shrink-0 mt-0.5 transition-colors',
+              task.completed
+                ? 'bg-[#08482d] border-[#08482d] text-[#f5f8ef]'
+                : 'border-[#08482d]/35 bg-white dark:bg-slate-900 hover:border-[#08482d]'
+            )}
+          >
+            {task.completed && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+          </button>
+
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            {/* Subtle Metadata Row (Larger for crisp legibility) */}
+            <div className="flex items-center gap-2 mb-1.5 flex-wrap text-xs">
+              <span className="font-semibold text-[#5e5e61] dark:text-slate-400 bg-[#f5f8ef] dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
+                {categoryLabels[task.category]}
+              </span>
+
+              {task.benefitAmount && (
+                <span className="font-bold text-[#9a631d] dark:text-amber-300 bg-[#f6ecd8] dark:bg-amber-950/50 px-2.5 py-0.5 rounded-full">
+                  +¥{task.benefitAmount.toLocaleString()}
+                </span>
               )}
-            >
-              {task.completed && <Check className="w-4 h-4 stroke-[3]" />}
-            </button>
 
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <span className={cn(
-                  "inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg",
-                  categoryStyles[task.category]
-                )}>
-                  <CategoryIcon className="w-3.5 h-3.5" />
-                  {categoryLabels[task.category]}
+              {task.deadline && (
+                <span className="font-medium text-[#5e5e61] dark:text-slate-400">
+                  期限: <strong className="text-[#101410] dark:text-slate-200">{task.deadline}</strong>
                 </span>
+              )}
+            </div>
 
-                {task.benefitAmount && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 shadow-sm">
-                    <Coins className="w-3.5 h-3.5" />
-                    {task.benefitAmount.toLocaleString()}円
-                  </span>
+            {/* Title Row */}
+            <div className="flex items-center justify-between gap-2.5">
+              <h4
+                className={cn(
+                  'font-bold text-base text-[#101410] dark:text-slate-100 leading-snug',
+                  task.completed && 'line-through text-[#5e5e61] dark:text-slate-500'
                 )}
+              >
+                {task.title}
+              </h4>
 
-                {task.deadline && (
-                  <span className={cn(
-                    "inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg",
-                    "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
-                  )}>
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    {task.deadline}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleUrgent(task.id);
-                    }}
-                    className={cn(
-                      "p-1 rounded hover:bg-secondary transition-colors focus:ring-2 focus:outline-none focus:ring-amber-500/50",
-                      isUserUrgent || task.priority === 'high' ? "text-amber-500 hover:text-amber-600" : "text-muted-foreground/30 hover:text-amber-500/80"
-                    )}
-                    title={isUserUrgent || task.priority === 'high' ? "要対応タスク" : "要対応に追加"}
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill={isUserUrgent || task.priority === 'high' ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                    </svg>
-                  </button>
-                  <h4 className={cn(
-                    "font-bold text-lg text-foreground transition-all duration-300",
-                    task.completed && "line-through text-muted-foreground"
-                  )}>
-                    {task.title}
-                  </h4>
-                </div>
-                <div className="flex items-center gap-2">
-                  <ChevronDown
-                    className={cn(
-                      "w-5 h-5 text-muted-foreground transition-transform duration-300 flex-shrink-0",
-                      isExpanded && "rotate-180"
-                    )}
-                  />
-                </div>
-              </div>
-
-              <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed line-clamp-2 group-hover:line-clamp-none transition-all">
-                {task.description}
-              </p>
-
-              <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground font-medium">
-                <span className="flex items-center gap-1.5 bg-secondary/50 px-2 py-1 rounded-md">
-                  <Clock className="w-3.5 h-3.5" />
-                  所要時間: {task.estimatedTime}
-                </span>
-                {task.isOnline && (task.category === 'government' || task.category === 'benefit') && (
-                  <span className="flex items-center gap-1.5 text-green-600 bg-green-50 dark:bg-green-900/20 px-2 py-1 rounded-md">
-                    <Wifi className="w-3.5 h-3.5" />
-                    オンライン申請可
-                  </span>
-                )}
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleUrgent(task.id);
+                  }}
+                  className={cn(
+                    'p-1.5 rounded-full transition-colors',
+                    isUrgent
+                      ? 'text-[#b87a2b] dark:text-amber-400'
+                      : 'text-[#d7e2c7] hover:text-[#5e5e61]'
+                  )}
+                  title={isUrgent ? '要対応タスク' : '要対応に追加'}
+                >
+                  <Star className={cn('w-4 h-4', isUrgent && 'fill-current')} />
+                </button>
+                <ChevronDown
+                  className={cn(
+                    'w-4 h-4 text-[#5e5e61] transition-transform duration-200',
+                    isExpanded && 'rotate-180'
+                  )}
+                />
               </div>
             </div>
-          </div>
-        </div>
 
-        <div className={cn(
-          "grid transition-all duration-300 ease-in-out border-t border-border/10 bg-white/30 dark:bg-black/10",
-          isExpanded ? "grid-rows-[1fr] opacity-100 py-4" : "grid-rows-[0fr] opacity-0 py-0"
-        )}>
-          <div className="overflow-hidden px-5">
-            <div className="flex flex-col md:flex-row gap-6">
-              <div className="flex-1 space-y-3">
-                <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                  <FileText className="w-4 h-4" />
-                  {task.category === 'private' ? '準備するもの' : '必要書類'}
-                </h5>
-                <ul className="space-y-2">
-                  {task.requiredDocs.length > 0 ? (
-                    task.requiredDocs.map((doc, i) => (
-                      <li key={i} className="text-sm flex items-start gap-3 p-2 rounded-lg hover:bg-background/50 transition-colors">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 flex-shrink-0" />
-                        <span className="text-foreground/90">{doc}</span>
-                      </li>
-                    ))
-                  ) : (
-                    <li className="text-sm text-muted-foreground italic px-2">特になし</li>
-                  )}
-                </ul>
+            <p className="text-sm text-[#5e5e61] dark:text-slate-400 mt-1 leading-relaxed line-clamp-2">
+              {task.description}
+            </p>
 
-                {/* External Link Button */}
-                {task.officialUrl && !task.completed && (
-                  <div className="mt-4">
-                    <Button
-                      onClick={handleExternalLink}
-                      className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md transition-all group/link"
-                    >
-                      <ExternalLink className="w-4 h-4 mr-2 group-hover/link:translate-x-1 transition-transform" />
-                      {(task.category === 'government' || task.category === 'benefit') && task.isOnline 
-                        ? "オンライン申請サイトへ" 
-                        : "公式サイトで詳しく見る"}
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex-1 space-y-3">
-                <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                  <MapPin className="w-4 h-4" />
-                  {task.category === 'private' ? '実施方法・窓口' : '提出先・方法'}
-                </h5>
-                <div className="p-3 rounded-xl bg-background/50 border border-border/50">
-                  <p className="text-sm font-medium">{task.submitTo || (task.category === 'private' ? '自己実施' : '未定')}</p>
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400">
+              <span>所要時間: {task.estimatedTime}</span>
+              {task.isOnline && (task.category === 'government' || task.category === 'benefit') && (
+                <span className="font-semibold text-[#08482d] dark:text-emerald-300">
+                  オンライン申請可
+                </span>
+              )}
             </div>
           </div>
         </div>
       </div>
-    </>
+
+      {/* Expandable Details */}
+      <div
+        className={cn(
+          'grid transition-all duration-200 ease-out border-t border-[#edf3e3] dark:border-slate-800 bg-[#fafcf7] dark:bg-slate-950/40',
+          isExpanded ? 'grid-rows-[1fr] opacity-100 py-3.5' : 'grid-rows-[0fr] opacity-0 py-0 border-t-0'
+        )}
+      >
+        <div className="overflow-hidden px-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <h5 className="text-xs font-bold text-[#5e5e61] dark:text-slate-400 uppercase tracking-wider">
+                {task.category === 'private' ? '準備するもの' : '必要書類'}
+              </h5>
+              <ul className="space-y-1.5">
+                {task.requiredDocs.length > 0 ? (
+                  task.requiredDocs.map((doc, i) => (
+                    <li key={i} className="text-sm flex items-start gap-2.5 text-[#101410] dark:text-slate-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#08482d] mt-2 flex-shrink-0" />
+                      <span>{doc}</span>
+                    </li>
+                  ))
+                ) : (
+                  <li className="text-sm text-[#5e5e61]">特になし</li>
+                )}
+              </ul>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="space-y-1.5">
+                <h5 className="text-xs font-bold text-[#5e5e61] dark:text-slate-400 uppercase tracking-wider">
+                  {task.category === 'private' ? '実施方法・窓口' : '提出先・方法'}
+                </h5>
+                <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                  <p className="text-sm font-medium text-[#101410] dark:text-slate-200">
+                    {task.submitTo || (task.category === 'private' ? '自己実施' : '未定')}
+                  </p>
+                </div>
+              </div>
+
+              {task.officialUrl && !task.completed && (
+                <button
+                  type="button"
+                  onClick={handleExternalLink}
+                  className="w-full h-10 px-4 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  {(task.category === 'government' || task.category === 'benefit') && task.isOnline
+                    ? 'オンライン申請サイトへ'
+                    : '公式サイトで詳しく見る'}
+                  <ExternalLink className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

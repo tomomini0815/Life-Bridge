@@ -248,32 +248,31 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
     };
 
     const content = (
-        <div className="w-full space-y-8 animate-fade-in pb-12">
-            {/* Header */}
-            <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg">
-                    <HelpCircle className="w-8 h-8 text-white" />
-                </div>
-                <div>
-                    <h1 className="text-3xl font-bold text-foreground">お問い合わせ＆サポート</h1>
-                    <p className="text-muted-foreground mt-1">
-                        困ったときのガイドとよくある質問
-                    </p>
-                </div>
+        <div className="w-full space-y-4 animate-fade-in pb-8">
+            {/* Studio Header */}
+            <div className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-4 sm:p-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#08482d] dark:text-emerald-300 mb-0.5">
+                    Support &amp; FAQ
+                </p>
+                <h1 className="text-2xl sm:text-[28px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.025em]">
+                    お問い合わせ＆サポート
+                </h1>
+                <p className="text-sm sm:text-[15px] text-[#5e5e61] dark:text-slate-400 mt-1">
+                    困ったときの使い方ガイドと、よくある質問・お問い合わせ窓口
+                </p>
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* Left Column: Contact & Feedback Form */}
                 <div className="space-y-6 flex flex-col">
 
                     {/* Inquiry & Feedback Form */}
-                    <Card className="border-border/50 shadow-sm glass-medium flex-1 flex flex-col">
+                    <Card className="border-[#d7e2c7] dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[22px] shadow-none flex-1 flex flex-col">
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <MessageCircle className="w-5 h-5 text-cyan-600" />
+                            <CardTitle className="text-lg font-bold text-[#101410] dark:text-slate-100">
                                 お問い合わせ・フィードバック
                             </CardTitle>
-                            <CardDescription>
+                            <CardDescription className="text-xs sm:text-sm text-[#5e5e61]">
                                 機能の不具合やご要望、その他ご不明な点がございましたら、お気軽にお問い合わせください。
                             </CardDescription>
                         </CardHeader>
@@ -295,7 +294,7 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                                                 <label
                                                     key={cat.value}
                                                     className={`flex items-start gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${formData.category === cat.value
-                                                        ? 'border-cyan-500 bg-cyan-50 dark:bg-cyan-950/30'
+                                                        ? 'border-[#08482d] bg-[#edf3e3] dark:bg-emerald-950/40'
                                                         : 'border-border hover:border-cyan-300 hover:bg-muted/50'
                                                         }`}
                                                 >
@@ -442,7 +441,7 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                                 <Button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className="w-full gap-2 bg-gradient-to-r from-emerald-400 to-cyan-500 hover:from-emerald-500 hover:to-cyan-600 text-white shadow-md"
+                                    className="w-full h-11 rounded-full gap-2 bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] font-semibold shadow-none"
                                 >
                                     {isSubmitting ? (
                                         <>
@@ -474,8 +473,8 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                         </CardHeader>
                         <CardContent className="space-y-3.5 flex-1">
                             <div className="flex items-start gap-3">
-                                <div className="mt-0.5 p-2 rounded-lg bg-gradient-to-br from-emerald-50 to-cyan-50 dark:from-emerald-950/30 dark:to-cyan-950/30 flex-shrink-0">
-                                    <UserPlus className="w-5 h-5 text-emerald-600" />
+                                <div className="mt-0.5 p-2 rounded-xl bg-[#edf3e3] dark:bg-slate-800 flex-shrink-0">
+                                    <UserPlus className="w-5 h-5 text-[#08482d] dark:text-emerald-300" />
                                 </div>
                                 <div className="space-y-1 flex-1 min-w-0">
                                     <h3 className="font-semibold text-foreground">1. アカウント作成・ログイン</h3>
@@ -484,8 +483,8 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                             </div>
                             <Separator />
                             <div className="flex items-start gap-3">
-                                <div className="mt-0.5 p-2 rounded-lg bg-gradient-to-br from-emerald-50 to-cyan-50 dark:from-emerald-950/30 dark:to-cyan-950/30 flex-shrink-0">
-                                    <Calendar className="w-5 h-5 text-emerald-600" />
+                                <div className="mt-0.5 p-2 rounded-xl bg-[#edf3e3] dark:bg-slate-800 flex-shrink-0">
+                                    <Calendar className="w-5 h-5 text-[#08482d] dark:text-emerald-300" />
                                 </div>
                                 <div className="space-y-1 flex-1 min-w-0">
                                     <h3 className="font-semibold text-foreground">2. ライフイベント・目標の設定</h3>
@@ -494,8 +493,8 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                             </div>
                             <Separator />
                             <div className="flex items-start gap-3">
-                                <div className="mt-0.5 p-2 rounded-lg bg-gradient-to-br from-emerald-50 to-cyan-50 dark:from-emerald-950/30 dark:to-cyan-950/30 flex-shrink-0">
-                                    <ListChecks className="w-5 h-5 text-emerald-600" />
+                                <div className="mt-0.5 p-2 rounded-xl bg-[#edf3e3] dark:bg-slate-800 flex-shrink-0">
+                                    <ListChecks className="w-5 h-5 text-[#08482d] dark:text-emerald-300" />
                                 </div>
                                 <div className="space-y-1 flex-1 min-w-0">
                                     <h3 className="font-semibold text-foreground">3. タスクリストを確認</h3>
@@ -504,8 +503,8 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                             </div>
                             <Separator />
                             <div className="flex items-start gap-3">
-                                <div className="mt-0.5 p-2 rounded-lg bg-gradient-to-br from-emerald-50 to-cyan-50 dark:from-emerald-950/30 dark:to-cyan-950/30 flex-shrink-0">
-                                    <FileText className="w-5 h-5 text-emerald-600" />
+                                <div className="mt-0.5 p-2 rounded-xl bg-[#edf3e3] dark:bg-slate-800 flex-shrink-0">
+                                    <FileText className="w-5 h-5 text-[#08482d] dark:text-emerald-300" />
                                 </div>
                                 <div className="space-y-1 flex-1 min-w-0">
                                     <h3 className="font-semibold text-foreground">4. 手続きを実行</h3>
@@ -514,8 +513,8 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                             </div>
                             <Separator />
                             <div className="flex items-start gap-3">
-                                <div className="mt-0.5 p-2 rounded-lg bg-gradient-to-br from-emerald-50 to-cyan-50 dark:from-emerald-950/30 dark:to-cyan-950/30 flex-shrink-0">
-                                    <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                                <div className="mt-0.5 p-2 rounded-xl bg-[#edf3e3] dark:bg-slate-800 flex-shrink-0">
+                                    <CheckCircle2 className="w-5 h-5 text-[#08482d] dark:text-emerald-300" />
                                 </div>
                                 <div className="space-y-1 flex-1 min-w-0">
                                     <h3 className="font-semibold text-foreground">5. 完了チェック</h3>
@@ -524,8 +523,8 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                             </div>
                             <Separator />
                             <div className="flex items-start gap-3">
-                                <div className="mt-0.5 p-2 rounded-lg bg-gradient-to-br from-emerald-50 to-cyan-50 dark:from-emerald-950/30 dark:to-cyan-950/30 flex-shrink-0">
-                                    <MessageCircle className="w-5 h-5 text-emerald-600" />
+                                <div className="mt-0.5 p-2 rounded-xl bg-[#edf3e3] dark:bg-slate-800 flex-shrink-0">
+                                    <MessageCircle className="w-5 h-5 text-[#08482d] dark:text-emerald-300" />
                                 </div>
                                 <div className="space-y-1 flex-1 min-w-0">
                                     <h3 className="font-semibold text-foreground">6. AIコンシェルジュに相談</h3>
@@ -538,25 +537,25 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                             {/* Latest Updates Section */}
                             <div className="space-y-3">
                                 <div className="flex items-center gap-2">
-                                    <Sparkles className="w-5 h-5 text-cyan-600" />
+                                    <Sparkles className="w-5 h-5 text-[#08482d] dark:text-emerald-300" />
                                     <h3 className="font-semibold text-foreground">最新アップデート</h3>
                                 </div>
                                 <div className="space-y-2.5">
-                                    <div className="flex items-start gap-2.5 p-3 rounded-lg bg-gradient-to-br from-cyan-50/50 to-blue-50/50 dark:from-cyan-950/20 dark:to-blue-950/20 border border-cyan-100 dark:border-cyan-900/30">
-                                        <Zap className="w-4 h-4 text-cyan-600 mt-0.5 flex-shrink-0" />
+                                    <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#fafcf7] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700">
+                                        <Zap className="w-4 h-4 text-[#08482d] dark:text-emerald-300 mt-0.5 flex-shrink-0" />
                                         <div className="space-y-0.5 flex-1 min-w-0">
                                             <p className="text-sm font-medium text-foreground">AIライフプランニング（タイムライン）進化</p>
                                             <p className="text-xs text-muted-foreground">現在（2026年）から始まる詳細な未来予想図をAIが描きます。具体的なタスクや資金額も併せて提案。</p>
                                         </div>
                                     </div>
-                                    <div className="flex items-start gap-2.5 p-3 rounded-lg bg-gradient-to-br from-emerald-50/50 to-teal-50/50 dark:from-emerald-950/20 dark:to-teal-950/20 border border-emerald-100 dark:border-emerald-900/30">
-                                        <TrendingUp className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                                    <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#fafcf7] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700">
+                                        <TrendingUp className="w-4 h-4 text-[#08482d] dark:text-emerald-300 mt-0.5 flex-shrink-0" />
                                         <div className="space-y-0.5 flex-1 min-w-0">
                                             <p className="text-sm font-medium text-foreground">目標逆算プランを11カテゴリに拡充</p>
                                             <p className="text-xs text-muted-foreground">結婚から相続まで、主要なライフイベント全ての詳細な逆算プランが利用可能になりました。</p>
                                         </div>
                                     </div>
-                                    <div className="flex items-start gap-2.5 p-3 rounded-lg bg-gradient-to-br from-violet-50/50 to-purple-50/50 dark:from-violet-950/20 dark:to-purple-950/20 border border-violet-100 dark:border-violet-900/30">
+                                    <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#fafcf7] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700">
                                         <MessageCircle className="w-4 h-4 text-violet-600 mt-0.5 flex-shrink-0" />
                                         <div className="space-y-0.5 flex-1 min-w-0">
                                             <p className="text-sm font-medium text-foreground">AIコンシェルジュの回答精度向上</p>
@@ -574,7 +573,7 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
             <Card className="border-border/50 shadow-sm glass-medium mt-6">
                 <CardHeader>
                     <div className="flex items-center gap-2">
-                        <FileQuestion className="w-5 h-5 text-cyan-600" />
+                        <FileQuestion className="w-5 h-5 text-[#08482d] dark:text-emerald-300" />
                         <CardTitle className="text-2xl">よくある質問</CardTitle>
                     </div>
                     <CardDescription>カテゴリー別に整理されたFAQ</CardDescription>
@@ -625,7 +624,7 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                                             <Card key={index} className="border-border/50 shadow-sm hover:shadow-md transition-all glass-medium">
                                                 <CardHeader className="pb-3">
                                                     <CardTitle className="text-base font-semibold text-foreground flex items-start gap-2">
-                                                        <HelpCircle className="w-4 h-4 mt-0.5 text-cyan-600 flex-shrink-0" />
+                                                        <HelpCircle className="w-4 h-4 mt-0.5 text-[#08482d] dark:text-emerald-300 flex-shrink-0" />
                                                         <span>{faq.question}</span>
                                                     </CardTitle>
                                                 </CardHeader>

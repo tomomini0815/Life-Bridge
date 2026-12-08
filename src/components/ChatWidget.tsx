@@ -14,9 +14,10 @@ interface ChatWidgetProps {
   currentContext?: UserContext;
   onSelectEvent?: (eventId: string | null) => void;
   externalIsOpen?: boolean;
+  openTrigger?: number;
 }
 
-export function ChatWidget({ currentContext = 'general', onSelectEvent, externalIsOpen }: ChatWidgetProps) {
+export function ChatWidget({ currentContext = 'general', onSelectEvent, externalIsOpen, openTrigger }: ChatWidgetProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
@@ -30,7 +31,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
         setIsMinimized(false);
       }
     }
-  }, [externalIsOpen]);
+  }, [externalIsOpen, openTrigger]);
 
   const [messages, setMessages] = useState<AiMessage[]>([
     {
@@ -38,7 +39,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
       role: 'assistant',
       content: 'こんにちは！LifeBridgeコンシェルジュです。\nどのようなライフイベントについてお手伝いしましょうか？',
       timestamp: new Date(),
-      actions: ['💒 結婚', '👶 出産', '💼 転職', '🏠 引越し', '🤝 介護', 'その他'],
+      actions: ['結婚の手続き', '出産・給付金', '転職・退職', '引越し手続き', '介護・福祉', 'その他'],
     }
   ]);
   const [input, setInput] = useState('');
@@ -447,7 +448,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
             onClick={() => { setIsOpen(true); setHasUnread(false); }}
           >
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#08482d] flex items-center justify-center shrink-0">
                 <Sparkles className="w-4 h-4 text-white" />
               </div>
               <div className="text-xs">
@@ -486,7 +487,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
             }}
             className={cn(
               "rounded-full",
-              "bg-gradient-to-tr from-teal-500 to-emerald-500 shadow-lg shadow-teal-500/30 text-white",
+              "bg-[#08482d] hover:bg-[#0c5c3a] shadow-lg shadow-[#08482d]/25 text-[#f5f8ef]",
               "flex items-center justify-center relative overflow-hidden group",
               "transition-all duration-300 hover:scale-110",
               isOpen && "rotate-90 scale-0 opacity-0",
@@ -513,8 +514,8 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
         <div className={cn(
           "p-4 flex items-center justify-between shadow-md relative z-10 transition-colors duration-500",
           isEmpathyMode
-            ? "bg-gradient-to-r from-rose-400 via-orange-300 to-rose-400"
-            : "bg-gradient-to-r from-teal-500 via-emerald-500 to-teal-500"
+            ? "bg-[#7a4b47]"
+            : "bg-[#08482d]"
         )}>
           <div className="flex items-center gap-3">
             <div className="relative">
@@ -531,7 +532,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
               >
                 <div className={cn(
                   "relative w-7 h-4 rounded-full transition-all duration-500 flex items-center p-0.5",
-                  isEmpathyMode ? "bg-rose-400/80 shadow-[0_0_8px_rgba(244,63,94,0.3)]" : "bg-emerald-400/80 shadow-[0_0_8px_rgba(16,185,129,0.3)]"
+                  isEmpathyMode ? "bg-[#f2dedb]" : "bg-[#dae7c7]"
                 )}>
                   <div className={cn(
                     "w-3 h-3 bg-white rounded-full shadow-md transition-all duration-500 cubic-bezier(0.34, 1.56, 0.64, 1)",
@@ -590,8 +591,8 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
                     : cn(
                       "text-white rounded-2xl rounded-tr-sm transition-colors duration-500",
                       isEmpathyMode
-                        ? "bg-gradient-to-br from-rose-400 to-orange-300"
-                        : "bg-gradient-to-br from-teal-500 to-emerald-600"
+                        ? "bg-[#7a4b47]"
+                        : "bg-[#08482d]"
                     )
                 )}
               >
@@ -615,7 +616,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
                                 <Checkbox
                                   id={itemId}
                                   defaultChecked={isChecked}
-                                  className="border-slate-300 data-[state=checked]:bg-teal-500 data-[state=checked]:border-teal-500"
+                                  className="border-[#d7e2c7] data-[state=checked]:bg-[#08482d] data-[state=checked]:border-[#08482d]"
                                 />
                               </div>
                               <label
@@ -703,7 +704,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
                         "text-xs px-3 py-1.5 rounded-full border transition-colors flex items-center gap-1 font-medium",
                         isEmpathyMode
                           ? "bg-rose-50 text-rose-700 border-rose-100 hover:bg-rose-100"
-                          : "bg-teal-50 text-teal-700 border-teal-100 hover:bg-teal-100"
+                          : "bg-[#edf3e3] text-[#08482d] border-[#d7e2c7] hover:bg-[#dae7c7]"
                       )}
                     >
                       {action}
@@ -724,18 +725,18 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
             <div className="flex self-start max-w-[85%] items-end gap-2">
               <div className={cn(
                 "w-8 h-8 rounded-full flex items-center justify-center",
-                isEmpathyMode ? "bg-rose-100" : "bg-teal-100"
+                isEmpathyMode ? "bg-[#f2dedb]" : "bg-[#dae7c7]"
               )}>
                 {isEmpathyMode
                   ? <Sparkles className="w-4 h-4 text-rose-400" />
-                  : <Bot className="w-4 h-4 text-teal-500" />
+                  : <Bot className="w-4 h-4 text-[#08482d]" />
                 }
               </div>
               <div className="bg-white dark:bg-zinc-800 px-4 py-3 rounded-2xl rounded-tl-sm border border-border/50 shadow-sm">
                 <div className="flex gap-1.5 h-4 items-center">
-                  <div className={cn("w-1.5 h-1.5 rounded-full animate-bounce [animation-delay:-0.3s]", isEmpathyMode ? "bg-rose-400" : "bg-teal-400")} />
-                  <div className={cn("w-1.5 h-1.5 rounded-full animate-bounce [animation-delay:-0.15s]", isEmpathyMode ? "bg-orange-400" : "bg-emerald-400")} />
-                  <div className={cn("w-1.5 h-1.5 rounded-full animate-bounce", isEmpathyMode ? "bg-rose-400" : "bg-teal-400")} />
+                  <div className={cn("w-1.5 h-1.5 rounded-full animate-bounce [animation-delay:-0.3s]", isEmpathyMode ? "bg-[#7a4b47]" : "bg-[#08482d]")} />
+                  <div className={cn("w-1.5 h-1.5 rounded-full animate-bounce [animation-delay:-0.15s]", isEmpathyMode ? "bg-[#7a4b47]/70" : "bg-[#08482d]/70")} />
+                  <div className={cn("w-1.5 h-1.5 rounded-full animate-bounce", isEmpathyMode ? "bg-[#7a4b47]" : "bg-[#08482d]")} />
                 </div>
               </div>
             </div>
@@ -746,44 +747,51 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
         {/* Persistent Event Menu */}
         <div className="relative">
           <div
-            className="px-4 py-2 bg-slate-50/50 dark:bg-zinc-900 border-t border-border/50 overflow-x-auto z-10 relative"
+            className="px-4 py-2.5 bg-[#f5f8ef] dark:bg-zinc-900 border-t border-[#e4ecd8] dark:border-zinc-800 overflow-x-auto z-10 relative"
             style={{
               scrollbarWidth: 'thin',
-              scrollbarColor: '#cbd5e1 transparent'
+              scrollbarColor: '#d7e2c7 transparent'
             }}
           >
-            <div className="flex gap-2 pb-1 flex-nowrap">
+            <div className="flex gap-1.5 pb-0.5 flex-nowrap">
               {[
-                { id: 'marriage', label: '結婚', icon: Heart, color: 'text-pink-500 bg-pink-50 border-pink-100' },
-                { id: 'divorce', label: '離婚', icon: HeartCrack, color: 'text-slate-500 bg-slate-50 border-slate-100' },
-                { id: 'birth', label: '出産', icon: Baby, color: 'text-orange-500 bg-orange-50 border-orange-100' },
-                { id: 'exam', label: '受験', icon: GraduationCap, color: 'text-cyan-500 bg-cyan-50 border-cyan-100' },
-                { id: 'job', label: '転職', icon: Briefcase, color: 'text-sky-500 bg-sky-50 border-sky-100' },
-                { id: 'startup', label: '起業', icon: Rocket, color: 'text-purple-500 bg-purple-50 border-purple-100' },
-                { id: 'homePurchase', label: '家', icon: Home, color: 'text-rose-500 bg-rose-50 border-rose-100' },
-                { id: 'moving', label: '引越し', icon: Truck, color: 'text-emerald-500 bg-emerald-50 border-emerald-100' },
-                { id: 'care', label: '介護', icon: HandHeart, color: 'text-violet-500 bg-violet-50 border-violet-100' },
-                { id: 'finance', label: '家計', icon: Wallet, color: 'text-amber-500 bg-amber-50 border-amber-100' },
-                { id: 'inheritance', label: '相続', icon: Scale, color: 'text-indigo-500 bg-indigo-50 border-indigo-100' },
-              ].map((event) => (
-                <button
-                  key={event.id}
-                  onClick={() => onSelectEvent?.(event.id)}
-                  className={cn(
-                    "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all hover:scale-105 active:scale-95 flex-shrink-0",
-                    event.color,
-                    currentContext === event.id && "ring-2 ring-offset-1 ring-primary"
-                  )}
-                >
-                  <event.icon className="w-3.5 h-3.5" />
-                  {event.label}
-                </button>
-              ))}
+                { id: 'marriage', label: '結婚', icon: Heart },
+                { id: 'divorce', label: '離婚', icon: HeartCrack },
+                { id: 'birth', label: '出産', icon: Baby },
+                { id: 'exam', label: '受験', icon: GraduationCap },
+                { id: 'job', label: '転職', icon: Briefcase },
+                { id: 'startup', label: '起業', icon: Rocket },
+                { id: 'homePurchase', label: '家', icon: Home },
+                { id: 'moving', label: '引越し', icon: Truck },
+                { id: 'care', label: '介護', icon: HandHeart },
+                { id: 'finance', label: '家計', icon: Wallet },
+                { id: 'inheritance', label: '相続', icon: Scale },
+              ].map((event) => {
+                const isActive = currentContext === event.id;
+                return (
+                  <button
+                    key={event.id}
+                    type="button"
+                    onClick={() => onSelectEvent?.(event.id)}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors flex-shrink-0",
+                      isActive
+                        ? isEmpathyMode
+                          ? "bg-[#7a4b47] text-[#f5f8ef] border-[#7a4b47]"
+                          : "bg-[#08482d] text-[#f5f8ef] border-[#08482d]"
+                        : "bg-white dark:bg-zinc-800 text-[#5e5e61] dark:text-slate-300 border-[#d7e2c7] dark:border-zinc-700 hover:bg-[#edf3e3] hover:text-[#08482d]"
+                    )}
+                  >
+                    <event.icon className="w-3.5 h-3.5" />
+                    {event.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
           {/* Gradient overlays to indicate scrollability */}
-          <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-slate-50/90 to-transparent dark:from-zinc-900/90 pointer-events-none z-20" />
-          <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-50/90 to-transparent dark:from-zinc-900/90 pointer-events-none z-20" />
+          <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-[#f5f8ef] to-transparent dark:from-zinc-900 pointer-events-none z-20" />
+          <div className="absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-[#f5f8ef] to-transparent dark:from-zinc-900 pointer-events-none z-20" />
         </div>
 
         {/* Input Area */}
@@ -801,7 +809,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
               }}
               placeholder="メッセージを入力..."
               rows={1}
-              className="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-zinc-800 text-foreground placeholder:text-muted-foreground text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-shadow resize-none overflow-y-auto min-h-[44px]"
+              className="flex-1 px-4 py-3 rounded-xl bg-[#f5f8ef] dark:bg-zinc-800 text-foreground placeholder:text-muted-foreground text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-[#08482d]/25 transition-shadow resize-none overflow-y-auto min-h-[44px]"
             />
             <Button
               size="icon"
@@ -810,8 +818,8 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
               className={cn(
                 "h-11 w-11 shrink-0 rounded-xl hover:opacity-90 transition-all shadow-md",
                 isEmpathyMode
-                  ? "bg-gradient-to-r from-rose-400 to-orange-300 shadow-rose-500/20"
-                  : "bg-gradient-to-r from-teal-500 to-emerald-600 shadow-teal-500/20"
+                  ? "bg-[#7a4b47] hover:bg-[#663e3a] shadow-[#7a4b47]/20"
+                  : "bg-[#08482d] hover:bg-[#0c5c3a] shadow-[#08482d]/20"
               )}
             >
               <Send className="w-5 h-5 text-white" />

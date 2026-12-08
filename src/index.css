@@ -6,88 +6,91 @@
 
 @layer base {
   :root {
-    /* Unified Teal/Turquoise Theme */
-    --background: 180 15% 98%;
-    /* Very light teal-tinted background */
-    --foreground: 175 30% 25%;
-    /* Dark teal text */
+    /* Unified Deep Forest Green & Soft Mint Studio Theme (#08482D / #F5F8EF / #DAE7C7) */
+    --background: 81 43% 95%;
+    /* #F5F8EF */
+    --foreground: 120 11% 7%;
+    /* #101410 */
 
     --card: 0 0% 100%;
-    --card-foreground: 175 30% 25%;
+    --card-foreground: 120 11% 7%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 175 30% 25%;
+    --popover-foreground: 120 11% 7%;
 
-    /* Primary: Teal (matching sidebar) */
-    --primary: 172 60% 42%;
-    --primary-foreground: 0 0% 100%;
+    /* Primary: Deep Forest Green #08482D */
+    --primary: 155 80% 16%;
+    --primary-foreground: 81 43% 95%;
 
-    --secondary: 175 20% 95%;
-    --secondary-foreground: 172 60% 42%;
+    --secondary: 84 40% 92%;
+    /* #EDF3E3 */
+    --secondary-foreground: 155 80% 16%;
 
-    --muted: 175 15% 94%;
-    --muted-foreground: 175 20% 50%;
+    --muted: 84 35% 91%;
+    --muted-foreground: 240 2% 37%;
+    /* #5E5E61 */
 
-    /* Accent: Bright Turquoise */
-    --accent: 170 65% 48%;
-    --accent-foreground: 0 0% 100%;
+    /* Accent: Soft Mint #DAE7C7 */
+    --accent: 84 41% 84%;
+    --accent-foreground: 155 80% 16%;
 
-    --destructive: 350 80% 60%;
+    /* Secondary Brand Accent: Warm Ochre / Brass Gold (#B87A2B) */
+    --brand-secondary: #b87a2b;
+    --brand-secondary-dark: #9a631d;
+    --brand-secondary-soft: #f6ecd8;
+    --brand-secondary-border: #e7d5b0;
+
+    --destructive: 0 65% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 175 15% 88%;
-    --input: 175 15% 88%;
-    --ring: 172 60% 42%;
+    --border: 84 32% 83%;
+    /* #D7E2C7 */
+    --input: 84 32% 83%;
+    --ring: 155 80% 16%;
 
     --radius: 1rem;
 
-    /* Teal-themed Gradients */
-    --gradient-warm: linear-gradient(135deg, hsl(172 60% 42%) 0%, hsl(170 65% 48%) 100%);
-    --gradient-hero: radial-gradient(circle at top right, hsl(172 60% 42% / 0.1), transparent 60%), radial-gradient(circle at bottom left, hsl(170 65% 48% / 0.1), transparent 60%);
-    --gradient-card: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.7) 100%);
-    --gradient-soft: linear-gradient(to bottom, hsl(180 15% 98%), hsl(0 0% 100%));
+    /* Forest Green Gradients */
+    --gradient-warm: linear-gradient(135deg, #0b5436 0%, #08482d 100%);
+    --gradient-hero: radial-gradient(circle at top right, hsl(155 80% 16% / 0.06), transparent 60%), radial-gradient(circle at bottom left, hsl(84 41% 84% / 0.25), transparent 60%);
+    --gradient-card: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.9) 100%);
+    --gradient-soft: linear-gradient(to bottom, #f5f8ef, #ffffff);
     --gradient-shimmer: linear-gradient(90deg, transparent 0%, hsl(0 0% 100% / 0.6) 50%, transparent 100%);
-    --gradient-mesh: conic-gradient(from 180deg at 50% 50%, hsl(172 60% 42% / 0.08) 0deg, hsl(170 65% 48% / 0.08) 120deg, hsl(174 55% 38% / 0.08) 240deg, hsl(172 60% 42% / 0.08) 360deg);
+    --gradient-mesh: conic-gradient(from 180deg at 50% 50%, hsl(155 80% 16% / 0.05) 0deg, hsl(84 41% 84% / 0.12) 180deg, hsl(155 80% 16% / 0.05) 360deg);
 
-    /* Teal-tinted Shadows */
-    --shadow-soft: 0 2px 8px -2px hsl(175 30% 25% / 0.08);
-    --shadow-card: 0 4px 12px -4px hsl(175 30% 25% / 0.1);
-    --shadow-xl: 0 20px 40px -12px hsl(175 30% 25% / 0.15);
-    --shadow-glow: 0 0 24px hsl(172 60% 42% / 0.2);
-    --shadow-glow-accent: 0 0 24px hsl(170 65% 48% / 0.2);
-    --shadow-inner-glow: inset 0 2px 8px 0 hsl(172 60% 42% / 0.05);
-    --shadow-colored-primary: 0 8px 24px -8px hsl(172 60% 42% / 0.25);
-    --shadow-colored-accent: 0 8px 24px -8px hsl(170 65% 48% / 0.25);
+    /* Subtle Shadows */
+    --shadow-soft: 0 2px 8px -2px rgba(8, 72, 45, 0.06);
+    --shadow-card: 0 4px 12px -4px rgba(8, 72, 45, 0.08);
+    --shadow-xl: 0 20px 40px -12px rgba(8, 72, 45, 0.12);
+    --shadow-glow: 0 0 20px rgba(8, 72, 45, 0.14);
+    --shadow-glow-accent: 0 0 20px rgba(218, 231, 199, 0.35);
+    --shadow-inner-glow: inset 0 2px 8px 0 rgba(8, 72, 45, 0.04);
+    --shadow-colored-primary: 0 8px 24px -8px rgba(8, 72, 45, 0.22);
+    --shadow-colored-accent: 0 8px 24px -8px rgba(8, 72, 45, 0.15);
 
-    /* Life event colors - Harmonized with teal theme */
-    --event-marriage: 335 65% 68%;
-    /* Soft Pink */
-    --event-birth: 25 85% 58%;
-    /* Soft Orange */
-    --event-job: 172 60% 42%;
-    /* Primary Teal */
-    --event-startup: 270 60% 60%;
-    /* Purple for Startup */
-    --event-moving: 170 65% 48%;
-    /* Accent Turquoise */
-    --event-care: 260 55% 63%;
-    /* Soft Purple */
+    /* Life event colors - Harmonized with Forest Green */
+    --event-marriage: 155 80% 16%;
+    --event-birth: 155 70% 22%;
+    --event-job: 155 80% 16%;
+    --event-startup: 155 75% 18%;
+    --event-moving: 155 65% 24%;
+    --event-care: 155 60% 26%;
 
-    /* Sidebar Variables - Teal/Turquoise Gradient (matching reference) */
-    --sidebar-background: 170 60% 45%;
-    /* Base teal color */
-    --sidebar-gradient: linear-gradient(180deg, hsl(170 65% 48%) 0%, hsl(172 60% 42%) 50%, hsl(174 55% 38%) 100%);
-    --sidebar-foreground: 0 0% 100%;
-    /* White Text */
-    --sidebar-primary: 0 0% 100%;
-    /* White Active Item Bg */
-    --sidebar-primary-foreground: 170 65% 48%;
-    /* Teal Active Item Text */
-    --sidebar-accent: 172 60% 42%;
-    /* Darker teal for hover */
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 170 60% 45%;
-    --sidebar-ring: 0 0% 100%;
+    /* Sidebar Variables - Deep Forest Green (Soft Mint Studio harmony) */
+    --sidebar-background: 155 80% 16%;
+    /* Base deep forest green */
+    --sidebar-gradient: linear-gradient(180deg, #0b5436 0%, #08482d 55%, #063822 100%);
+    --sidebar-foreground: 84 40% 96%;
+    /* Soft off-white text */
+    --sidebar-primary: 84 40% 96%;
+    /* Active item bg matching #f5f8ef */
+    --sidebar-primary-foreground: 155 80% 16%;
+    /* Deep forest active text */
+    --sidebar-accent: 155 72% 22%;
+    /* Hover forest tone */
+    --sidebar-accent-foreground: 84 40% 96%;
+    --sidebar-border: 155 72% 18%;
+    --sidebar-ring: 84 40% 96%;
   }
 
   .dark {
@@ -104,19 +107,17 @@
     --popover: 217 33% 17%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 172 60% 45%;
-    /* Keep Teal identity but bright */
+    /* Primary: Forest Green Light for Dark Mode */
+    --primary: 150 55% 42%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 215 25% 27%;
-    /* slate-800 */
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 215 25% 22%;
+    --secondary-foreground: 84 40% 92%;
 
-    --muted: 215 25% 27%;
-    --muted-foreground: 215 20% 65%;
-    /* slate-400 */
+    --muted: 215 25% 22%;
+    --muted-foreground: 215 18% 68%;
 
-    --accent: 172 60% 45%;
+    --accent: 150 45% 32%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 62% 30%;
@@ -324,11 +325,19 @@
 
   /* Hover Effects */
   .hover-lift {
-    @apply transition-all duration-300;
+    @apply transition-all duration-200;
   }
 
   .hover-lift:hover {
-    @apply -translate-y-1 shadow-xl;
+    box-shadow: 0 12px 28px -14px rgba(8, 72, 45, 0.16);
+  }
+
+  .studio-card-interactive {
+    @apply cursor-pointer transition-all duration-200 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08482d] focus-visible:ring-offset-2;
+  }
+
+  .studio-card-interactive:hover {
+    box-shadow: 0 10px 26px -14px rgba(8, 72, 45, 0.14);
   }
 
   .hover-glow {

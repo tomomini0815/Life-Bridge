@@ -237,7 +237,7 @@ export function DashboardLayout() {
 
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex min-h-screen w-full bg-background transition-colors duration-300"> {/* Dynamic background */}
+      <div className="flex min-h-screen w-full bg-[#f5f8ef] dark:bg-slate-950 transition-colors duration-300">
         <AppSidebar
           activeEvent={activeEvent}
           onSelectEvent={handleSelectEvent}
@@ -245,10 +245,10 @@ export function DashboardLayout() {
           activePage={activePage || undefined}
         />
 
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-transparent"> {/* Allow parent bg to show through */}
-          {/* Top Header - Fixed on scroll */}
-          <header className="fixed md:sticky top-0 left-0 right-0 z-50 h-16 shrink-0 border-b border-border bg-background/80 backdrop-blur-md shadow-sm transition-colors duration-300">
-            <div className="h-full px-4 flex items-center justify-between gap-2">
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[#f5f8ef] dark:bg-slate-950 text-[#101410] dark:text-slate-100">
+          {/* Top Header - Soft Mint Studio (Slim) */}
+          <header className="fixed md:sticky top-0 left-0 right-0 z-50 h-14 shrink-0 border-b border-[#d7e2c7] dark:border-slate-800 bg-[#f5f8ef]/92 dark:bg-slate-950/92 backdrop-blur-md transition-colors duration-300">
+            <div className="h-full px-3 md:px-5 flex items-center justify-between gap-2">
               {/* Left: Site Name (Mobile) / Sidebar Trigger + Greeting (Desktop) */}
               <div className="flex items-center gap-2 flex-1">
                 {/* Mobile: Site Name */}
@@ -257,31 +257,33 @@ export function DashboardLayout() {
                   onClick={() => handleSelectEvent(null)}
                 >
                   <LifeBridgeLogo className="w-8 h-8" />
-                  <span className="font-bold text-lg bg-clip-text text-transparent bg-gradient-to-r from-teal-600 to-emerald-600 dark:from-teal-400 dark:to-emerald-400">
+                  <span className="font-bold text-lg tracking-[-0.02em] text-[#08482d] dark:text-emerald-300">
                     LifeBridge
                   </span>
                 </button>
 
                 {/* Desktop: Sidebar Trigger + Greeting */}
-                <div className="hidden md:flex items-center gap-2 flex-1">
-                  <SidebarTrigger className="-ml-4 bg-white dark:bg-zinc-800 hover:bg-slate-50 dark:hover:bg-zinc-700 border border-slate-200 dark:border-zinc-700 shadow-sm w-9 h-9 [&_svg]:w-7 [&_svg]:h-7 [&_svg]:text-slate-600 dark:[&_svg]:text-slate-300" />
-                  <Separator orientation="vertical" className="mr-2 h-4" />
+                <div className="hidden md:flex items-center gap-3 flex-1">
+                  <SidebarTrigger className="-ml-2 bg-white dark:bg-zinc-800 hover:bg-[#edf3e3] dark:hover:bg-zinc-700 border border-[#d7e2c7] dark:border-zinc-700 rounded-xl w-9 h-9 [&_svg]:w-6 [&_svg]:h-6 [&_svg]:text-[#08482d] dark:[&_svg]:text-slate-300" />
+                  <Separator orientation="vertical" className="h-4 bg-[#d7e2c7] dark:bg-slate-800" />
                   {activeEvent === null && activePage === null && (
                     <div className="flex items-center gap-3 animate-fade-in select-none">
                       <div className="flex flex-col">
-                        <h1 className="text-sm font-bold text-foreground leading-tight">こんにちは、{userName}さん</h1>
-                        <p className="text-[10px] text-muted-foreground hidden lg:block leading-none mt-0.5">
-                          人生の転機は、新しい物語の始まりです。複雑な手続きのナビゲートのお手伝いいたします。
+                        <h1 className="text-[15px] font-bold text-[#101410] dark:text-slate-100 leading-tight tracking-[-0.015em]">
+                          こんにちは、{userName}さん
+                        </h1>
+                        <p className="text-xs text-[#5e5e61] dark:text-slate-400 hidden lg:block leading-none mt-0.5">
+                          人生の転機に必要な手続きと給付金を、ひと目で整理します。
                         </p>
                       </div>
                       {(!profile || !profile.name || profile.name === 'ゲスト') && (
                         <button
                           onClick={() => handleSelectPage('settings')}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-900/30 text-[10px] font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-100 transition-colors shadow-sm shrink-0 cursor-pointer border-none"
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f6ecd8] dark:bg-amber-950/50 border border-[#e7d5b0] dark:border-amber-900/40 text-xs font-semibold text-[#9a631d] dark:text-amber-300 hover:bg-[#efe1c2] transition-colors shrink-0 cursor-pointer"
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#b87a2b] dark:bg-amber-400" />
                           プロフィールを完成させましょう
-                          <ArrowRight className="w-3 h-3" />
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
@@ -292,35 +294,35 @@ export function DashboardLayout() {
               {/* Right: Hamburger Menu + Icons (Mobile) / Action Buttons + Search (Desktop) */}
               <div className="flex items-center gap-2">
                 {/* Mobile: Notification + Account + Hamburger Menu */}
-                <div className="md:hidden flex items-center gap-2">
+                <div className="md:hidden flex items-center gap-1.5">
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="relative hover:bg-primary/10 hover:text-primary transition-colors rounded-full w-11 h-11 [&_svg]:w-6 [&_svg]:h-6 text-slate-500"
+                    className="relative hover:bg-[#dae7c7]/70 hover:text-[#08482d] transition-colors rounded-full w-10 h-10 [&_svg]:w-5 [&_svg]:h-5 text-[#101410] dark:text-slate-300"
                     onClick={() => handleSelectPage('reminders')}
                   >
                     <Bell />
-                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-destructive border border-background" />
+                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#08482d] border border-[#f5f8ef]" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="hover:bg-primary/10 hover:text-primary transition-colors rounded-full w-11 h-11 [&_svg]:w-7 [&_svg]:h-7 text-slate-500"
+                    className="hover:bg-[#dae7c7]/70 hover:text-[#08482d] transition-colors rounded-full w-10 h-10 [&_svg]:w-6 [&_svg]:h-6 text-[#101410] dark:text-slate-300"
                     onClick={() => handleSelectPage('settings')}
                   >
                     <UserCog />
                   </Button>
-                  <SidebarTrigger className="w-11 h-11 p-0 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors [&_svg]:w-7 [&_svg]:h-7" />
+                  <SidebarTrigger className="w-10 h-10 p-0 flex items-center justify-center text-[#08482d] hover:bg-[#dae7c7]/60 rounded-xl transition-colors [&_svg]:w-6 [&_svg]:h-6" />
                 </div>
 
                 {/* Desktop: Action Buttons & Search */}
-                <div className="hidden md:flex items-center gap-3">
-                  {/* Search Bar (Moved from Left, compacted to w-72) */}
+                <div className="hidden md:flex items-center gap-2.5">
+                  {/* Search Bar */}
                   <div className="relative w-72 group">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5e5e61] group-focus-within:text-[#08482d] transition-colors" />
                     <Input
-                      placeholder="検索..."
-                      className="pl-10 h-9 w-full rounded-full bg-background border-input focus:border-primary focus:ring-primary/20 shadow-sm transition-all duration-300 text-xs"
+                      placeholder="手続き・給付金・ページを検索..."
+                      className="pl-10 h-9 w-full rounded-full bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 focus:border-[#08482d] focus:ring-[#08482d]/15 transition-all duration-200 text-sm text-[#101410] dark:text-slate-100 placeholder:text-[#5e5e61]"
                       onChange={(e) => {
                         const query = e.target.value;
                         if (query.length > 0) {
@@ -336,21 +338,19 @@ export function DashboardLayout() {
                         if (searchResults.length > 0) setIsSearchOpen(true);
                       }}
                       onBlur={() => {
-                        // Delay closing to allow clicking on results
                         setTimeout(() => setIsSearchOpen(false), 200);
                       }}
                     />
 
                     {/* Search Results Dropdown */}
                     {isSearchOpen && searchResults.length > 0 && (
-                      <div className="absolute top-11 right-0 w-80 bg-background/95 backdrop-blur-md border border-border rounded-xl shadow-lg overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200">
+                      <div className="absolute top-11 right-0 w-80 bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 rounded-2xl shadow-lg overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200">
                         <div className="max-h-[60vh] overflow-y-auto py-2">
                           {searchResults.map((result) => (
                             <button
                               key={`${result.type}-${result.id}`}
-                              className="w-full text-left px-4 py-2.5 hover:bg-muted/50 transition-colors flex items-start gap-3 group/item"
+                              className="w-full text-left px-4 py-2.5 hover:bg-[#f5f8ef] dark:hover:bg-slate-800 transition-colors flex items-start gap-3 group/item"
                               onMouseDown={(e) => {
-                                // Prevent input blur from closing the dropdown before select triggers
                                 e.preventDefault();
                                 
                                 if (result.type === 'page' && result.path) {
@@ -363,23 +363,18 @@ export function DashboardLayout() {
                                 setIsSearchOpen(false);
                               }}
                             >
-                              <div className="mt-0.5 shrink-0 w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-sm">
-                                {result.icon || (result.type === 'page' ? '📄' : '🔍')}
+                              <div className="mt-0.5 shrink-0 w-7 h-7 rounded-full bg-[#edf3e3] text-[#08482d] flex items-center justify-center">
+                                <Search className="w-3.5 h-3.5" />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <div className="text-xs font-semibold text-foreground group-hover/item:text-primary transition-colors truncate">
+                                <div className="text-xs font-semibold text-[#101410] dark:text-slate-100 group-hover/item:text-[#08482d] transition-colors truncate">
                                   {result.title}
                                 </div>
-                                <div className="text-[10px] text-muted-foreground truncate">
+                                <div className="text-[10px] text-[#5e5e61] dark:text-slate-400 truncate">
                                   {result.description}
                                 </div>
-                                <div className="mt-0.5 flex items-center gap-1.5">
-                                  <span className={cn(
-                                    "text-[9px] px-1.5 py-0.5 rounded-full font-medium border",
-                                    result.type === 'event' ? "bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/20 dark:text-blue-400 dark:border-blue-900/30" :
-                                      result.type === 'task' ? "bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/30" :
-                                        "bg-slate-50 text-slate-600 border-slate-100 dark:bg-slate-850 dark:text-slate-400 dark:border-slate-800"
-                                  )}>
+                                <div className="mt-1 flex items-center gap-1.5">
+                                  <span className="text-[9px] px-2 py-0.5 rounded-full font-semibold bg-[#edf3e3] text-[#08482d] dark:bg-slate-800 dark:text-emerald-300">
                                     {result.type === 'event' ? 'ライフイベント' :
                                       result.type === 'task' ? 'タスク' : 'ページ'}
                                   </span>
@@ -395,27 +390,27 @@ export function DashboardLayout() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="relative hover:bg-primary/10 hover:text-primary transition-colors rounded-full w-10 h-10 [&_svg]:w-6 [&_svg]:h-6"
+                    className="relative bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:bg-[#edf3e3] text-[#08482d] dark:text-slate-200 transition-colors rounded-full w-9 h-9 [&_svg]:w-4 [&_svg]:h-4"
                     onClick={() => handleSelectPage('reminders')}
                   >
-                    <Bell className="w-6 h-6" />
-                    <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-destructive border-2 border-background animate-glow-pulse" />
+                    <Bell />
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#08482d] ring-2 ring-white dark:ring-slate-900" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="hover:bg-primary/10 hover:text-primary transition-colors rounded-full w-10 h-10 [&_svg]:w-7 [&_svg]:h-7"
+                    className="bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:bg-[#edf3e3] text-[#08482d] dark:text-slate-200 transition-colors rounded-full w-9 h-9 [&_svg]:w-5 [&_svg]:h-5"
                     onClick={() => handleSelectPage('settings')}
                   >
-                    <UserCog className="w-7 h-7" />
+                    <UserCog />
                   </Button>
                 </div>
               </div>
             </div>
           </header>
 
-          {/* Main Content */}
-          <main className="p-4 pt-16 md:p-3 md:pt-3 max-w-[1440px] mx-auto w-full">
+          {/* Main Content (Mobile-tight & slim) */}
+          <main className="px-2.5 pt-16 pb-6 md:p-4 md:pt-4 max-w-[1440px] mx-auto w-full">
             {renderContent()}
           </main>
 

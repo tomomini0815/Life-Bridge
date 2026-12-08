@@ -200,74 +200,72 @@ export function SubscriptionManager() {
 
     return (
         <div className="space-y-6">
-            {/* Dashboard Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-gradient-to-br from-orange-100 to-amber-200 dark:from-orange-900/40 dark:to-amber-900/40 rounded-2xl p-6 text-orange-900 dark:text-orange-100 shadow-soft">
-                    <div className="flex items-center gap-3 mb-2 opacity-90">
-                        <Wallet className="w-5 h-5" />
-                        <span className="text-sm font-medium">月額固定費（概算）</span>
-                    </div>
-                    <div className="text-3xl font-bold tracking-tight">
+            {/* Studio Dashboard Cards (Mobile: 2-col top + full-width bottom, Desktop: 3-col) */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+                <div className="rounded-[18px] sm:rounded-[22px] bg-[#08482d] text-[#f5f8ef] p-4 sm:p-6 flex flex-col justify-between">
+                    <span className="text-[11px] sm:text-xs font-semibold text-[#dae7c7] mb-1.5">月額固定費（概算）</span>
+                    <div className="text-2xl sm:text-3xl font-bold tracking-[-0.03em] tabular-nums">
                         ¥{Math.round(stats.monthlyTotal).toLocaleString()}
                     </div>
-                    <p className="text-sm mt-2 opacity-80">
-                        年間予測: ¥{Math.round(stats.yearlyTotal).toLocaleString()}
+                    <p className="text-[11px] sm:text-xs mt-1.5 text-[#dae7c7]/90 tabular-nums">
+                        年間: ¥{Math.round(stats.yearlyTotal).toLocaleString()}
                     </p>
                 </div>
 
-                <div className="glass-medium rounded-2xl p-6 border border-border/50">
-                    <div className="flex items-center gap-3 mb-4 text-muted-foreground">
-                        <PieChart className="w-5 h-5" />
-                        <span className="text-sm font-medium">カテゴリー分析</span>
-                    </div>
-                    <div className="space-y-3">
+                <div className="rounded-[18px] sm:rounded-[22px] bg-[#e6efdb] dark:bg-slate-800/80 p-4 sm:p-6 border border-[#c8d8b4] dark:border-slate-700">
+                    <span className="text-[11px] sm:text-xs font-semibold text-[#475343] dark:text-slate-300 block mb-2.5 sm:mb-4">
+                        カテゴリー分析
+                    </span>
+                    <div className="space-y-2 sm:space-y-3">
                         {Object.entries(stats.categoryTotals)
                             .sort(([, a], [, b]) => b - a)
                             .slice(0, 3)
                             .map(([cat, amount]) => (
-                                <div key={cat} className="flex items-center justify-between text-sm">
-                                    <div className="flex items-center gap-2">
-                                        <span className={cn("w-2 h-2 rounded-full", SUBSCRIPTION_CATEGORIES[cat as SubscriptionCategory].color.split(' ')[0])} />
-                                        <span>{SUBSCRIPTION_CATEGORIES[cat as SubscriptionCategory].label}</span>
+                                <div key={cat} className="flex items-center justify-between text-xs sm:text-sm gap-1">
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                        <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#08482d] shrink-0" />
+                                        <span className="text-[#101410] dark:text-slate-200 truncate">{SUBSCRIPTION_CATEGORIES[cat as SubscriptionCategory].label}</span>
                                     </div>
-                                    <span className="font-semibold">¥{Math.round(amount).toLocaleString()}</span>
+                                    <span className="font-semibold text-[#101410] dark:text-slate-100 tabular-nums shrink-0">¥{Math.round(amount).toLocaleString()}</span>
                                 </div>
                             ))}
                     </div>
                 </div>
 
-                <div className="glass-medium rounded-2xl p-6 border-2 border-amber-100 dark:border-amber-900/30 bg-amber-50/30 dark:bg-amber-900/10">
-                    <div className="flex items-center gap-3 mb-3 text-amber-600 dark:text-amber-500">
-                        <AlertTriangle className="w-5 h-5" />
-                        <span className="text-sm font-bold">コスト最適化の提案</span>
+                <div className="col-span-2 md:col-span-1 rounded-[18px] sm:rounded-[22px] bg-[#f3e3c3] dark:bg-amber-950/35 p-4 sm:p-6 border border-[#e2cb9c] dark:border-amber-900/40 flex flex-col justify-between">
+                    <div>
+                        <span className="text-xs font-bold text-[#9a631d] dark:text-amber-300 block mb-2">
+                            コスト最適化の提案
+                        </span>
+                        <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-300 leading-relaxed mb-4">
+                            エンタメ系の支出が全体の{stats.monthlyTotal > 0 ? Math.round((stats.categoryTotals['entertainment'] || 0) / stats.monthlyTotal * 100) : 0}%を占めています。
+                        </p>
                     </div>
-                    <p className="text-sm text-foreground/80 mb-3">
-                        エンタメ系の支出が全体の{stats.monthlyTotal > 0 ? Math.round((stats.categoryTotals['entertainment'] || 0) / stats.monthlyTotal * 100) : 0}%を占めています。
-                    </p>
-                    <Button
-                        size="sm"
-                        variant={filterReview ? "secondary" : "outline"}
+                    <button
+                        type="button"
                         className={cn(
-                            "w-full border-amber-200 text-amber-700",
-                            filterReview ? "bg-amber-200 hover:bg-amber-300" : "bg-white/50 hover:bg-amber-100"
+                            "w-full h-9 rounded-full text-xs font-semibold transition-colors border",
+                            filterReview
+                                ? "bg-[#b87a2b] border-[#b87a2b] text-white"
+                                : "bg-white dark:bg-slate-800 border-[#e7d5b0] dark:border-amber-900/40 text-[#9a631d] dark:text-amber-300 hover:bg-[#f6ecd8]"
                         )}
                         onClick={() => setFilterReview(!filterReview)}
                     >
                         {filterReview ? '全て表示' : '見直しリストを確認'}
-                    </Button>
+                    </button>
                 </div>
             </div>
 
             {/* Action Bar */}
             <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold">登録済みサブスクリプション</h2>
+                <h2 className="text-lg font-bold text-[#101410] dark:text-slate-100">登録済みサブスクリプション</h2>
                 <div className="flex items-center gap-2">
 
                     <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
                         <DialogTrigger asChild>
                             <Button
                                 onClick={openAddModal}
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg hover:shadow-xl transition-all"
+                                className="rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] px-5 h-9 text-xs font-semibold shadow-none"
                             >
                                 <Plus className="w-4 h-4 mr-2" /> 追加する
                             </Button>
@@ -502,7 +500,7 @@ export function SubscriptionManager() {
                                     {sub.reminderDays && sub.reminderDays.length > 0 ? "通知ON" : "通知OFF"}
                                 </Button>
                                 {!sub.isEssential && (
-                                    <span className="flex items-center gap-1 text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full dark:bg-amber-900/20">
+                                    <span className="flex items-center gap-1 text-[#08482d] bg-[#dae7c7] px-2 py-0.5 rounded-full dark:bg-emerald-950/60 dark:text-emerald-300">
                                         <AlertTriangle className="w-3 h-3" /> 見直し候補
                                     </span>
                                 )}

@@ -62,51 +62,50 @@ export function BenefitSimulator() {
     };
 
     return (
-        <div className="space-y-4 animate-fade-in max-w-none mx-auto pb-4">
-            <div className="glass-medium rounded-2xl p-4 md:p-5 border border-border/50 shadow-soft">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                    <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-lg flex-shrink-0">
-                            <Calculator className="w-7 h-7 text-white" />
-                        </div>
-                        <div>
-                            <h1 className="text-3xl font-bold text-foreground font-display whitespace-nowrap">給付金シミュレーター</h1>
-                            <p className="text-muted-foreground whitespace-nowrap">あなたが受け取れる給付金を試算</p>
-                        </div>
+        <div className="space-y-4 animate-fade-in max-w-none mx-auto pb-6">
+            <div className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-4 sm:p-5">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#08482d] dark:text-emerald-300 mb-0.5">
+                            Benefit Simulator
+                        </p>
+                        <h1 className="text-2xl sm:text-[28px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.025em]">
+                            給付金シミュレーター
+                        </h1>
+                        <p className="text-sm sm:text-[15px] text-[#5e5e61] dark:text-slate-400 mt-1">
+                            条件を入力して、あなたが受け取れる給付金と制度を試算します
+                        </p>
                     </div>
-                    <div className="flex gap-2 self-end">
-                        <Button
-                            variant="outline"
+                    <div className="grid grid-cols-2 sm:flex gap-2 w-full md:w-auto">
+                        <button
+                            type="button"
                             onClick={() => {
                                 setProfile(profileService.getProfile());
                                 toast.info('プロフィール設定を読み込みました');
                             }}
-                            className="gap-2"
+                            className="h-9 px-4 rounded-full bg-[#f5f8ef] dark:bg-slate-800 border border-[#d7e2c7] dark:border-slate-700 hover:border-[#08482d]/50 text-xs font-semibold text-[#101410] dark:text-slate-200 transition-colors"
                         >
-                            <RotateCcw className="w-4 h-4" />
                             リセット
-                        </Button>
-                        <Button
-                            variant="secondary"
+                        </button>
+                        <button
+                            type="button"
                             onClick={() => {
                                 profileService.updateProfile(profile);
                                 toast.success('この条件をプロフィールに保存しました');
                             }}
-                            className="gap-2"
+                            className="h-9 px-4 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-xs font-semibold text-[#f5f8ef] transition-colors"
                         >
-                            <Save className="w-4 h-4" />
                             プロフィールに保存
-                        </Button>
+                        </button>
                     </div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
                 {/* Input Form */}
-                <div className="space-y-6">
-                    <div className="glass-medium rounded-3xl p-6 border border-border/50 shadow-soft">
-                        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                            <Users className="w-5 h-5 text-primary" />
+                <div className="space-y-4">
+                    <div className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-5">
+                        <h2 className="text-base font-bold text-[#101410] dark:text-slate-100 mb-5">
                             基本情報
                         </h2>
 
@@ -288,47 +287,44 @@ export function BenefitSimulator() {
                         </div>
                     </div>
 
-                    <Button
+                    <button
+                        type="button"
                         onClick={handleCalculate}
-                        className="w-full h-12 bg-gradient-to-r from-green-500 to-emerald-600 hover:opacity-90 text-lg font-bold"
-                        size="lg"
+                        className="w-full h-12 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] text-sm font-semibold transition-colors"
                     >
-                        <Calculator className="w-5 h-5 mr-2" />
                         給付金を計算する
-                    </Button>
+                    </button>
                 </div>
 
                 {/* Results */}
-                <div className="space-y-6">
+                <div className="space-y-5">
                     {result ? (
                         <>
                             {/* Summary Card */}
-                            <div className="glass-medium rounded-3xl p-8 border-2 border-green-200/50 bg-gradient-to-br from-green-50/50 to-emerald-50/50 dark:from-green-900/10 dark:to-emerald-900/10 shadow-xl">
-                                <div className="flex items-center gap-3 mb-6">
-                                    <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center">
-                                        <TrendingUp className="w-6 h-6 text-green-600" />
-                                    </div>
-                                    <h2 className="text-2xl font-bold text-foreground">試算結果</h2>
-                                </div>
+                            <div className="rounded-[22px] p-6 sm:p-7 bg-[#08482d] text-[#f5f8ef]">
+                                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#dae7c7] mb-1">
+                                    Simulation Result
+                                </p>
+                                <h2 className="text-lg font-bold mb-5">試算結果</h2>
 
                                 <div className="space-y-4">
-                                    <div className="p-4 rounded-xl bg-white/50 dark:bg-black/20">
-                                        <p className="text-sm text-muted-foreground mb-1">総受給可能額</p>
-                                        <p className="text-4xl font-bold text-green-600">
+                                    <div className="p-4 rounded-2xl bg-white/10">
+                                        <p className="text-xs text-[#dae7c7] mb-1">総受給可能額</p>
+                                        <p className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] tabular-nums text-[#f6ecd8]">
                                             {formatCurrency(result.totalBenefits)}
                                         </p>
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-3">
-                                        <div className="p-3 rounded-xl bg-white/50 dark:bg-black/20">
-                                            <p className="text-xs text-muted-foreground mb-1">一時金</p>
-                                            <p className="text-lg font-bold text-foreground">
+                                        <div className="p-3.5 rounded-2xl bg-white/10">
+                                            <p className="text-[11px] text-[#dae7c7] mb-1">一時金</p>
+                                            <p className="text-lg font-bold tabular-nums">
                                                 {formatCurrency(result.oneTimeBenefits)}
                                             </p>
                                         </div>
-                                        <div className="p-3 rounded-xl bg-white/50 dark:bg-black/20">
-                                            <p className="text-xs text-muted-foreground mb-1">月額</p>
-                                            <p className="text-lg font-bold text-foreground">
+                                        <div className="p-3.5 rounded-2xl bg-white/10">
+                                            <p className="text-[11px] text-[#dae7c7] mb-1">月額</p>
+                                            <p className="text-lg font-bold tabular-nums">
                                                 {formatCurrency(result.monthlyBenefits)}
                                             </p>
                                         </div>
@@ -337,23 +333,23 @@ export function BenefitSimulator() {
                             </div>
 
                             {/* Benefits List */}
-                            <div className="glass-medium rounded-3xl p-6 border border-border/50 shadow-soft">
-                                <h3 className="text-lg font-bold mb-4">給付金の内訳</h3>
+                            <div className="rounded-[22px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-6">
+                                <h3 className="text-base font-bold text-[#101410] dark:text-slate-100 mb-4">給付金の内訳</h3>
                                 <div className="space-y-3">
                                     {result.benefits.map((benefit) => (
                                         <div
                                             key={benefit.id}
                                             className={cn(
-                                                "p-4 rounded-xl border transition-all",
+                                                "p-4 rounded-2xl border transition-colors",
                                                 benefit.eligibility
-                                                    ? "bg-green-50/50 dark:bg-green-900/10 border-green-200/50"
-                                                    : "bg-muted/30 border-border/50 opacity-60"
+                                                    ? "bg-[#fafcf7] dark:bg-slate-800/60 border-[#d7e2c7]"
+                                                    : "bg-[#f5f8ef]/50 border-[#e4ecd8] opacity-60"
                                             )}
                                         >
                                             <div className="flex items-start justify-between mb-2">
-                                                <h4 className="font-bold text-sm">{benefit.name}</h4>
+                                                <h4 className="font-bold text-sm text-[#101410] dark:text-slate-100">{benefit.name}</h4>
                                                 {benefit.eligibility && (
-                                                    <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-700 font-medium">
+                                                    <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#f6ecd8] text-[#9a631d] font-semibold">
                                                         対象
                                                     </span>
                                                 )}
@@ -361,7 +357,7 @@ export function BenefitSimulator() {
 
                                             {benefit.eligibility ? (
                                                 <>
-                                                    <p className="text-2xl font-bold text-green-600 mb-2">
+                                                    <p className="text-xl font-bold text-[#9a631d] dark:text-amber-300 mb-2 tabular-nums">
                                                         {formatCurrency(benefit.totalAmount)}
                                                     </p>
                                                     <p className="text-xs text-muted-foreground mb-3">

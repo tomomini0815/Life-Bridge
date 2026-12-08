@@ -127,7 +127,7 @@ export function LifeTimeline() {
             </div>
 
             {/* Central Line */}
-            <div className="absolute left-[29px] md:left-1/2 top-32 bottom-0 w-0.5 bg-gradient-to-b from-indigo-200 via-purple-300 to-indigo-100 dark:from-indigo-900 dark:via-purple-900 dark:to-indigo-900" />
+            <div className="absolute left-[29px] md:left-1/2 top-32 bottom-0 w-0.5 bg-gradient-to-b from-[#e7d5b0] via-[#b87a2b]/60 to-[#f6ecd8] dark:from-amber-900 dark:via-amber-700 dark:to-amber-900" />
 
             <div className="space-y-16 min-h-[400px]">
                 {events.length === 0 ? (
@@ -150,7 +150,7 @@ export function LifeTimeline() {
                                 {/* Dot on Line */}
                                 <div className={cn(
                                     "absolute left-[20px] md:left-1/2 -translate-x-1/2 w-5 h-5 rounded-full border-4 z-10 transition-all duration-500",
-                                    event.status === 'completed' ? "bg-indigo-500 border-indigo-200" :
+                                    event.status === 'completed' ? "bg-[#b87a2b] border-[#f6ecd8]" :
                                         event.status === 'active' ? "bg-yellow-400 border-yellow-200 scale-125 shadow-[0_0_15px_rgba(250,204,21,0.6)] animate-pulse-soft" :
                                             "bg-slate-200 border-slate-100 dark:bg-slate-700 dark:border-slate-600"
                                 )} />
@@ -179,7 +179,7 @@ export function LifeTimeline() {
                                     <div className="flex items-start justify-between mb-2">
                                         <span className={cn(
                                             "text-sm font-bold px-2 py-0.5 rounded-md",
-                                            event.status === 'future' ? "text-muted-foreground bg-slate-100 dark:bg-slate-800" : "text-indigo-600 bg-indigo-50 dark:text-indigo-300 dark:bg-indigo-900/30"
+                                            event.status === 'future' ? "text-muted-foreground bg-[#edf3e3] dark:bg-slate-800" : "text-[#9a631d] bg-[#f6ecd8] dark:text-amber-300 dark:bg-amber-950/50"
                                         )}>
                                             {event.year}
                                         </span>
@@ -194,7 +194,7 @@ export function LifeTimeline() {
                                     <h3 className="text-lg font-bold flex items-center gap-2 mb-2 text-foreground pr-8">
                                         <IconComponent className={cn(
                                             "w-5 h-5",
-                                            event.status === 'future' ? "text-muted-foreground" : "text-purple-500"
+                                            event.status === 'future' ? "text-muted-foreground" : "text-[#9a631d]"
                                         )} />
                                         {event.title}
                                     </h3>
@@ -301,7 +301,7 @@ export function LifeTimeline() {
                                                                                         href={task.officialUrl}
                                                                                         target="_blank"
                                                                                         rel="noopener noreferrer"
-                                                                                        className="flex items-center gap-1 text-[10px] text-blue-500 hover:underline mt-2"
+                                                                                        className="flex items-center gap-1 text-xs text-[#9a631d] hover:underline mt-2 font-medium"
                                                                                     >
                                                                                         公式サイトへ <ChevronRight className="w-3 h-3" />
                                                                                     </a>

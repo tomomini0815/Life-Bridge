@@ -1,43 +1,18 @@
 import { lifeEvents } from '@/data/lifeEvents';
-import { Task, LifeEventType } from '@/types/lifeEvent';
+import { LifeEventType } from '@/types/lifeEvent';
 import { ProgressRing } from './ProgressRing';
 import { cn } from '@/lib/utils';
 import {
-  TrendingUp,
-  Calendar,
-  Coins,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
   ArrowRight,
-  Sparkles,
-  Trophy,
-  Target,
-  Zap,
-  Heart,
-  ChevronRight,
+  ArrowUpRight,
   ChevronDown,
   ChevronUp,
-  Church,
-  Baby,
-  Briefcase,
-  Rocket,
-  Home,
-  HandHeart,
-  ClipboardList,
-  Lightbulb,
-  HeartCrack,
-  GraduationCap,
-  Wallet,
-  Scale,
-  Truck
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { LifeTimeline } from './LifeTimeline';
 import { recommendationService, RecommendationItem } from '@/services/RecommendationService';
 import { profileService } from '@/services/ProfileService';
-import { Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DashboardHomeProps {
   onSelectEvent: (eventId: LifeEventType) => void;
@@ -47,128 +22,46 @@ interface DashboardHomeProps {
   priorityEvents: string[];
 }
 
-const colorMap: Record<string, { bg: string; text: string; gradient: string; glass: string; border: string }> = {
-  marriage: {
-    bg: 'bg-pink-50',
-    text: 'text-pink-600',
-    gradient: 'from-pink-400 to-rose-500',
-    glass: 'bg-pink-50/40 dark:bg-pink-900/10',
-    border: 'border-pink-200/50 hover:border-pink-300/80 dark:border-pink-800/20 dark:hover:border-pink-700/40'
-  },
-  divorce: {
-    bg: 'bg-slate-50',
-    text: 'text-slate-600',
-    gradient: 'from-slate-400 to-gray-500',
-    glass: 'bg-slate-50/40 dark:bg-slate-900/10',
-    border: 'border-slate-200/50 hover:border-slate-300/80 dark:border-slate-800/20 dark:hover:border-slate-700/40'
-  },
-  birth: {
-    bg: 'bg-orange-50',
-    text: 'text-orange-600',
-    gradient: 'from-orange-300 to-amber-500',
-    glass: 'bg-orange-50/40 dark:bg-orange-900/10',
-    border: 'border-orange-200/50 hover:border-orange-300/80 dark:border-orange-800/20 dark:hover:border-orange-700/40'
-  },
-  exam: {
-    bg: 'bg-cyan-50',
-    text: 'text-cyan-600',
-    gradient: 'from-cyan-400 to-teal-500',
-    glass: 'bg-cyan-50/40 dark:bg-cyan-900/10',
-    border: 'border-cyan-200/50 hover:border-cyan-300/80 dark:border-cyan-800/20 dark:hover:border-cyan-700/40'
-  },
-  job: {
-    bg: 'bg-sky-50',
-    text: 'text-sky-600',
-    gradient: 'from-sky-400 to-blue-500',
-    glass: 'bg-sky-50/40 dark:bg-sky-900/10',
-    border: 'border-sky-200/50 hover:border-sky-300/80 dark:border-sky-800/20 dark:hover:border-sky-700/40'
-  },
-  startup: {
-    bg: 'bg-purple-50',
-    text: 'text-purple-600',
-    gradient: 'from-purple-500 to-indigo-600',
-    glass: 'bg-purple-50/40 dark:bg-purple-900/10',
-    border: 'border-purple-200/50 hover:border-purple-300/80 dark:border-purple-800/20 dark:hover:border-purple-700/40'
-  },
-  moving: {
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-600',
-    gradient: 'from-emerald-400 to-teal-500',
-    glass: 'bg-emerald-50/40 dark:bg-emerald-900/10',
-    border: 'border-emerald-200/50 hover:border-emerald-300/80 dark:border-emerald-800/20 dark:hover:border-emerald-700/40'
-  },
-  care: {
-    bg: 'bg-violet-50',
-    text: 'text-violet-600',
-    gradient: 'from-violet-400 to-purple-500',
-    glass: 'bg-violet-50/40 dark:bg-violet-900/10',
-    border: 'border-violet-200/50 hover:border-violet-300/80 dark:border-violet-800/20 dark:hover:border-violet-700/40'
-  },
-  finance: {
-    bg: 'bg-amber-50',
-    text: 'text-amber-600',
-    gradient: 'from-amber-400 to-yellow-500',
-    glass: 'bg-amber-50/40 dark:bg-amber-900/10',
-    border: 'border-amber-200/50 hover:border-amber-300/80 dark:border-amber-800/20 dark:hover:border-amber-700/40'
-  },
-  inheritance: {
-    bg: 'bg-indigo-50',
-    text: 'text-indigo-600',
-    gradient: 'from-indigo-400 to-blue-600',
-    glass: 'bg-indigo-50/40 dark:bg-indigo-900/10',
-    border: 'border-indigo-200/50 hover:border-indigo-300/80 dark:border-indigo-800/20 dark:hover:border-indigo-700/40'
-  },
-  homePurchase: {
-    bg: 'bg-blue-50',
-    text: 'text-blue-600',
-    gradient: 'from-blue-400 to-indigo-500',
-    glass: 'bg-blue-50/40 dark:bg-blue-900/10',
-    border: 'border-blue-200/50 hover:border-blue-300/80 dark:border-blue-800/20 dark:hover:border-blue-700/40'
-  },
+const eventImageMap: Record<string, string> = {
+  marriage: '/assets/images/marriage.png',
+  birth: '/assets/images/birth.png',
+  moving: '/assets/images/moving.png',
+  job: '/assets/images/job.png',
+  startup: '/assets/images/startup.png',
+  homePurchase: '/assets/images/home_purchase_v2.png',
+  care: '/assets/images/care_jp.png',
+  divorce: '/assets/images/divorce_v2.png',
+  inheritance: '/assets/images/inheritance_v2.png',
+  exam: '/assets/images/exam.jpg',
+  finance: '/assets/images/finance.jpg',
 };
 
-const iconMap: Record<string, React.ElementType> = {
-  marriage: Church,
-  divorce: HeartCrack,
-  birth: Baby,
-  exam: GraduationCap,
-  job: Briefcase,
-  startup: Rocket,
-  moving: Truck,
-  homePurchase: Home,
-  care: HandHeart,
-  finance: Wallet,
-  inheritance: Scale,
-};
-
-import { useAuth } from '@/contexts/AuthContext';
-
-export function DashboardHome({ onSelectEvent, onNavigate, completedTasks, userUrgentTasks, priorityEvents }: DashboardHomeProps) {
+export function DashboardHome({
+  onSelectEvent,
+  onNavigate,
+  completedTasks,
+  userUrgentTasks,
+  priorityEvents,
+}: DashboardHomeProps) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'overview' | 'timeline'>('overview');
-  const [userName, setUserName] = useState('ゲスト');
   const [profile, setProfile] = useState<any>(null);
   const [expandedRecId, setExpandedRecId] = useState<string | null>(null);
-
-  // Recommendations
+  const [showAllUrgentTasks, setShowAllUrgentTasks] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
+  const [menuVisibility, setMenuVisibility] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     const fetchRecommendations = (currentProfile: any) => {
-      // Safe cast or parsing
       const recs = recommendationService.getRecommendations(currentProfile);
       setRecommendations(recs);
     };
 
-    // Initial load
     const initialProfile = profileService.getProfile();
-    setUserName(initialProfile.name || 'ゲスト');
     setProfile(initialProfile);
     fetchRecommendations(initialProfile);
 
-    // Subscribe to changes
     const unsubscribe = profileService.subscribe((updatedProfile) => {
-      setUserName(updatedProfile.name || 'ゲスト');
       setProfile(updatedProfile);
       fetchRecommendations(updatedProfile);
     });
@@ -176,13 +69,10 @@ export function DashboardHome({ onSelectEvent, onNavigate, completedTasks, userU
     return () => unsubscribe();
   }, []);
 
-  const [menuVisibility, setMenuVisibility] = useState<Record<string, boolean>>({});
-
   useEffect(() => {
-    const profile = profileService.getProfile();
-    setMenuVisibility(profile.settings || {});
+    const current = profileService.getProfile();
+    setMenuVisibility(current.settings || {});
 
-    // Subscribe to profile changes
     const unsubscribe = profileService.subscribe((updatedProfile) => {
       if (updatedProfile.settings) {
         setMenuVisibility(updatedProfile.settings);
@@ -192,29 +82,30 @@ export function DashboardHome({ onSelectEvent, onNavigate, completedTasks, userU
     return unsubscribe;
   }, [user]);
 
-  const visibleLifeEvents = lifeEvents.filter(event => menuVisibility[event.id] !== false);
+  const visibleLifeEvents = lifeEvents.filter((event) => menuVisibility[event.id] !== false);
 
-  const visibleRecommendations = recommendations.filter(rec => {
-    // If no specific category, always show
+  const visibleRecommendations = recommendations.filter((rec) => {
     if (!rec.category) return true;
-    // Otherwise check visibility setting
     return menuVisibility[rec.category] !== false;
   });
 
-  // Calculate overall stats
-  const allEvents = visibleLifeEvents.map(event => {
+  const allEvents = visibleLifeEvents.map((event) => {
     const completed = completedTasks[event.id] || [];
     const total = event.tasks.length;
     const progress = total > 0 ? (completed.length / total) * 100 : 0;
     const totalBenefits = event.tasks
-      .filter(t => t.benefitAmount)
+      .filter((t) => t.benefitAmount)
       .reduce((sum, t) => sum + (t.benefitAmount || 0), 0);
     const claimedBenefits = event.tasks
-      .filter(t => completed.includes(t.id) && t.benefitAmount)
+      .filter((t) => completed.includes(t.id) && t.benefitAmount)
       .reduce((sum, t) => sum + (t.benefitAmount || 0), 0);
-    let urgentTasks = event.tasks.filter(t => !completed.includes(t.id) && (t.priority === 'high' || (userUrgentTasks[event.id] || []).includes(t.id)));
-    
-    // Only show urgent tasks for events that are explicitly marked as priority
+
+    let urgentTasks = event.tasks.filter(
+      (t) =>
+        !completed.includes(t.id) &&
+        (t.priority === 'high' || (userUrgentTasks[event.id] || []).includes(t.id))
+    );
+
     if (!priorityEvents.includes(event.id)) {
       urgentTasks = [];
     }
@@ -230,24 +121,35 @@ export function DashboardHome({ onSelectEvent, onNavigate, completedTasks, userU
     };
   });
 
-  const activeEvents = allEvents.filter(e => e.completed > 0 || e.total > 0);
   const totalCompleted = allEvents.reduce((sum, e) => sum + e.completed, 0);
   const totalTasks = allEvents.reduce((sum, e) => sum + e.total, 0);
   const overallProgress = totalTasks > 0 ? (totalCompleted / totalTasks) * 100 : 0;
   const totalPotentialBenefits = allEvents.reduce((sum, e) => sum + e.totalBenefits, 0);
   const totalClaimedBenefits = allEvents.reduce((sum, e) => sum + e.claimedBenefits, 0);
-  const allUrgentTasks = allEvents.flatMap(e => e.urgentTasks.map(t => ({ ...t, eventId: e.id, eventIcon: e.icon })));
+  const remainingBenefits = totalPotentialBenefits - totalClaimedBenefits;
+  const allUrgentTasks = allEvents.flatMap((e) =>
+    e.urgentTasks.map((t) => ({ ...t, eventId: e.id, eventTitle: e.title }))
+  );
+
+  // Next Best Action recommendation for frictionless UX
+  const nextRecommendedEvent =
+    allEvents.find((e) => e.completed > 0 && e.completed < e.total) ||
+    allEvents.find((e) => priorityEvents.includes(e.id) && e.completed < e.total) ||
+    allEvents[0];
 
   return (
-    <div className="space-y-3 md:space-y-4 animate-fade-in max-w-none mx-auto pb-2">
-      {/* Tab Switcher */}
-      <div className="flex justify-start border-b border-border/40 px-2 pt-3 md:pt-0">
-        <div className="flex gap-4 sm:gap-8">
+    <div className="space-y-4 animate-fade-in max-w-none mx-auto pb-6">
+      {/* Top Controls: Mobile-optimized 2-col pill tabs + 2-col quick actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="grid grid-cols-2 sm:inline-flex items-center p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 w-full sm:w-auto">
           <button
+            type="button"
             onClick={() => setActiveTab('overview')}
             className={cn(
-              "pb-3 px-2 text-sm font-bold transition-all duration-300 border-b-2",
-              activeTab === 'overview' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
+              'h-8 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap',
+              activeTab === 'overview'
+                ? 'bg-[#08482d] text-[#f5f8ef]'
+                : 'text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100'
             )}
           >
             ダッシュボード
@@ -255,389 +157,521 @@ export function DashboardHome({ onSelectEvent, onNavigate, completedTasks, userU
 
           {menuVisibility['timeline'] !== false && (
             <button
+              type="button"
               onClick={() => setActiveTab('timeline')}
               className={cn(
-                "pb-3 px-2 text-sm font-bold transition-all duration-300 flex items-center gap-2 border-b-2",
-                activeTab === 'timeline' ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
+                'h-8 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap',
+                activeTab === 'timeline'
+                  ? 'bg-[#08482d] text-[#f5f8ef]'
+                  : 'text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100'
               )}
             >
-              <span className="text-xs">✨</span>
               人生のタイムライン
             </button>
           )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => onNavigate('simulator')}
+            className="h-9 sm:h-8 px-3 sm:px-3.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs sm:text-[13px] font-semibold transition-colors truncate"
+          >
+            給付金試算
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate('scheduler')}
+            className="h-9 sm:h-8 px-3 sm:px-3.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs sm:text-[13px] font-semibold transition-colors truncate"
+          >
+            逆算スケジュール
+          </button>
         </div>
       </div>
 
       {activeTab === 'overview' ? (
         <>
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-            {/* 進捗率カード */}
-            <div className="relative overflow-hidden group rounded-2xl p-2.5 md:p-3 hover-lift transition-all duration-300 bg-gradient-to-r from-teal-400 to-emerald-500 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-              <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full" />
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs md:text-sm font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">全体進捗</span>
-                  <div className="w-7 h-7 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shadow-sm shrink-0">
-                    <Target className="w-4 h-4" />
+          {/* Tinted Soft-Mint & Warm-Ochre KPI Strip (Slim & High-Legibility) */}
+          <section className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#c8d8b4] dark:border-slate-800 overflow-hidden">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#c8d8b4] dark:divide-slate-800">
+              {/* 1. 全体進捗 */}
+              <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-2 bg-[#dce9cc] dark:bg-emerald-950/35">
+                <span className="text-xs sm:text-[13px] font-semibold text-[#3f5236] dark:text-emerald-200/80">
+                  全体進捗
+                </span>
+                <div>
+                  <div className="flex items-baseline gap-1.5 mb-2">
+                    <span className="text-2xl sm:text-[28px] font-bold text-[#08482d] dark:text-emerald-300 tracking-[-0.03em] leading-none">
+                      {Math.round(overallProgress)}%
+                    </span>
+                    <span className="text-xs text-[#4a5744] dark:text-slate-400">完了</span>
                   </div>
-                </div>
-                <div className="flex items-baseline gap-1 mb-1.5">
-                  <span className="text-lg md:text-xl font-bold text-white leading-none">{Math.round(overallProgress)}%</span>
-                  <span className="text-[10px] text-white/85 font-medium leading-none">完了</span>
-                </div>
-                <div className="h-1.5 bg-black/10 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-white/95 rounded-full transition-all duration-1000 ease-out"
-                    style={{ width: `${overallProgress}% ` }}
-                  />
+                  <div className="h-1.5 bg-white/75 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#08482d] dark:bg-emerald-400 rounded-full transition-all duration-700 ease-out"
+                      style={{ width: `${overallProgress}%` }}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* 完了タスク */}
-            <div className="relative overflow-hidden group rounded-2xl p-2.5 md:p-3 hover-lift transition-all duration-300 bg-gradient-to-r from-blue-400 to-indigo-500 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-              <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full" />
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs md:text-sm font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">完了タスク</span>
-                  <div className="w-7 h-7 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shadow-sm shrink-0">
-                    <CheckCircle2 className="w-4 h-4" />
+              {/* 2. 完了タスク */}
+              <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-2 bg-[#e6efdb] dark:bg-slate-800/80">
+                <span className="text-xs sm:text-[13px] font-semibold text-[#475343] dark:text-slate-300">
+                  完了タスク
+                </span>
+                <div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-2xl sm:text-[28px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.03em] leading-none">
+                      {totalCompleted}
+                    </span>
+                    <span className="text-sm font-medium text-[#4a5744] dark:text-slate-400">
+                      / {totalTasks} 件
+                    </span>
                   </div>
-                </div>
-                <div className="flex items-baseline gap-1 mb-1">
-                  <span className="text-lg md:text-xl font-bold text-white leading-none">{totalCompleted}</span>
-                  <span className="text-[10px] text-white/85 font-medium leading-none">/ {totalTasks}件</span>
+                  <p className="text-xs text-[#4a5744] dark:text-slate-400 mt-1">
+                    全 {visibleLifeEvents.length} イベント
+                  </p>
                 </div>
               </div>
-            </div>
 
-            {/* 獲得済み給付金 */}
-            <div className="relative overflow-hidden group rounded-2xl p-2.5 md:p-3 hover-lift transition-all duration-300 bg-gradient-to-r from-amber-400 to-orange-500 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-              <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full" />
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs md:text-sm font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">獲得済み給付金</span>
-                  <div className="w-7 h-7 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shadow-sm shrink-0">
-                    <Coins className="w-4 h-4" />
+              {/* 3. 獲得済み給付金 */}
+              <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-2 bg-[#f3e3c3] dark:bg-amber-950/35">
+                <span className="text-xs sm:text-[13px] font-semibold text-[#6e5023] dark:text-amber-200/80">
+                  獲得済み給付金
+                </span>
+                <div>
+                  <div className="text-xl sm:text-[26px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.03em] leading-none truncate">
+                    ¥{totalClaimedBenefits.toLocaleString()}
                   </div>
+                  <p className="text-xs sm:text-[13px] text-[#8a5514] dark:text-amber-300 font-semibold mt-1 truncate">
+                    未申請 ¥{remainingBenefits.toLocaleString()}
+                  </p>
                 </div>
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-base md:text-lg font-bold text-white leading-none truncate">¥{totalClaimedBenefits.toLocaleString()}</span>
-                  <span className="text-[9px] text-white/85 font-medium leading-none whitespace-nowrap">
-                    残り ¥{(totalPotentialBenefits - totalClaimedBenefits).toLocaleString()}
+              </div>
+
+              {/* 4. 要対応タスク */}
+              <button
+                type="button"
+                disabled={allUrgentTasks.length === 0}
+                onClick={() => {
+                  setShowAllUrgentTasks(true);
+                  document.getElementById('urgent-tasks-section')?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                  });
+                }}
+                className={cn(
+                  'p-3.5 sm:p-4 flex flex-col justify-between gap-2 bg-[#f5ead4] dark:bg-amber-950/25 text-left transition-colors',
+                  allUrgentTasks.length > 0 && 'hover:bg-[#eedec0] dark:hover:bg-amber-950/40 cursor-pointer group'
+                )}
+              >
+                <div className="flex items-center justify-between gap-1 w-full">
+                  <span className="text-xs sm:text-[13px] font-semibold text-[#6e5734] dark:text-amber-200/80">
+                    要対応タスク
                   </span>
+                  {allUrgentTasks.length > 0 && (
+                    <ArrowRight className="w-3.5 h-3.5 text-[#8a5514] dark:text-amber-300 opacity-70 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                  )}
                 </div>
-              </div>
-            </div>
-
-            {/* 要対応タスク */}
-            <div className="relative overflow-hidden group rounded-2xl p-2.5 md:p-3 hover-lift transition-all duration-300 bg-gradient-to-r from-red-400 to-pink-500 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-              <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full" />
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs md:text-sm font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]">要対応</span>
-                  <div className="w-7 h-7 rounded-lg bg-white/20 backdrop-blur-sm flex items-center justify-center text-white shadow-sm shrink-0">
-                    <AlertTriangle className="w-4 h-4" />
+                <div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-2xl sm:text-[28px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.03em] leading-none">
+                      {allUrgentTasks.length}
+                    </span>
+                    <span className="text-sm font-medium text-[#6e5734] dark:text-slate-400">
+                      件
+                    </span>
                   </div>
+                  <p className="text-xs text-[#6e5734] dark:text-slate-400 mt-1">
+                    {allUrgentTasks.length > 0 ? 'タップして一覧を見る' : '切迫した期限なし'}
+                  </p>
                 </div>
-                <div className="flex items-baseline gap-1 mb-1">
-                  <span className="text-lg md:text-xl font-bold text-white leading-none">{allUrgentTasks.length}</span>
-                  <span className="text-[10px] text-white/85 font-medium leading-none">期限切迫</span>
-                </div>
-              </div>
+              </button>
             </div>
-          </div>
+          </section>
 
           {/* Recommendations Section */}
           {visibleRecommendations.length > 0 && profile?.name && profile.name !== 'ゲスト' && (
-            <div className="glass-medium rounded-2xl p-3 md:p-4 border-2 border-indigo-200/30 bg-gradient-to-br from-indigo-50/50 to-purple-50/50 dark:from-indigo-900/10 dark:to-purple-900/10 shadow-soft mb-3 md:mb-4">
-              <div className="flex items-start md:items-center gap-3 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center text-indigo-600 shrink-0">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div className="flex flex-col md:flex-row md:items-baseline gap-1 md:gap-3">
-                  <h2 className="text-xl font-bold text-foreground">あなたへのおすすめ</h2>
-                  <p className="text-sm text-muted-foreground">登録情報に基づいた提案</p>
-                </div>
+            <section className="space-y-4">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em]">
+                  あなたへのおすすめ
+                </h2>
+                <span className="text-xs text-[#5e5e61] dark:text-slate-400">
+                  プロフィール情報に基づく提案
+                </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {visibleRecommendations.map((rec) => (
-                  <div key={rec.id} className="bg-white/60 dark:bg-black/20 backdrop-blur-sm rounded-2xl p-4 border border-indigo-100 dark:border-indigo-900/30 hover:border-indigo-300 transition-all duration-300">
-                    <div className="flex items-start justify-between mb-3">
-                      <span className={cn(
-                        "px-2 py-1 rounded-md text-xs font-bold",
-                        rec.type === 'benefit' ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" :
-                          rec.type === 'procedure' ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" :
-                            "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                      )}>
-                        {rec.type === 'benefit' ? '給付金' : rec.type === 'procedure' ? '手続き' : 'タスク'}
-                      </span>
-                      {rec.urgency === 'high' && (
-                        <span className="flex items-center gap-1 text-xs font-bold text-red-500">
-                          <AlertTriangle className="w-3 h-3" /> 要確認
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="font-bold text-foreground mb-2">{rec.title}</h3>
-                    <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                      {rec.description}
-                    </p>
-
-                    <div className="flex items-center justify-between mt-2">
-                      <button
-                        onClick={() => {
-                          if (rec.link === '/settings') {
-                            onNavigate('settings');
-                          } else if (rec.link?.includes('benefits')) {
-                            onNavigate('simulator');
-                          } else if (rec.link) {
-                            window.open(rec.link, '_blank');
-                          }
-                        }}
-                        className="inline-flex items-center text-sm font-bold text-indigo-600 hover:text-indigo-700 transition-colors bg-transparent border-none p-0 cursor-pointer"
-                      >
-                        {rec.actionLabel || '移動する'} <ArrowRight className="w-4 h-4 ml-1" />
-                      </button>
-
-                      {rec.details && (
-                        <button
-                          onClick={() => setExpandedRecId(expandedRecId === rec.id ? null : rec.id)}
-                          className="inline-flex items-center text-xs font-medium text-muted-foreground hover:text-foreground transition-colors bg-transparent border-none p-0 cursor-pointer"
+                  <div
+                    key={rec.id}
+                    className="rounded-[20px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-5 flex flex-col justify-between transition-colors hover:border-[#08482d]/45"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <span
+                          className={cn(
+                            'text-[11px] font-semibold px-2.5 py-0.5 rounded-full',
+                            rec.type === 'benefit'
+                              ? 'bg-[#f6ecd8] text-[#9a631d] dark:bg-amber-950/50 dark:text-amber-300'
+                              : 'bg-[#edf3e3] text-[#08482d] dark:bg-slate-800 dark:text-emerald-300'
+                          )}
                         >
-                          {expandedRecId === rec.id ? '閉じる' : '詳細'}
-                          {expandedRecId === rec.id ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
-                        </button>
-                      )}
+                          {rec.type === 'benefit' ? '給付金' : rec.type === 'procedure' ? '手続き' : 'タスク'}
+                        </span>
+                        {rec.urgency === 'high' && (
+                          <span className="text-[11px] font-semibold text-[#9f2c2c] dark:text-rose-400">
+                            要確認
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="font-bold text-[#101410] dark:text-slate-100 text-[15px] mb-1.5 leading-snug">
+                        {rec.title}
+                      </h3>
+                      <p className="text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400 mb-4 line-clamp-2 leading-relaxed">
+                        {rec.description}
+                      </p>
                     </div>
 
-                    {rec.details && expandedRecId === rec.id && (
-                      <div className="mt-4 pt-4 border-t border-indigo-100 dark:border-white/10 space-y-3 animate-in fade-in slide-in-from-top-1">
-                        <div>
-                          <p className="text-xs font-bold text-foreground mb-1">概要</p>
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            {rec.details.description}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-foreground mb-1">計算式</p>
-                          <p className="text-xs text-muted-foreground bg-white/50 dark:bg-white/5 p-2 rounded-md font-mono whitespace-pre-line">
-                            {rec.details.calculation}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-bold text-foreground mb-1">給付要件</p>
-                          <p className="text-xs text-muted-foreground whitespace-pre-line">
-                            {rec.details.requirements}
-                          </p>
-                        </div>
+                    <div>
+                      <div className="flex items-center justify-between pt-3 border-t border-[#edf3e3] dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (rec.link === '/settings') {
+                              onNavigate('settings');
+                            } else if (rec.link?.includes('benefits')) {
+                              onNavigate('simulator');
+                            } else if (rec.link) {
+                              window.open(rec.link, '_blank');
+                            }
+                          }}
+                          className="inline-flex items-center text-xs font-semibold text-[#08482d] dark:text-emerald-300 hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                        >
+                          {rec.actionLabel || '詳細を見る'}
+                          <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                        </button>
 
-                        {/* Nested Accordion for Application Guide */}
-                        <div className="pt-2">
-                          <details className="group rounded-lg border border-border/50 bg-background/50 open:bg-background open:ring-1 open:ring-primary/20">
-                            <summary className="flex cursor-pointer items-center justify-between p-3 text-xs font-bold text-foreground">
-                              <div className="flex items-center gap-2">
-                                申請手続きガイド（必要書類・手順）
-                              </div>
+                        {rec.details && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedRecId(expandedRecId === rec.id ? null : rec.id)}
+                            className="inline-flex items-center text-xs font-medium text-[#5e5e61] hover:text-[#101410] bg-transparent border-0 p-0 cursor-pointer"
+                          >
+                            {expandedRecId === rec.id ? '閉じる' : '要件'}
+                            {expandedRecId === rec.id ? (
+                              <ChevronUp className="w-3.5 h-3.5 ml-0.5" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 ml-0.5" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+
+                      {rec.details && expandedRecId === rec.id && (
+                        <div className="mt-4 pt-4 border-t border-[#edf3e3] dark:border-slate-800 space-y-3">
+                          <div>
+                            <p className="text-[11px] font-bold text-[#101410] dark:text-slate-100 mb-1">
+                              概要
+                            </p>
+                            <p className="text-xs text-[#5e5e61] dark:text-slate-400 leading-relaxed">
+                              {rec.details.description}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold text-[#101410] dark:text-slate-100 mb-1">
+                              計算式
+                            </p>
+                            <p className="text-xs text-[#101410] dark:text-slate-200 bg-[#f5f8ef] dark:bg-slate-800 p-2.5 rounded-xl font-mono whitespace-pre-line">
+                              {rec.details.calculation}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[11px] font-bold text-[#101410] dark:text-slate-100 mb-1">
+                              給付要件
+                            </p>
+                            <p className="text-xs text-[#5e5e61] dark:text-slate-400 whitespace-pre-line">
+                              {rec.details.requirements}
+                            </p>
+                          </div>
+
+                          <details className="group rounded-xl border border-[#d7e2c7] dark:border-slate-800 bg-[#f5f8ef] dark:bg-slate-800/50">
+                            <summary className="flex cursor-pointer items-center justify-between p-3 text-xs font-bold text-[#08482d] dark:text-emerald-300">
+                              <span>申請手続きガイド（必要書類・手順）</span>
                               <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
                             </summary>
-                            <div className="px-3 pb-3 pt-0">
-                              <div className="space-y-3 pt-2">
-                                {/* Required Documents */}
-                                {rec.requiredDocuments && rec.requiredDocuments.length > 0 && (
-                                  <div>
-                                    <p className="mb-2 text-xs font-bold text-foreground/80">📋 必要書類</p>
-                                    <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-                                      {rec.requiredDocuments.map((doc, idx) => (
-                                        <li key={idx} className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5 text-xs text-muted-foreground">
-                                          <span className="h-1.5 w-1.5 rounded-full bg-primary/50" />
-                                          {doc}
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                )}
-
-                                {/* Application Steps */}
-                                {rec.details.applicationSteps && (
-                                  <div>
-                                    <p className="mb-1 text-xs font-bold text-foreground/80">📝 手続きの流れ</p>
-                                    <p className="text-xs leading-relaxed text-muted-foreground bg-primary/5 p-2 rounded-md">
-                                      {rec.details.applicationSteps}
-                                    </p>
-                                  </div>
-                                )}
-                              </div>
+                            <div className="px-3 pb-3 pt-0 space-y-3">
+                              {rec.requiredDocuments && rec.requiredDocuments.length > 0 && (
+                                <div>
+                                  <p className="mb-1.5 text-[11px] font-bold text-[#101410] dark:text-slate-200">
+                                    必要書類
+                                  </p>
+                                  <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                                    {rec.requiredDocuments.map((doc, idx) => (
+                                      <li
+                                        key={idx}
+                                        className="flex items-center gap-2 rounded-lg bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-[#5e5e61] dark:text-slate-300"
+                                      >
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#08482d]" />
+                                        {doc}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              {rec.details.applicationSteps && (
+                                <div>
+                                  <p className="mb-1 text-[11px] font-bold text-[#101410] dark:text-slate-200">
+                                    手続きの流れ
+                                  </p>
+                                  <p className="text-xs leading-relaxed text-[#5e5e61] dark:text-slate-300 bg-white dark:bg-slate-900 p-2.5 rounded-lg">
+                                    {rec.details.applicationSteps}
+                                  </p>
+                                </div>
+                              )}
                             </div>
                           </details>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
           {/* Urgent Tasks */}
           {allUrgentTasks.length > 0 && (
-            <div className="glass-medium rounded-2xl p-3 md:p-4 border-2 border-red-200/30 bg-gradient-to-br from-red-50/50 to-orange-50/50 dark:from-red-900/10 dark:to-orange-900/10 shadow-soft">
-              <h2 className="text-lg font-bold text-foreground mb-6 flex items-center gap-2">
-                <span className="relative flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                </span>
-                優先度の高いタスク
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {allUrgentTasks.slice(0, 3).map((task) => (
-                  <div
-                    key={task.id}
-                    className="group bg-card/60 backdrop-blur-sm rounded-2xl p-4 border border-red-100 dark:border-red-900/30 hover:border-red-300 hover:shadow-lg transition-all duration-300 cursor-pointer relative overflow-hidden"
-                    onClick={() => onSelectEvent(task.eventId as LifeEventType)}
+            <section
+              id="urgent-tasks-section"
+              className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-4 scroll-mt-20"
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2 min-w-0">
+                  <h2 className="text-base font-bold text-[#101410] dark:text-slate-100 truncate">
+                    優先度の高いタスク
+                  </h2>
+                  <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-[#f3e3c3] text-[#8a5514] dark:bg-amber-950/50 dark:text-amber-300 shrink-0">
+                    {allUrgentTasks.length} 件
+                  </span>
+                </div>
+
+                {allUrgentTasks.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllUrgentTasks((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#08482d] dark:text-emerald-300 hover:underline shrink-0"
                   >
-                    <div className="absolute top-0 right-0 w-20 h-20 bg-red-500/5 rounded-full blur-2xl -mr-10 -mt-10 group-hover:bg-red-500/10 transition-colors" />
-                    <div className="flex items-start gap-4 relative z-10">
-                      <span className="text-3xl bg-white dark:bg-card rounded-xl p-2 shadow-sm group-hover:scale-110 transition-transform duration-300 flex items-center justify-center w-12 h-12">
-                        {(() => {
-                          const Icon = iconMap[task.eventId] || Heart;
-                          return <Icon className="w-6 h-6 text-red-500" />;
-                        })()}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-foreground truncate mb-1 group-hover:text-red-600 transition-colors">{task.title}</h3>
-                        <p className="text-sm text-muted-foreground flex items-center gap-2 font-medium">
-                          {task.deadline && (
-                            <span className="inline-flex items-center gap-1.5 text-red-500 bg-red-50 dark:bg-red-900/20 px-2 py-1 rounded-md text-xs">
-                              <Clock className="w-3 h-3" />
-                              {task.deadline}
-                            </span>
-                          )}
-                        </p>
+                    {showAllUrgentTasks ? (
+                      <>
+                        折りたたむ
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        すべて見る
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+                {(showAllUrgentTasks ? allUrgentTasks : allUrgentTasks.slice(0, 4)).map((task) => (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => onSelectEvent(task.eventId as LifeEventType)}
+                    className="studio-card-interactive group w-full text-left p-2.5 sm:p-3 rounded-xl bg-[#fafcf7] dark:bg-slate-800/60 border border-[#e4ecd8] dark:border-slate-700 hover:border-[#08482d] flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-[15px] font-semibold text-[#101410] dark:text-slate-100 truncate">
+                        {task.title}
                       </div>
-                      <div className="w-8 h-8 rounded-full bg-red-100/50 dark:bg-red-900/20 flex items-center justify-center group-hover:bg-red-500 group-hover:text-white transition-all duration-300">
-                        <ArrowRight className="w-4 h-4" />
+                      <div className="text-[11px] sm:text-[13px] text-[#5e5e61] dark:text-slate-400 mt-0.5 truncate">
+                        {task.eventTitle}
+                        {task.deadline ? ` ・ ${task.deadline}` : ''}
                       </div>
                     </div>
-                  </div>
+                    <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#5e5e61] group-hover:text-[#08482d] shrink-0" />
+                  </button>
                 ))}
               </div>
+
+              {allUrgentTasks.length > 4 && (
+                <div className="mt-3 pt-2.5 border-t border-[#edf3e3] dark:border-slate-800 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllUrgentTasks((prev) => !prev)}
+                    className="w-full sm:w-auto h-9 px-5 rounded-full bg-[#f5f8ef] hover:bg-[#e6efdb] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#d7e2c7] dark:border-slate-700 text-xs font-semibold text-[#08482d] dark:text-emerald-300 inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    {showAllUrgentTasks ? (
+                      <>
+                        最初の4件のみ表示に戻す
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      </>
+                    ) : (
+                      <>
+                        残り {allUrgentTasks.length - 4} 件をすべて表示（全 {allUrgentTasks.length} 件）
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Next Best Action Bar (Mobile inline button) */}
+          {nextRecommendedEvent && (
+            <div className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-2.5 shadow-[0_8px_24px_-16px_rgba(8,72,45,0.12)]">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="px-2 py-0.5 rounded-full bg-[#f6ecd8] text-[#9a631d] text-[11px] sm:text-xs font-bold shrink-0">
+                  次の一手
+                </span>
+                <p className="text-xs sm:text-sm text-[#101410] dark:text-slate-100 truncate">
+                  <strong className="font-bold">{nextRecommendedEvent.title}</strong>
+                  <span className="hidden sm:inline text-[#5e5e61] dark:text-slate-400 ml-2">
+                    {nextRecommendedEvent.completed > 0
+                      ? `残り ${nextRecommendedEvent.total - nextRecommendedEvent.completed} 件の手続きを続けましょう`
+                      : `全 ${nextRecommendedEvent.total} 件のロードマップを確認しましょう`}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectEvent(nextRecommendedEvent.id)}
+                className="h-8 px-3 sm:px-4 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer active:scale-95"
+              >
+                開く
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           )}
 
-          {/* Life Events Progress */}
-          <div>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                <Zap className="w-5 h-5" />
-              </div>
-              <h2 className="text-2xl font-bold font-display">ライフイベント別進捗</h2>
+          {/* Life Events Progress Grid (Mobile: 2-col compact cards / Tablet: 3-col / Desktop: 3-col horizontal) */}
+          <section>
+            <div className="flex items-baseline justify-between gap-4 mb-2.5 sm:mb-3">
+              <h2 className="text-base sm:text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em]">
+                ライフイベント別進捗
+              </h2>
+              <span className="text-xs text-[#5e5e61] dark:text-slate-400">
+                選択して詳細へ
+              </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-2.5 sm:gap-3">
               {visibleLifeEvents.map((event) => {
-                const stats = allEvents.find(e => e.id === event.id)!;
-                const colors = colorMap[event.id];
-                const IconComponent = iconMap[event.id] || Heart;
+                const stats = allEvents.find((e) => e.id === event.id)!;
+                const thumb = eventImageMap[event.id];
 
                 return (
                   <button
                     key={event.id}
+                    type="button"
                     onClick={() => onSelectEvent(event.id)}
-                    className={cn(
-                      "p-4 rounded-2xl text-left transition-all duration-500",
-                      "backdrop-blur-xl border-2",
-                      "shadow-soft hover:shadow-xl group relative overflow-hidden",
-                      "bg-emerald-50/60 dark:bg-emerald-900/10",
-                      "border-emerald-200/60 hover:border-emerald-300 dark:border-emerald-800/30 dark:hover:border-emerald-700"
-                    )}
+                    className="studio-card-interactive group text-left rounded-[16px] sm:rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d] dark:hover:border-emerald-500/60 p-3 sm:p-3.5 flex flex-col md:flex-row md:items-center gap-2.5 md:gap-3.5"
                   >
-                    {/* Shimmer Effect */}
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000 ease-in-out z-0" />
+                    {/* Top row on mobile (Thumb + Ring), Left item on md+ */}
+                    <div className="flex items-center justify-between md:justify-start gap-2 w-full md:w-auto">
+                      {thumb ? (
+                        <div className="w-11 h-11 md:w-[52px] md:h-[52px] rounded-xl overflow-hidden bg-[#edf3e3] shrink-0">
+                          <img
+                            src={thumb}
+                            alt={event.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-11 h-11 md:w-[52px] md:h-[52px] rounded-xl bg-[#edf3e3] dark:bg-slate-800 text-[#08482d] dark:text-emerald-300 flex items-center justify-center shrink-0 text-base font-bold">
+                          {event.title.slice(0, 1)}
+                        </div>
+                      )}
 
-                    <div className="flex items-start gap-4 relative z-10 w-full">
-                      <div
-                        className={cn(
-                          "w-16 h-16 rounded-2xl flex items-center justify-center text-3xl",
-                          "bg-gradient-to-br from-teal-400 to-emerald-500 shadow-lg shadow-teal-500/20",
-                          "group-hover:scale-110 group-hover:rotate-3 transition-all duration-300"
-                        )}
-                      >
-                        <IconComponent className="w-8 h-8 text-white" />
+                      <div className="md:hidden shrink-0">
+                        <ProgressRing progress={stats.progress} size={42} strokeWidth={4.5} />
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-lg font-bold text-teal-950 dark:text-teal-50 group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors truncate">
+                    </div>
+
+                    <div className="flex-1 min-w-0 w-full">
+                      <div className="flex items-center gap-1">
+                        <h3 className="text-sm sm:text-base font-bold text-[#101410] dark:text-slate-100 group-hover:text-[#08482d] dark:group-hover:text-emerald-300 transition-colors truncate">
                           {event.title}
                         </h3>
-                        <div className="flex items-center gap-2 mt-2">
-                          <span className="text-xs font-medium text-teal-700 dark:text-teal-300 bg-teal-100/50 dark:bg-teal-900/30 px-2 py-1 rounded-lg backdrop-blur-sm">
-                            {stats.completed}/{stats.total}完了
-                          </span>
-                        </div>
+                        <ArrowUpRight className="hidden md:block w-4 h-4 text-[#5e5e61] opacity-0 group-hover:opacity-100 group-hover:text-[#08482d] transition-opacity shrink-0" />
+                      </div>
+
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#5e5e61] dark:text-slate-400">
+                        <span>
+                          {stats.completed}/{stats.total}完了
+                        </span>
                         {stats.totalBenefits > 0 && (
-                          <p className="text-xs font-bold mt-2 flex items-center gap-1 text-teal-700 dark:text-teal-400">
-                            <span>💰</span> ¥{stats.totalBenefits.toLocaleString()}
-                          </p>
+                          <span className="font-semibold text-[#9a631d] dark:text-amber-300">
+                            ¥{stats.totalBenefits.toLocaleString()}
+                          </span>
                         )}
                       </div>
-                      <div className="text-right">
-                        <div className="relative group-hover:scale-110 transition-transform duration-300">
-                          <div className="absolute inset-0 bg-teal-500/10 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-                          <ProgressRing progress={stats.progress} size={68} strokeWidth={6} />
-                        </div>
-                      </div>
+                    </div>
+
+                    <div className="hidden md:block shrink-0">
+                      <ProgressRing progress={stats.progress} size={54} strokeWidth={5} />
                     </div>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          {/* Tips Section */}
-          <div className="glass-medium rounded-2xl p-3 md:p-4 border border-border/50 shadow-soft">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-12 h-12 rounded-2xl gradient-warm flex items-center justify-center shadow-colored-primary">
-                <Trophy className="w-6 h-6 text-primary-foreground" />
+          {/* Daily Tips (2-col on mobile as well) */}
+          <section className="rounded-[18px] bg-[#edf3e3]/80 dark:bg-slate-900/70 border border-[#d7e2c7] dark:border-slate-800 p-3.5 sm:p-4">
+            <h2 className="text-xs sm:text-sm font-bold text-[#08482d] dark:text-emerald-300 tracking-wide mb-2.5 sm:mb-3">
+              手続きをスムーズに進めるヒント
+            </h2>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="flex flex-col sm:flex-row items-start gap-1.5 sm:gap-3">
+                <span className="text-xs sm:text-sm font-bold text-[#9a631d] dark:text-amber-300 tabular-nums">
+                  01
+                </span>
+                <div>
+                  <h3 className="text-xs sm:text-[15px] font-bold text-[#101410] dark:text-slate-100 mb-0.5 leading-snug">
+                    書類の準備は前日までに
+                  </h3>
+                  <p className="text-[11px] sm:text-sm text-[#5e5e61] dark:text-slate-400 leading-relaxed">
+                    本人確認書類やマイナンバーカードなど、窓口の持ち物を事前に確認しておきましょう。
+                  </p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-xl font-bold font-display">今日のヒント</h2>
-                <p className="text-sm text-muted-foreground">スムーズな手続きのためのアドバイス</p>
+
+              <div className="flex flex-col sm:flex-row items-start gap-1.5 sm:gap-3">
+                <span className="text-xs sm:text-sm font-bold text-[#9a631d] dark:text-amber-300 tabular-nums">
+                  02
+                </span>
+                <div>
+                  <h3 className="text-xs sm:text-[15px] font-bold text-[#101410] dark:text-slate-100 mb-0.5 leading-snug">
+                    オンライン申請を優先活用
+                  </h3>
+                  <p className="text-[11px] sm:text-sm text-[#5e5e61] dark:text-slate-400 leading-relaxed">
+                    転出届や児童手当などはマイナポータルから待ち時間ゼロで申請できます。
+                  </p>
+                </div>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="p-4 rounded-xl bg-secondary/30 border border-border/50 hover:bg-secondary/50 transition-colors hover-lift">
-                <p className="text-sm text-muted-foreground leading-relaxed flex items-start gap-3">
-                  <span className="bg-white p-2 rounded-lg shadow-sm">
-                    <ClipboardList className="w-5 h-5 text-indigo-500" />
-                  </span>
-                  <span>
-                    <strong className="text-foreground block mb-1">書類の準備は前日までに！</strong>
-                    当日焦らないように、必要書類は事前に確認しておきましょう。
-                  </span>
-                </p>
-              </div>
-              <div className="p-4 rounded-xl bg-secondary/30 border border-border/50 hover:bg-secondary/50 transition-colors hover-lift">
-                <p className="text-sm text-muted-foreground leading-relaxed flex items-start gap-3">
-                  <span className="bg-white p-2 rounded-lg shadow-sm">
-                    <Lightbulb className="w-5 h-5 text-amber-500" />
-                  </span>
-                  <span>
-                    <strong className="text-foreground block mb-1">オンライン申請を活用</strong>
-                    窓口の待ち時間なしで手続きできます。積極的に活用しましょう。
-                  </span>
-                </p>
-              </div>
-            </div>
-          </div>
+          </section>
         </>
       ) : (
         <div className="min-h-[500px]">
           <div className="text-center mb-8 animate-fade-in">
-            <h2 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600">
-              Your Life Journey
+            <h2 className="text-2xl font-bold text-[#101410] dark:text-slate-100 tracking-[-0.025em]">
+              人生のタイムライン
             </h2>
-            <p className="text-muted-foreground">あなたとLifeBridgeが歩んだ軌跡</p>
+            <p className="text-sm text-[#5e5e61] dark:text-slate-400 mt-1">
+              あなたとLifeBridgeが歩んだ軌跡
+            </p>
           </div>
           <LifeTimeline />
         </div>

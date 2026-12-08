@@ -1,1035 +1,870 @@
-import { LifeEvent } from '@/types/lifeEvent';
-import { Button } from '@/components/ui/button';
-import { DashboardMockupReal } from './DashboardMockupReal';
-import {
-    Heart, Shield, Sparkles, ArrowRight,
-    CheckCircle2, Clock, MapPin, Briefcase, Baby, Home, Users, Rocket, HandHeart,
-    Coins, Map as MapIcon, Bell, Bot, HelpCircle, FileText, AlertCircle,
-    HeartCrack, GraduationCap, Building2, PiggyBank, Scale, StickyNote,
-    Accessibility, HeartOff
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LifeBridgeLogo } from '@/components/ui/LifeBridgeLogo';
-import { ScrollReveal } from '@/components/ui/ScrollReveal';
-import { MeshGradient } from '@paper-design/shaders-react';
-import { useEffect, useState } from 'react';
-import { ChatSimulation, FeatureBentoGrid, FAQAccordion, DownloadGuideCta } from '@/components/HighFidelityFeatures';
-import { TrustMarquee, SecurityBadges } from '@/components/TrustAndAuthority';
-
-
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bell,
+  Bot,
+  CalendarClock,
+  Check,
+  Coins,
+  Plus,
+  Scale,
+  StickyNote,
+  X,
+} from 'lucide-react';
+import { MintHero } from '@/components/landing/MintHero';
+import { CAROUSEL_ITEMS } from '@/components/landing/CurvedCarousel';
+import { InteractiveDashboardPreview } from '@/components/landing/InteractiveDashboardPreview';
+import '@/components/landing/landing.css';
 
 interface LandingPageProps {
-    events: any[];
-    onSelectEvent: (event: any) => void;
-    onOpenChat: () => void;
+  events: any[];
+  onSelectEvent: (event: any) => void;
+  onOpenChat?: () => void;
 }
 
-// Curated Emotional/Premium Assets
-const IMAGES = {
-    marriage: "/assets/images/marriage.png",
-    birth: "/assets/images/birth.png",
-    moving: "/assets/images/moving.png",
-    job: "/assets/images/job.png",
-    startup: "/assets/images/startup.png",
-    care: "/assets/images/care_jp.png", // Japanese Care Photo
-    hero: "https://images.unsplash.com/photo-1628153406562-520e7df68c5b?q=80&w=1000&auto=format&fit=crop",
-    divorce: "/assets/images/divorce_v2.png",
-    exam: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=600&auto=format&fit=crop",
-    homePurchase: "/assets/images/home_purchase_v2.png",
-    finance: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?q=80&w=600&auto=format&fit=crop",
-    inheritance: "/assets/images/inheritance_v2.png",
-};
+const CLOUD_A =
+  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261021_093216_44218665-b15e-4566-a2d4-2676ab03609d.png';
+const DAYLIGHT_VALLEY =
+  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261021_093215_b7826239-e451-4e15-b42b-d6bcf9497a32.png';
 
-interface HexCardProps {
-    image?: string;
-    title?: string;
-    subtitle?: string;
-    description?: string;
-    icon?: React.ElementType;
-    onClick?: () => void;
-    className?: string;
-    delay?: number;
-    type?: 'photo' | 'text';
-}
+const GRID_SQUARES = [
+  { col: 1, row: 0, delay: 0.2 },
+  { col: 4, row: 1, delay: 1.4 },
+  { col: 7, row: 0, delay: 2.3 },
+  { col: 10, row: 2, delay: 0.7 },
+  { col: 13, row: 1, delay: 3.1 },
+  { col: 16, row: 0, delay: 1.8 },
+  { col: 19, row: 2, delay: 0.4 },
+  { col: 22, row: 1, delay: 2.6 },
+  { col: 25, row: 0, delay: 1.1 },
+  { col: 27, row: 2, delay: 3.4 },
+  { col: 2, row: 3, delay: 2.0 },
+  { col: 9, row: 4, delay: 0.9 },
+  { col: 15, row: 3, delay: 2.8 },
+  { col: 21, row: 4, delay: 1.5 },
+  { col: 26, row: 3, delay: 0.5 },
+];
 
-function HexagonCard({ image, title, subtitle, description, icon: Icon, onClick, className = "", delay = 0, type = 'photo' }: HexCardProps) {
-    return (
-        <ScrollReveal
-            className={`relative w-[140px] h-[162px] md:w-[280px] md:h-[320px] group cursor-pointer transition-all duration-700 hover:z-20 ${className}`}
-            delay={delay}
-        >
-            <div
-                className="absolute inset-0 w-full h-full transition-all duration-500 group-hover:scale-105 group-hover:hexagon-glow"
-                style={{
-                    clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)",
-                    backgroundColor: type === 'text' ? '#ffffff' : '#f5f5f4',
-                    overflow: 'hidden'
-                }}
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onClick?.();
-                }}
-            >
-                {/* Shimmer Effect Overlay */}
-                <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden opacity-0 group-hover:opacity-100 transition-opacity duration-1000">
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full animate-shimmer" />
-                </div>
+const PETALS = Array.from({ length: 18 }, (_, i) => ({
+  left: `${(i * 5.7 + 3) % 98}%`,
+  dx: `${((i % 2 === 0 ? 1 : -1) * (25 + (i * 17) % 55))}px`,
+  duration: `${9 + (i * 2.3) % 9}s`,
+  delay: `-${(i * 1.9) % 14}s`,
+  scale: 0.65 + ((i * 0.13) % 0.75),
+}));
 
-                {type === 'photo' && image && (
-                    <>
-                        <div className="absolute inset-0">
-                            <img src={image} alt={title} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 grayscale-[10%] brightness-[1.15] contrast-[0.95]" />
-                            <div className="absolute inset-0 bg-white/30 pointer-events-none" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 via-slate-900/5 to-transparent opacity-40 transition-opacity duration-500 group-hover:opacity-20" />
-                            {/* Inner border glow */}
-                            <div className="absolute inset-0 border border-white/10 pointer-events-none" style={{ clipPath: "polygon(50% 2%, 98% 26%, 98% 74%, 50% 98%, 2% 74%, 2% 26%)" }} />
-                        </div>
-                        <div className="absolute inset-0 flex flex-col items-center justify-end text-white text-center z-10 overflow-hidden group">
-                            <div className="relative p-4 md:p-8 pb-6 md:pb-12 w-full">
-                                <h3 className="text-sm md:text-2xl font-medium tracking-widest mb-1 md:mb-3 text-white [text-shadow:_0_3px_6px_rgba(0,0,0,0.8),_0_0_12px_rgba(0,0,0,0.6)]">{title}</h3>
-                                <div className="w-6 md:w-12 h-0.5 bg-teal-400/80 mx-auto mb-2 md:mb-4 shadow-[0_0_8px_rgba(45,212,191,0.6)]" />
-                                <p className="hidden md:block text-xs font-medium text-slate-100 leading-relaxed max-w-[200px] mx-auto [text-shadow:_0_2px_4px_rgba(0,0,0,0.7)]">{description}</p>
-                                <p className="text-[8px] md:text-[11px] font-semibold opacity-90 tracking-[0.3em] uppercase mt-2 md:mt-4 text-teal-300 [text-shadow:_0_1px_3px_rgba(0,0,0,0.8)]">{subtitle}</p>
-                            </div>
-                        </div>
-                    </>
-                )}
+const STEPS = [
+  {
+    num: '01',
+    en: 'Choose',
+    title: 'ライフイベントを選ぶ',
+    description:
+      '結婚・出産・引越し・転職・起業など、これから迎える節目をワンタップで選択するだけ。',
+  },
+  {
+    num: '02',
+    en: 'Generate',
+    title: '専用ロードマップを自動生成',
+    description:
+      '提出先・必要書類・優先順位・申請期限まで整理された、あなただけの手続き一覧が完成します。',
+  },
+  {
+    num: '03',
+    en: 'Complete',
+    title: '給付金と期限をAIが伴走管理',
+    description:
+      'もらえる給付金の試算からリマインダー通知、疑問の即時相談まで、完了まで迷わず進められます。',
+  },
+];
 
-                {type === 'text' && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center py-6 md:py-8 px-4 md:px-6 text-center bg-white border border-slate-100/50">
-                        {/* No background patterns - clean white as per image */}
-                        
-                        <div className="relative z-10 w-full mb-3 md:mb-6">
-                            <span className="text-emerald-500/60 font-kaisei text-[9px] md:text-sm lg:text-base mb-1 md:mb-2 block tracking-wider italic">LifeBridge</span>
-                            <h3 className="text-sm md:text-xl lg:text-2xl font-bold mb-1.5 md:mb-3 text-slate-800 leading-tight tracking-tight px-1 whitespace-pre-line">{title}</h3>
-                            {/* Line separator removed to match image */}
-                            <p className="text-[9px] md:text-xs lg:text-sm text-slate-500 leading-relaxed max-w-[95%] mx-auto font-medium">{subtitle}</p>
-                        </div>
-
-                        {/* Button positioned higher, directly below the text group */}
-                        <div className="flex mx-auto w-8 h-8 md:w-11 md:h-11 rounded-full border border-slate-100 items-center justify-center text-slate-400 bg-white shadow-sm transition-all duration-500 group-hover:bg-teal-50 group-hover:text-teal-600 group-hover:scale-110 group-hover:shadow-md">
-                            <ArrowRight className="w-4 h-4 md:w-5 md:h-5" />
-                        </div>
-                    </div>
-                )}
-            </div>
-        </ScrollReveal>
-    );
-}
-
+const FAQS = [
+  {
+    q: '本当に無料で使えますか？',
+    a: 'はい、アカウント登録からライフイベントのロードマップ作成、給付金シミュレーション、AIコンシェルジュの基本機能まで無料でご利用いただけます。',
+  },
+  {
+    q: '複数のライフイベントを同時に管理できますか？',
+    a: 'はい。「結婚＋引越し」「退職＋起業」など、同時期に重なる手続きもひとつのダッシュボードでまとめて期限管理できます。',
+  },
+  {
+    q: '登録しなくても試すことはできますか？',
+    a: 'ログイン画面にある「動作確認用デモログイン」から、アカウント登録なしでダッシュボードの操作感をお試しいただけます。また、このページのイベントカードをクリックするとAI相談も体験できます。',
+  },
+  {
+    q: '入力した個人情報は安全に管理されますか？',
+    a: '通信はすべて暗号化されており、プライバシーポリシーに基づいて厳重に管理しています。手続きに必要な最小限の情報のみでご利用いただけます。',
+  },
+];
 
 export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPageProps) {
-    const navigate = useNavigate();
-    const [dimensions, setDimensions] = useState({ width: 1920, height: 1080 });
-    const [isMobile, setIsMobile] = useState(false);
+  const navigate = useNavigate();
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [showStickyNav, setShowStickyNav] = useState(false);
 
-    useEffect(() => {
-        setIsMobile(window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
-        const handleResize = () => {
-            setDimensions({ width: window.innerWidth, height: window.innerHeight });
-            setIsMobile(window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
-        };
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
-    }, []);
+  useEffect(() => {
+    const onScroll = () => {
+      setShowStickyNav(window.scrollY > 560);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-    return (
-        <div className="min-h-screen bg-transparent text-slate-900 font-sans selection:bg-emerald-200">
-            {/* Navigation (Fixed) */}
+  const scrollTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  };
 
-            <div className="fixed inset-0 z-0 select-none pointer-events-none">
-                {!isMobile ? (
-                    <MeshGradient
-                        width={dimensions.width}
-                        height={dimensions.height}
-                        colors={["#b2dfdb", "#80cbc4", "#c8e6c9", "#a5d6a7", "#e0f2f1", "#ffffff"]}
-                        distortion={0.5}
-                        swirl={0.4}
-                        speed={0.4}
-                    />
-                ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-teal-50 via-emerald-50 to-slate-50" />
-                )}
-                {/* Overlay to ensure text readability */}
-                <div className="absolute inset-0 bg-white/10 backdrop-blur-[1px]" />
+  const handleSelectById = (id: string, title: string) => {
+    const matched = events?.find((e) => e.id === id);
+    onSelectEvent?.(matched || { id, title });
+  };
+
+  return (
+    <div className="lb-lp-root">
+      {/* Scroll-Triggered Sticky Mini Header (UI/UX Pro Max Conversion Pattern) */}
+      <div
+        className={`fixed top-3 inset-x-0 z-40 px-4 flex justify-center transition-all duration-300 pointer-events-none ${
+          showStickyNav ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
+        }`}
+        aria-hidden={!showStickyNav}
+      >
+        <div className="pointer-events-auto h-12 pl-3 pr-2 rounded-full bg-[#f5f8ef]/92 backdrop-blur-md border border-[#d7e2c7] shadow-[0_10px_30px_-14px_rgba(8,72,45,0.18)] flex items-center gap-4 sm:gap-6">
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="inline-flex items-center gap-2 cursor-pointer"
+          >
+            <img src="/lb-logo.png?v=mint2" alt="LifeBridge" className="w-7 h-7 rounded-full object-cover" />
+            <span className="font-bold text-sm text-[#08482d] tracking-[-0.02em]">LifeBridge</span>
+          </button>
+
+          <nav className="hidden md:flex items-center gap-5 text-sm font-medium text-[#5e5e61]">
+            <button type="button" onClick={() => scrollTo('features')} className="hover:text-[#08482d] transition-colors cursor-pointer">
+              デモ体験
+            </button>
+            <button type="button" onClick={() => scrollTo('before-after')} className="hover:text-[#08482d] transition-colors cursor-pointer">
+              導入効果
+            </button>
+            <button type="button" onClick={() => scrollTo('life-events')} className="hover:text-[#08482d] transition-colors cursor-pointer">
+              対応イベント
+            </button>
+            <button type="button" onClick={() => scrollTo('faq')} className="hover:text-[#08482d] transition-colors cursor-pointer">
+              FAQ
+            </button>
+          </nav>
+
+            <button
+              type="button"
+              onClick={() => navigate('/signup')}
+              className="h-8 px-4 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] text-sm font-semibold transition-colors cursor-pointer"
+            >
+              無料で始める
+            </button>
+        </div>
+      </div>
+      {/* 1. Soft Mint Studio Hero */}
+      <MintHero events={events} onSelectEvent={onSelectEvent} />
+
+      <main>
+        {/* 2. Interactive Live Workspace Showcase (with faint watercolor grid backdrop) */}
+        <section
+          id="features"
+          className="relative overflow-hidden border-t border-[#d7e2c7]"
+        >
+          <div className="lb-sq-field" aria-hidden="true">
+            {GRID_SQUARES.map((sq, idx) => (
+              <div
+                key={idx}
+                className="lb-grid-sq"
+                style={{
+                  left: `${sq.col * 48 - 10}px`,
+                  top: `${sq.row * 48 + 6}px`,
+                  animationDelay: `${sq.delay}s`,
+                }}
+              />
+            ))}
+          </div>
+          <div className="relative z-10 mx-auto max-w-[1220px] px-5 sm:px-8 pt-16 pb-20 md:pt-24 md:pb-28">
+          <div className="text-center max-w-4xl mx-auto mb-10 md:mb-12">
+            <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#dae7c7] text-[#08482d] text-xs sm:text-sm font-medium mb-5">
+              すべての手続きと給付金を、ひとつの画面で
+            </span>
+            <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[46px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.45] sm:leading-[1.45] md:leading-[1.45] mb-5">
+              <span className="inline-block">あなた専用のワークスペースを、</span>
+              <br className="hidden sm:inline" />
+              <span className="inline-block">今ここで体験。</span>
+            </h2>
+            <p className="text-[#5e5e61] text-sm sm:text-[17px] leading-[1.75] max-w-xl mx-auto">
+              ライフイベントを切り替えると、必要な手続き・申請期限・もらえる給付金と
+              AIコンシェルジュの回答が瞬時に組み上がります。
+            </p>
+          </div>
+
+          <InteractiveDashboardPreview events={events} onSelectEvent={onSelectEvent} />
+          </div>
+        </section>
+
+        {/* 3. Asymmetric Editorial Bento Grid */}
+        <section className="mx-auto max-w-[1220px] px-5 sm:px-8 py-20 md:py-28 border-t border-[#d7e2c7]">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 md:mb-14">
+            <div>
+              <span className="lb-font-hand block text-[#08482d] text-2xl sm:text-[28px] font-semibold -rotate-2 mb-1">
+                Why LifeBridge?
+              </span>
+              <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[44px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.36] sm:leading-[1.36] md:leading-[1.36]">
+                <span className="block">複雑さを削ぎ落とし、</span>
+                <span className="block">次にやる1歩だけを残す。</span>
+              </h2>
+            </div>
+            <p className="text-[#5e5e61] text-sm sm:text-base max-w-md leading-relaxed">
+              調べる・計算する・期限を守る・比較する。人生の転機に必要な機能を、
+              迷わず使えるひとつのスタジオに統合しました。
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Bento 1 (7 col): Deep Forest Green - Benefit Simulation */}
+            <div className="lg:col-span-7 rounded-[28px] bg-[#08482d] text-[#f5f8ef] p-7 sm:p-10 flex flex-col justify-between gap-8 overflow-hidden relative">
+              <div className="max-w-lg">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/12 text-[#dae7c7] text-xs font-medium mb-5">
+                  <Coins className="w-3.5 h-3.5" />
+                  給付金シミュレーション
+                </span>
+                <h3 className="lb-font-headline text-2xl sm:text-[30px] font-bold tracking-[-0.02em] leading-[1.35] mb-3">
+                  <span className="inline-block">もらえるお金を、</span>
+                  <br />
+                  <span className="inline-block">1円も見逃さない。</span>
+                </h3>
+                <p className="text-[#dae7c7]/85 text-sm sm:text-[15px] leading-relaxed">
+                  国の制度から自治体の補助金まで、あなたの状況に合う給付金を自動試算。
+                  申請し忘れによる損失を防ぎます。
+                </p>
+              </div>
+
+              {/* Embedded Micro UI: Benefit Bars */}
+              <div className="rounded-2xl bg-[#f5f8ef]/10 border border-white/10 p-5 space-y-3.5">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-xs text-[#dae7c7]">出産・育児モデルの試算例</span>
+                  <span className="lb-font-headline text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                    ¥1,580,000<span className="text-sm font-normal text-[#dae7c7] ml-1">相当</span>
+                  </span>
+                </div>
+                <div className="space-y-2.5 pt-1">
+                  {[
+                    { label: '育児休業給付金', value: '¥1,080,000', pct: '86%' },
+                    { label: '出産育児一時金', value: '¥500,000', pct: '54%' },
+                    { label: '児童手当（初年度）', value: '¥180,000', pct: '30%' },
+                  ].map((row) => (
+                    <div key={row.label} className="space-y-1">
+                      <div className="flex justify-between text-xs text-[#f5f8ef]/90">
+                        <span>{row.label}</span>
+                        <span className="font-semibold">{row.value}</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#e5c27b]"
+                          style={{ width: row.pct }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            {/* Header */}
-            <header className="fixed top-0 w-full z-50 px-6 py-5 flex justify-between items-center transition-all duration-300 bg-white/70 backdrop-blur-md border-b border-white/40 shadow-sm">
-                <div className="flex items-center gap-2">
-                    <img src="/lb-logo.png" alt="LifeBridge" className="w-10 h-10 rounded-full shadow-md" />
-                    <span className="text-xl font-bold tracking-tight text-teal-700">LifeBridge</span>
-                </div>
-                <div className="flex items-center gap-4">
-                    <Button className="rounded-full bg-teal-600 text-white px-6 hover:bg-teal-700 transition-colors shadow-lg shadow-teal-200" onClick={() => navigate('/login')}>
-                        LOGIN
-                    </Button>
-                </div>
-            </header>
+            {/* Bento 2 (5 col): Soft Mint - Reverse Schedule */}
+            <div className="lg:col-span-5 rounded-[28px] bg-[#dae7c7] text-[#101410] p-7 sm:p-10 flex flex-col justify-between gap-8">
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#08482d]/10 text-[#08482d] text-xs font-semibold mb-5">
+                  <CalendarClock className="w-3.5 h-3.5" />
+                  逆算スケジュール
+                </span>
+                <h3 className="lb-font-headline text-2xl sm:text-[28px] font-bold tracking-[-0.02em] leading-[1.35] mb-3">
+                  <span className="inline-block">期限から逆算し、</span>
+                  <br />
+                  <span className="inline-block">最短ルートを提示。</span>
+                </h3>
+                <p className="text-[#101410]/75 text-sm sm:text-[15px] leading-relaxed">
+                  役所・勤務先・金融機関の依存関係を考慮し、無駄な往復や手戻りをゼロに。
+                </p>
+              </div>
 
-            {/* Main Content */}
-            <main className="relative z-10 pt-32 pb-0 px-0 flex flex-col items-center w-full"> {/* px-0 for full width sections */}
-
-                {/* Intro Text & Hero Image (Centered Layout for Wide Roadmap) */}
-                <div className="flex flex-col items-center w-full max-w-7xl mx-auto mb-4 md:mb-8 relative z-10">
-
-                    {/* Top: Centered Text Content */}
-                    <div className="text-center max-w-4xl mx-auto relative z-20 mb-[-60px] md:mb-[-140px]"> {/* More aggressive negative margin to pull image up */}
-
-                        {/* Glossy Badge */}
-                        <div className="inline-block mb-6 group cursor-default">
-                            <div className="px-6 py-2 rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 text-white text-xs md:text-sm font-semibold tracking-[0.2em] shadow-lg ring-4 ring-emerald-50/60 backdrop-blur-sm">
-                                LIFE EVENT CONCIERGE
-                            </div>
-                        </div>
-
-                        <h1 className="text-slate-900 mb-6 leading-[1.2] tracking-wide text-balance">
-                            <span className="block text-xl md:text-3xl font-semibold text-emerald-800/80 mb-4">
-                                <span className="text-3xl md:text-5xl font-semibold text-emerald-700">複雑な行政手続きを</span><br className="lg:hidden" />リスト化しわかりやすく
-                            </span>
-                            <span className="block text-5xl md:text-7xl lg:text-9xl font-semibold text-transparent bg-clip-text bg-gradient-to-br from-emerald-600 via-teal-500 to-emerald-800 drop-shadow-sm pb-2 tracking-tight">
-                                ナビゲーション
-                            </span>
-                            <span className="block text-sm md:text-base text-emerald-600/70 font-semibold tracking-[0.3em] uppercase mt-4">
-                                - Your Personal Guide -
-                            </span>
-                        </h1>
-
-                        <p className="text-slate-600 leading-relaxed text-base md:text-lg font-medium mb-10 max-w-xl mx-auto">
-                            ライフイベントを<span className="text-emerald-600 font-semibold text-xl px-1">選択するだけ</span>で、<br />
-                            必要な手続きがすべて分かる。<br />
-                            あなただけの『手続きロードマップ』を、瞬時に作成します。
-                        </p>
-
-                        <div className="flex flex-row items-center justify-center gap-3 mb-0 w-full px-4 sm:px-0">
-                            <Button className="h-14 px-4 sm:px-8 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-200 text-base sm:text-lg font-medium flex-1 sm:flex-initial transition-transform hover:scale-105 mx-auto sm:mx-0" onClick={() => navigate('/login')}>
-                                無料で試す
-                                <ArrowRight className="ml-2 w-5 h-5" />
-                            </Button>
-                            <Button variant="outline" className="h-14 px-4 sm:px-8 rounded-full border-emerald-200 text-emerald-700 hover:bg-emerald-50 text-base sm:text-lg font-medium flex-1 sm:flex-initial bg-white/60 backdrop-blur-sm" onClick={() => document.getElementById('life-events-section')?.scrollIntoView({ behavior: 'smooth' })}>
-                                詳しく見る
-                            </Button>
-                        </div>
+              {/* Embedded Micro UI: Vertical Timeline */}
+              <div className="rounded-2xl bg-[#f5f8ef] border border-[#08482d]/12 p-5 space-y-3.5">
+                {[
+                  { badge: '14日前', text: 'オンライン転出届・ライフライン手配', done: true },
+                  { badge: '当日', text: '婚姻届 / 出生届の提出', done: true },
+                  { badge: '+14日以内', text: '住民票・健康保険・児童手当を一括申請', done: false },
+                ].map((node, i) => (
+                  <div key={node.badge} className="flex items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <span
+                        className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${
+                          node.done
+                            ? 'bg-[#08482d] text-white'
+                            : 'border-2 border-[#08482d] bg-white'
+                        }`}
+                      >
+                        {node.done && <Check className="w-3 h-3" strokeWidth={3} />}
+                      </span>
+                      {i < 2 && <span className="w-px h-5 bg-[#08482d]/25 mt-1" />}
                     </div>
-
-                    {/* Bottom: Wide Hero Image (Roadmap) */}
-                    <div className="w-full max-w-[1200px] relative animate-fade-in-up delay-200 pointer-events-none -z-10 mb-0 md:mb-[-220px]">
-                        {/* Image with crop effect via mix-blend-mode and negative margins */}
-                        <div className="relative transform scale-[1.2] md:scale-110 origin-center mt-[-40px] md:mt-[-340px]">
-                            <img
-                                src="/hero-roadmap-wide.png"
-                                alt="LifeBridge Roadmap Journey"
-                                className="w-full h-auto mix-blend-multiply opacity-90 drop-shadow-2xl"
-                                style={{ maskImage: 'linear-gradient(to bottom, transparent 30%, black 45%, black 55%, transparent 70%)' }}
-                            />
-                        </div>
+                    <div className="min-w-0 flex-1 -mt-0.5">
+                      <span className="inline-block text-[11px] font-bold text-[#08482d] mr-2">
+                        {node.badge}
+                      </span>
+                      <span className="text-xs sm:text-[13px] font-medium text-[#101410]">
+                        {node.text}
+                      </span>
                     </div>
+                  </div>
+                ))}
+              </div>
+            </div>
 
+            {/* Bento 3 (5 col): Crisp White - A/B Decision Board */}
+            <div className="lg:col-span-5 rounded-[28px] bg-white border border-[#d7e2c7] p-7 sm:p-10 flex flex-col justify-between gap-8">
+              <div>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#edf3e3] text-[#08482d] text-xs font-semibold mb-5">
+                  <Scale className="w-3.5 h-3.5" />
+                  A/B 意思決定ボード
+                </span>
+                <h3 className="lb-font-headline text-2xl sm:text-[28px] font-bold tracking-[-0.02em] leading-[1.35] text-[#101410] mb-3">
+                  <span className="inline-block">迷う選択肢を、</span>
+                  <br />
+                  <span className="inline-block">並べて納得する。</span>
+                </h3>
+                <p className="text-[#5e5e61] text-sm sm:text-[15px] leading-relaxed">
+                  「転職か独立か」「賃貸か購入か」など、感覚で悩みやすい分岐をスコアと収支で可視化。
+                </p>
+              </div>
+
+              {/* Embedded Micro UI: A vs B */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-[#f6ecd8]/65 border border-[#e7d5b0] p-4">
+                  <div className="text-[11px] font-semibold text-[#9a631d] mb-1">PLAN A</div>
+                  <div className="text-sm font-bold text-[#101410] mb-3">会社員＋副業</div>
+                  <div className="space-y-1.5 text-[11px] text-[#5e5e61]">
+                    <div className="flex justify-between">
+                      <span>安定性</span>
+                      <span className="font-bold text-[#9a631d]">92</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-[#e7d5b0] overflow-hidden">
+                      <div className="h-full w-[92%] bg-[#b87a2b] rounded-full" />
+                    </div>
+                  </div>
                 </div>
-
-                {/* Trust Marquee (Full Width) */}
-                <div className="w-full relative z-20 mt-[-140px] md:-mt-52">
-                    <TrustMarquee />
+                <div className="rounded-2xl bg-[#08482d] text-[#f5f8ef] p-4">
+                  <div className="text-[11px] font-semibold text-[#dae7c7] mb-1">PLAN B</div>
+                  <div className="text-sm font-bold mb-3">独立・開業</div>
+                  <div className="space-y-1.5 text-[11px] text-[#dae7c7]">
+                    <div className="flex justify-between">
+                      <span>成長余地</span>
+                      <span className="font-bold text-white">96</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
+                      <div className="h-full w-[96%] bg-[#dae7c7] rounded-full" />
+                    </div>
+                  </div>
                 </div>
+              </div>
+            </div>
 
-                {/* --- Honeycomb Mosaic --- */}
-                <div id="life-events-section" className="relative w-full max-w-6xl mx-auto py-16 md:py-24 px-4 overflow-hidden">
-                    {/* Decorative background glow behind the whole section */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-gradient-to-tr from-emerald-50/10 via-white/0 to-teal-50/10 pointer-events-none -z-10 blur-3xl opacity-60" />
+            {/* Bento 4 (7 col): Soft Sage - AI Concierge + Smart Memo + Reminder */}
+            <div className="lg:col-span-7 rounded-[28px] bg-[#edf3e3] border border-[#d7e2c7] p-7 sm:p-10 flex flex-col justify-between gap-8">
+              <div className="max-w-xl">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#08482d] text-xs font-semibold mb-5">
+                  <Bot className="w-3.5 h-3.5" />
+                  AIコンシェルジュ × スマートメモ × リマインダー
+                </span>
+                <h3 className="lb-font-headline text-2xl sm:text-[30px] font-bold tracking-[-0.02em] leading-[1.35] text-[#101410] mb-3">
+                  <span className="inline-block">疑問も、控えメモも、</span>
+                  <br />
+                  <span className="inline-block">申請期限もまとめてお任せ。</span>
+                </h3>
+                <p className="text-[#5e5e61] text-sm sm:text-[15px] leading-relaxed">
+                  窓口でもらった受付番号や必要書類メモはAIが自動タグ付け。
+                  期限が近づく手続きはリマインダーで確実にお知らせします。
+                </p>
+              </div>
 
-                    <div className="text-center mb-16 md:mb-20 relative">
-                        {/* Decorative background glow behind title */}
-                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-teal-100/30 rounded-full blur-[100px] -z-10" />
-                        
-                        <span className="text-teal-600 font-semibold tracking-[0.2em] text-[10px] md:text-sm uppercase mb-3 md:mb-4 block opacity-70">Curated Life Journeys</span>
-                        <h2 className="text-2xl md:text-3xl font-semibold text-slate-700 mb-4 tracking-tight leading-tight">
-                            ライフイベントから選ぶ
-                        </h2>
-                        <div className="w-12 md:w-16 h-1 bg-gradient-to-r from-emerald-500 to-teal-400 mx-auto rounded-full mb-6 md:mb-8 shadow-[0_2px_6px_rgba(45,212,191,0.2)]" />
-                        <p className="text-slate-600 font-medium mt-3">
-                            人生の節目に必要な手続きを、<br className="md:hidden" />
-                            AIが最適なロードマップとして可視化します。
-                        </p>
+              {/* Embedded Micro UI: Notification + Memo Pills */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="rounded-2xl bg-white border border-[#e7d5b0] p-4 flex items-start gap-3">
+                  <span className="w-9 h-9 rounded-xl bg-[#f6ecd8] text-[#9a631d] flex items-center justify-center shrink-0">
+                    <Bell className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#101410]">
+                      児童手当の申請期限まであと3日
                     </div>
-
-                    {/* PC staggered look / Mobile: 2-1-2-1 pattern */}
-                    <div className="flex flex-col items-center md:block pb-24 relative">
-                        {/* Row 1 */}
-                        <div className="flex flex-wrap justify-center gap-1 md:gap-8 items-center md:-mb-24">
-                            <HexagonCard
-                                type="photo"
-                                image={IMAGES.marriage}
-                                title="結婚"
-                                subtitle="MARRIAGE"
-                                description="氏名変更・口座名義・扶養手続きなど"
-                                icon={Heart}
-                                onClick={() => onSelectEvent({ id: 'marriage', title: '結婚', category: 'marriage' } as any)}
-                            />
-                            {/* Decorative Text Hex */}
-                            <div className="hidden md:block">
-                                <HexagonCard
-                                    type="text"
-                                    title="ふたりの未来"
-                                    subtitle="新生活のスタートに必要な手続きを、漏れなくスムーズに。"
-                                    delay={0.1}
-                                    className="md:translate-y-24" // Stagger down
-                                    onClick={() => onSelectEvent({ id: 'marriage', title: '結婚', category: 'marriage' } as any)}
-                                />
-                            </div>
-                            <HexagonCard
-                                type="photo"
-                                image={IMAGES.moving}
-                                title="引越し"
-                                subtitle="MOVING"
-                                description="転出/転入届・マイナンバー・ライフライン"
-                                icon={MapPin}
-                                delay={0.2}
-                                onClick={() => onSelectEvent({ id: 'moving', title: '引越し', category: 'moving' } as any)}
-                            />
-                        </div>
-
-                        {/* Row 2 */}
-                        <div className="flex flex-wrap justify-center gap-1 md:gap-4 items-center md:pl-36 md:-mb-24 -mt-8 md:mt-0">
-                            <div className="hidden md:block">
-                                <HexagonCard
-                                    type="text"
-                                    title="新しい家族"
-                                    subtitle="出生届から児童手当まで。大切な時間を手続きで邪魔させません。"
-                                    delay={0.3}
-                                    onClick={() => onSelectEvent({ id: 'birth', title: '出産', category: 'birth' } as any)}
-                                />
-                            </div>
-                            <HexagonCard
-                                type="photo"
-                                image={IMAGES.birth}
-                                title="出産"
-                                subtitle="BIRTH"
-                                icon={Baby}
-                                delay={0.4}
-                                className="md:translate-y-24" // Stagger down
-                                onClick={() => onSelectEvent({ id: 'birth', title: '出産', category: 'birth' } as any)}
-                            />
-                            <div className="hidden md:block">
-                                <HexagonCard
-                                    type="text"
-                                    title="キャリア"
-                                    subtitle="就職・転職に伴う年金や税金の切り替えも、AIがガイドします。"
-                                    delay={0.5}
-                                    onClick={() => onSelectEvent({ id: 'job', title: '転職', category: 'job' } as any)}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Row 3 - Desktop single row (3 items) / Mobile 2+1 */}
-                        <div className="contents md:flex md:flex-row md:justify-center md:gap-4 md:items-center md:-mb-24 md:mt-0">
-                            <div className="flex flex-wrap justify-center gap-1 md:contents -mt-8 md:mt-0">
-                                <HexagonCard
-                                    type="photo"
-                                    image={IMAGES.job}
-                                    title="就職・転職"
-                                    subtitle="CAREER"
-                                    description="年金・税金の切り替え・住民税の納付"
-                                    icon={Briefcase}
-                                    delay={0.6}
-                                    className="md:translate-y-24" // Stagger down
-                                    onClick={() => onSelectEvent({ id: 'job', title: '転職', category: 'job' } as any)}
-                                />
-                                <HexagonCard
-                                    type="photo"
-                                    image={IMAGES.startup}
-                                    title="起業"
-                                    subtitle="STARTUP"
-                                    description="開業届作成・社会保険・補助金申請"
-                                    icon={Rocket}
-                                    delay={0.7}
-                                    onClick={() => onSelectEvent({ id: 'startup', title: '起業', category: 'startup' } as any)}
-                                />
-                            </div>
-                            <div className="flex flex-wrap justify-center gap-1 md:contents -mt-8 md:mt-0">
-                                <HexagonCard
-                                    type="photo"
-                                    image={IMAGES.homePurchase}
-                                    title="マイホーム"
-                                    subtitle="HOME"
-                                    description="理想の住まいを、確かな計画で。ローンから登記の手順まで。"
-                                    icon={Home}
-                                    delay={0.8}
-                                    className="md:translate-y-24" // Stagger down
-                                    onClick={() => onSelectEvent({ id: 'homePurchase', title: 'マイホーム', category: 'home' } as any)}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Row 4 - Desktop single row (3 items) / Mobile 2+1 */}
-                        <div className="contents md:flex md:flex-row md:justify-center md:gap-4 md:items-center md:pl-36 md:-mb-24 md:mt-0">
-                            <div className="flex flex-wrap justify-center gap-1 md:contents -mt-8 md:mt-0">
-                                <HexagonCard
-                                    type="photo"
-                                    image={IMAGES.divorce}
-                                    title="離婚"
-                                    subtitle="DIVORCE"
-                                    description="公正証書作成・氏名変更・ひとり親支援"
-                                    icon={HeartOff}
-                                    delay={0.9}
-                                    onClick={() => onSelectEvent({ id: 'divorce', title: '離婚', category: 'divorce' } as any)}
-                                />
-                                <HexagonCard
-                                    type="photo"
-                                    image={IMAGES.exam}
-                                    title="受験"
-                                    subtitle="EXAM"
-                                    description="受験料の振込・奨学金の手続き・在学証明書"
-                                    icon={GraduationCap}
-                                    delay={1.0}
-                                    className="md:translate-y-24" // Stagger down
-                                    onClick={() => onSelectEvent({ id: 'exam', title: '受験', category: 'exam' } as any)}
-                                />
-                            </div>
-                            <div className="flex flex-wrap justify-center gap-1 md:contents -mt-8 md:mt-0">
-                                <HexagonCard
-                                    type="photo"
-                                    image={IMAGES.care}
-                                    title="介護"
-                                    subtitle="CARE"
-                                    description="要介護認定・福祉用具・補助金の手続き"
-                                    icon={Accessibility}
-                                    delay={1.1}
-                                    onClick={() => onSelectEvent({ id: 'care', title: '介護', category: 'care' } as any)}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Row 5 */}
-                        <div className="flex flex-wrap justify-center gap-1 md:gap-4 items-center -mt-8 md:mt-0">
-                            <HexagonCard
-                                type="photo"
-                                image={IMAGES.finance}
-                                title="財務・資産"
-                                subtitle="FINANCE"
-                                description="収支把握・保険見直し・資産運用"
-                                icon={PiggyBank}
-                                delay={1.2}
-                                onClick={() => onSelectEvent({ id: 'finance', title: '財務', category: 'money' } as any)}
-                            />
-                            <div className="hidden md:block">
-                                <HexagonCard
-                                    type="text"
-                                    title="安心をすべての人へ"
-                                    subtitle="LifeBridgeがあなたの人生の複雑な手続きを、シームレスに繋ぎます。"
-                                    delay={1.3}
-                                    className="md:translate-y-24 cursor-pointer" // Stagger down
-                                    onClick={onOpenChat}
-                                />
-                            </div>
-                            <HexagonCard
-                                type="photo"
-                                image={IMAGES.inheritance}
-                                title="相続"
-                                subtitle="INHERITANCE"
-                                description="大切な想いと資産を、次世代へ。相続人調査や遺産分割を支援。"
-                                icon={Scale}
-                                delay={1.4}
-                                onClick={() => onSelectEvent({ id: 'inheritance', title: '相続', category: 'money' } as any)}
-                            />
-                        </div>
-                    </div>
+                    <p className="text-[11px] text-[#5e5e61] mt-1 leading-snug">
+                      マイナンバーカードと振込口座情報を用意してオンライン申請できます。
+                    </p>
+                  </div>
                 </div>
 
-                {/* FAQ & Download CTA (New) */}
-                <div className="w-full">
-                    {/* Main Features Infographic (New Design) */}
-                    <div className="w-full bg-slate-50/50 py-16 mb-16 overflow-hidden relative">
-                        {/* Background decoration */}
-                        <div className="absolute inset-0 opacity-30 pointer-events-none">
-                            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-emerald-100 to-teal-100 rounded-full blur-3xl" />
-                        </div>
-
-                        <div className="max-w-6xl mx-auto px-6 relative z-10">
-                            <div className="text-center mb-12 md:mb-16">
-                                <span className="text-emerald-600 font-semibold tracking-widest text-sm uppercase mb-3 block">LifeBridge Value</span>
-                                <h2 className="text-2xl md:text-3xl font-medium text-slate-800 font-sans">
-                                    LifeBridgeの提供価値
-                                </h2>
-                                <p className="text-slate-600 mt-3 font-medium">すべての機能を、ひとつのプラットフォームで。</p>
-                            </div>
-
-                            {/* Realistic Device Mockups Presentation */}
-                            <div className="relative mb-20 md:mb-32">
-                                <DashboardMockupReal />
-                            </div>
-
-                            {/* Infographic Container */}
-                            <div className="relative flex flex-col md:flex-row items-center justify-center gap-8 md:gap-0 md:h-[650px] mt-10">
-
-                                {/* Connecting Lines (Desktop Only) */}
-                                <svg className="hidden md:block absolute inset-0 w-full h-full pointer-events-none z-0" viewBox="0 0 800 650" preserveAspectRatio="none">
-                                    {/* Top Left - Simulation */}
-                                    <path d="M 400 325 L 180 120" stroke="#f1f5f9" strokeWidth="2" fill="none" />
-                                    {/* Top Right - Roadmap */}
-                                    <path d="M 400 325 L 620 120" stroke="#f1f5f9" strokeWidth="2" fill="none" />
-                                    {/* Mid Left - A/B */}
-                                    <path d="M 400 325 L 180 325" stroke="#f1f5f9" strokeWidth="2" fill="none" />
-                                    {/* Mid Right - Memo */}
-                                    <path d="M 400 325 L 620 325" stroke="#f1f5f9" strokeWidth="2" fill="none" />
-                                    {/* Bottom Left - Reminder */}
-                                    <path d="M 400 325 L 180 530" stroke="#f1f5f9" strokeWidth="2" fill="none" />
-                                    {/* Bottom Right - AI */}
-                                    <path d="M 400 325 L 620 530" stroke="#f1f5f9" strokeWidth="2" fill="none" />
-                                </svg>
-
-                                {/* Center Hub */}
-                                <div className="relative z-20 w-48 h-48 rounded-full bg-white shadow-xl flex flex-col items-center justify-center border-8 border-slate-50 md:absolute md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2">
-                                    <div className="absolute inset-0 rounded-full border-4 border-teal-100 animate-pulse" />
-                                    <LifeBridgeLogo className="w-12 h-12 text-teal-600 mb-2" />
-                                    <div className="text-center">
-                                        <span className="block text-sm font-semibold text-slate-400 tracking-wider">TOTAL</span>
-                                        <span className="block text-xl font-bold text-slate-800 tracking-tight">SUPPORT</span>
-                                    </div>
-                                </div>
-
-                                {/* Top Left Card (Simulation) */}
-                                <div className="relative z-10 w-full md:absolute md:top-[40px] md:left-[5%] md:w-[350px]">
-                                    <div className="bg-white rounded-full shadow-lg p-2 flex items-center gap-4 transition-transform hover:scale-105 border border-emerald-100 hover:border-emerald-300 group">
-                                        <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 group-hover:bg-emerald-500 transition-colors">
-                                            <Coins className="w-8 h-8 text-emerald-600 group-hover:text-white transition-colors" />
-                                        </div>
-                                        <div className="flex-1 pr-6">
-                                            <h3 className="text-lg font-semibold text-slate-800 text-emerald-900 group-hover:text-emerald-700">給付金シミュレーション</h3>
-                                            <p className="text-xs text-slate-500 leading-tight mt-1">「もらえるお金」を瞬時に試算。<br />受給漏れをゼロにします。</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Top Right Card (Roadmap) */}
-                                <div className="relative z-10 w-full md:absolute md:top-[40px] md:right-[5%] md:w-[350px]">
-                                    <div className="bg-white rounded-full shadow-lg p-2 flex items-center flex-row-reverse md:flex-row gap-4 transition-transform hover:scale-105 border border-teal-100 hover:border-teal-300 group">
-                                        <div className="w-16 h-16 rounded-full bg-teal-100 flex items-center justify-center shrink-0 group-hover:bg-teal-500 transition-colors">
-                                            <MapIcon className="w-8 h-8 text-teal-600 group-hover:text-white transition-colors" />
-                                        </div>
-                                        <div className="flex-1 pl-6 md:pl-0 md:pr-6 text-left md:text-right">
-                                            <h3 className="text-lg font-semibold text-slate-800 text-teal-900 group-hover:text-teal-700">最短ルート案内</h3>
-                                            <p className="text-xs text-slate-500 leading-tight mt-1">今の状況に合わせた<br />最適な手続き順序を自動生成。</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Mid Left Card (Decision) - NEW */}
-                                <div className="relative z-10 w-full md:absolute md:top-[50%] md:-translate-y-1/2 md:left-[2%] md:w-[350px]">
-                                    <div className="bg-white rounded-full shadow-lg p-2 flex items-center gap-4 transition-transform hover:scale-105 border-teal-100 hover:border-teal-300 group">
-                                        <div className="w-16 h-16 rounded-full bg-teal-100 flex items-center justify-center shrink-0 group-hover:bg-teal-500 transition-colors">
-                                            <Scale className="w-8 h-8 text-teal-600 group-hover:text-white transition-colors" />
-                                        </div>
-                                        <div className="flex-1 pr-6">
-                                            <h3 className="text-lg font-semibold text-slate-800 text-teal-900 group-hover:text-teal-700">A/B比較分析</h3>
-                                            <p className="text-xs text-slate-500 leading-tight mt-1">「起業する？残る？」<br />迷った時の定量的な判断基準を提示。</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Mid Right Card (Memo) - NEW */}
-                                <div className="relative z-10 w-full md:absolute md:top-[50%] md:-translate-y-1/2 md:right-[2%] md:w-[350px]">
-                                    <div className="bg-white rounded-full shadow-lg p-2 flex items-center flex-row-reverse md:flex-row gap-4 transition-transform hover:scale-105 border-emerald-100 hover:border-emerald-300 group">
-                                        <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 group-hover:bg-emerald-500 transition-colors">
-                                            <StickyNote className="w-8 h-8 text-emerald-600 group-hover:text-white transition-colors" />
-                                        </div>
-                                        <div className="flex-1 pl-6 md:pl-0 md:pr-6 text-left md:text-right">
-                                            <h3 className="text-lg font-semibold text-slate-800 text-emerald-900 group-hover:text-emerald-700">スマートメモ帳</h3>
-                                            <p className="text-xs text-slate-500 leading-tight mt-1">情報の一元管理。<br />AIが自動で整理・タグ付けします。</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Bottom Left Card (Reminders) */}
-                                <div className="relative z-10 w-full md:absolute md:bottom-[40px] md:left-[5%] md:w-[350px]">
-                                    <div className="bg-white rounded-full shadow-lg p-2 flex items-center gap-4 transition-transform hover:scale-105 border-emerald-100 hover:border-emerald-300 group">
-                                        <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center shrink-0 group-hover:bg-emerald-500 transition-colors">
-                                            <Bell className="w-8 h-8 text-emerald-600 group-hover:text-white transition-colors" />
-                                        </div>
-                                        <div className="flex-1 pr-6">
-                                            <h3 className="text-lg font-semibold text-slate-800 text-emerald-900 group-hover:text-emerald-700">手続きリマインダー</h3>
-                                            <p className="text-xs text-slate-500 leading-tight mt-1">サブスクや申請期限をプッシュ通知。<br />「うっかり忘れ」を防ぎます。</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Bottom Right Card (AI Concierge) */}
-                                <div className="relative z-10 w-full md:absolute md:bottom-[40px] md:right-[5%] md:w-[350px]">
-                                    <div className="bg-white rounded-full shadow-lg p-2 flex items-center flex-row-reverse md:flex-row gap-4 transition-transform hover:scale-105 border-teal-100 hover:border-teal-300 group">
-                                        <div className="w-16 h-16 rounded-full bg-teal-100 flex items-center justify-center shrink-0 group-hover:bg-teal-500 transition-colors">
-                                            <Bot className="w-8 h-8 text-teal-600 group-hover:text-white transition-colors" />
-                                        </div>
-                                        <div className="flex-1 pl-6 md:pl-0 md:pr-6 text-left md:text-right">
-                                            <h3 className="text-lg font-semibold text-slate-800 text-teal-900 group-hover:text-teal-700">AIコンシェルジュ</h3>
-                                            <p className="text-xs text-slate-500 leading-tight mt-1">24時間365日、<br />疑問や不安を即座に解消。</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                            </div>
-                        </div>
+                <div className="rounded-2xl bg-white border border-[#d7e2c7] p-4 flex items-start gap-3">
+                  <span className="w-9 h-9 rounded-xl bg-[#08482d] text-[#f5f8ef] flex items-center justify-center shrink-0">
+                    <StickyNote className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#101410]">
+                      スマートメモを自動分類しました
                     </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <span className="px-2 py-0.5 rounded-full bg-[#edf3e3] text-[#08482d] text-[10px] font-semibold">
+                        #市役所窓口
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#edf3e3] text-[#08482d] text-[10px] font-semibold">
+                        #必要書類
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#dae7c7] text-[#08482d] text-[10px] font-semibold">
+                        #給付金
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                {/* --- Pain Points Section (Dark Green Theme) --- */}
-                <div className="w-full bg-emerald-950/85 backdrop-blur-2xl py-16 md:py-24 relative overflow-hidden">
-                    {/* Background Texture */}
-                    <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-teal-400 via-transparent to-transparent" />
+              </div>
+            </div>
+          </div>
+        </section>
 
-                    <div className="max-w-6xl mx-auto px-4 relative z-10">
-                        {/* Header */}
-                        <div className="text-center mb-8 md:mb-12">
-                            <h2 className="text-2xl md:text-3xl font-medium text-white mb-4 drop-shadow-md">
-                                こんなことでお困りではないですか？
-                            </h2>
-                            <p className="text-teal-200 font-medium">
-                                人生の転機には、たくさんの不安がつきもの。
-                            </p>
-                        </div>
+        {/* 3.5 Before / After Transformation (UI/UX Pro Max High-Conversion Pattern) */}
+        <section
+          id="before-after"
+          className="mx-auto max-w-[1220px] px-5 sm:px-8 py-20 md:py-24 border-t border-[#d7e2c7]"
+        >
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <span className="lb-font-hand block text-[#9a631d] text-2xl sm:text-[28px] font-semibold -rotate-1 mb-1">
+              Before &amp; After
+            </span>
+            <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[44px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.45] sm:leading-[1.45] md:leading-[1.45]">
+              <span className="inline-block">手続きのストレスが、</span>
+              <span className="inline-block">こう変わります</span>
+            </h2>
+          </div>
 
-                        {/* Main Visual Container */}
-                        <div className="relative w-full max-w-4xl mx-auto h-[550px] md:h-[650px] flex items-end justify-center">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Before */}
+            <div className="rounded-[26px] bg-[#edf3e3]/60 border border-[#d7e2c7] p-7 sm:p-9">
+              <span className="inline-flex px-3 py-1 rounded-full bg-white text-[#5e5e61] text-xs font-semibold mb-5">
+                これまでの手続き
+              </span>
+              <h3 className="lb-font-headline text-xl sm:text-2xl font-bold text-[#5e5e61] mb-6">
+                情報収集だけで疲れ果て、申請漏れが起きる
+              </h3>
+              <ul className="space-y-4">
+                {[
+                  '自治体・勤務先・金融機関のサイトを何十ページも検索',
+                  '必要書類が足りず、平日に何度も役所へ足を運ぶ',
+                  '「14日以内」「2ヶ月以内」の期限を過ぎて給付金を逃す',
+                  '複数の転機が重なると、何から手を付けるべきか分からない',
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-3 text-sm text-[#5e5e61] leading-relaxed">
+                    <span className="mt-0.5 w-5 h-5 rounded-full bg-white border border-[#d7e2c7] text-[#5e5e61] flex items-center justify-center shrink-0">
+                      <X className="w-3 h-3" />
+                    </span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-                            {/* Central Image (Worried Woman) */}
-                            <img
-                                src="/assets/images/worried_woman_no_text.png"
-                                alt="Worried Woman"
-                                className="h-[300px] md:h-[450px] object-contain relative z-10 drop-shadow-2xl"
-                                style={{ maskImage: 'linear-gradient(to bottom, black 70%, transparent 100%)', WebkitMaskImage: 'linear-gradient(to bottom, black 70%, transparent 100%)' }}
-                            />
+            {/* After */}
+            <div className="rounded-[26px] bg-white border border-[#08482d]/30 p-7 sm:p-9 shadow-[0_14px_34px_-18px_rgba(8,72,45,0.16)]">
+              <span className="inline-flex px-3 py-1 rounded-full bg-[#08482d] text-[#f5f8ef] text-xs font-semibold mb-5">
+                LifeBridge 導入後
+              </span>
+              <h3 className="lb-font-headline text-xl sm:text-2xl font-bold text-[#101410] mb-6">
+                30秒で全体像が整い、迷わず最短で完了
+              </h3>
+              <ul className="space-y-4">
+                {[
+                  'イベントを選ぶだけで、あなた専用のロードマップを自動生成',
+                  'オンライン申請できる手続きと必要書類を事前に一括確認',
+                  'もらえる給付金を自動試算し、期限前にリマインド通知',
+                  '疑問はその場で24時間AIコンシェルジュが即座に回答',
+                ].map((line) => (
+                  <li key={line} className="flex items-start gap-3 text-sm text-[#101410] font-medium leading-relaxed">
+                    <span className="mt-0.5 w-5 h-5 rounded-full bg-[#08482d] text-[#f5f8ef] flex items-center justify-center shrink-0">
+                      <Check className="w-3 h-3" strokeWidth={3} />
+                    </span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
 
-                            {/* Thought Bubbles (Extra Fluffy Cloud Style - もこもこ) */}
-                            {/* Bubble 1: Marriage Worries */}
-                            <div className="absolute top-[8%] left-[-15%] md:top-[2%] md:left-[-4%] w-44 md:w-60 animate-float-slow z-20 scale-[0.6] md:scale-95 origin-top-left">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 left-6 md:left-8" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-7 left-14 md:left-18" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 right-6 md:right-8" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -left-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -left-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -right-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -right-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-6 left-16 md:left-20" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-medium text-slate-800 leading-tight"><span className="text-lg md:text-xl text-emerald-700">結婚</span>で必要な<br />手続きは？</h3>
-                                    </div>
-                                </div>
-                            </div>
+        {/* 4. Editorial Journey Rail (with drifting watercolor cloud backdrop) */}
+        <section
+          id="how-it-works"
+          className="relative overflow-hidden border-t border-[#d7e2c7]"
+        >
+          <div
+            className="pointer-events-none select-none absolute top-4 -left-12 w-[min(36vw,480px)] opacity-55 z-0"
+            aria-hidden="true"
+          >
+            <img src={CLOUD_A} alt="" className="lb-drift-a w-full h-auto" />
+          </div>
+          <div className="relative z-10 mx-auto max-w-[1220px] px-5 sm:px-8 py-20 md:py-28">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <span className="lb-font-hand block text-[#08482d] text-2xl sm:text-[28px] font-semibold -rotate-1 mb-1">
+              Simple 3 steps
+            </span>
+            <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[44px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.45] sm:leading-[1.45] md:leading-[1.45]">
+              <span className="inline-block">30秒で、</span>
+              <span className="inline-block">手続きの全体像が見える</span>
+            </h2>
+          </div>
 
-                            {/* Bubble 2: Childbirth Benefits */}
-                            <div className="absolute top-[12%] left-[5%] md:top-[12%] md:left-[16%] w-48 md:w-64 animate-float-medium z-30 scale-[0.55] md:scale-95 origin-top hidden md:block">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-6 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -top-7 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-8 left-16 md:left-22" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -top-7 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-6 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-2 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-6 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-14 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-22 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-2 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-6 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-14 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-22 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -bottom-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -bottom-6 left-12 md:left-16" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-7 left-24 md:left-28" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -bottom-6 right-12 md:right-16" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -bottom-5 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-medium text-slate-800 leading-tight"><span className="text-lg md:text-2xl text-emerald-700">出産</span>で<br />もらえる給付金は？</h3>
-                                    </div>
-                                </div>
-                            </div>
+          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
+            {/* Hand-drawn dashed connector arrows positioned cleanly between step headers */}
+            <svg
+              className="hidden md:block absolute top-3 left-[17%] w-[14%] h-10 pointer-events-none"
+              viewBox="0 0 160 44"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 26C48 8 106 8 148 22"
+                stroke="#08482D"
+                strokeWidth="2"
+                strokeDasharray="5 5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M138 15L150 23L137 29"
+                stroke="#08482D"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <svg
+              className="hidden md:block absolute top-3 left-[52%] w-[13%] h-10 pointer-events-none"
+              viewBox="0 0 160 44"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 20C50 36 106 36 148 18"
+                stroke="#08482D"
+                strokeWidth="2"
+                strokeDasharray="5 5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M137 14L150 17L141 28"
+                stroke="#08482D"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
 
-                            {/* Bubble 3: Moving Procedures */}
-                            <div className="absolute top-[2%] left-[30%] -translate-x-1/2 md:top-[12%] md:left-auto md:right-[16%] md:translate-x-0 w-48 md:w-64 animate-float-fast z-30 scale-[0.6] md:scale-95 origin-top md:origin-top-right">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-6 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -top-7 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-8 left-16 md:left-22" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -top-7 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-6 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-2 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-6 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-14 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-22 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-2 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-6 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-14 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-22 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -bottom-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -bottom-6 left-12 md:left-16" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-7 left-24 md:left-28" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -bottom-6 right-12 md:right-16" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -bottom-5 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-medium text-slate-800 leading-tight"><span className="text-lg md:text-2xl text-emerald-700">引っ越し</span>で<br />必要な届出は？</h3>
-                                    </div>
-                                </div>
-                            </div>
+            {STEPS.map((step) => (
+              <div key={step.num} className="flex flex-col items-start">
+                <div className="flex items-baseline gap-3 mb-5">
+                  <span className="lb-font-headline text-5xl sm:text-6xl font-bold tracking-[-0.04em] text-[#08482d] leading-none">
+                    {step.num}
+                  </span>
+                  <span className="lb-font-hand text-2xl font-semibold text-[#9a631d] -rotate-3">
+                    {step.en}
+                  </span>
+                </div>
+                <div className="w-full h-px bg-[#d7e2c7] mb-5" />
+                <h3 className="lb-font-headline text-xl sm:text-2xl font-bold text-[#101410] tracking-[-0.02em] mb-3">
+                  {step.title}
+                </h3>
+                <p className="text-[#5e5e61] text-sm sm:text-[15px] leading-[1.75]">
+                  {step.description}
+                </p>
+              </div>
+            ))}
+          </div>
+          </div>
+        </section>
 
-                            {/* Bubble 4: Job Change */}
-                            <div className="absolute top-[35%] left-[-15%] md:top-[30%] md:left-[-8%] w-44 md:w-56 animate-float-medium z-20 scale-[0.6] md:scale-95 origin-left">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 left-6 md:left-8" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-7 left-14 md:left-18" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 right-6 md:right-8" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -left-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -left-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -right-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -right-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-6 left-16 md:left-20" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-medium text-slate-800 leading-tight"><span className="text-lg md:text-xl text-emerald-700">転職</span>したら<br />保険はどうなる？</h3>
-                                    </div>
-                                </div>
-                            </div>
+        {/* 5. Life Events Editorial Index */}
+        <section
+          id="life-events"
+          className="mx-auto max-w-[1220px] px-5 sm:px-8 py-20 md:py-28 border-t border-[#d7e2c7]"
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div>
+              <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-[#dae7c7] text-[#08482d] text-xs font-semibold tracking-wide mb-4">
+                10 LIFE EVENTS
+              </span>
+              <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[44px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.45] sm:leading-[1.45] md:leading-[1.45]">
+                <span className="inline-block">どの転機から、</span>
+                <span className="inline-block">始めますか？</span>
+              </h2>
+            </div>
+            <div className="flex flex-col items-start md:items-end gap-1">
+              <span className="lb-font-hand text-2xl font-semibold text-[#08482d] rotate-2">
+                Pick one &amp; ask AI!
+              </span>
+              <p className="text-[#5e5e61] text-sm max-w-sm md:text-right leading-relaxed">
+                気になるカードを押すと、その転機の手続きと給付金をAIコンシェルジュがすぐにご案内します。
+              </p>
+            </div>
+          </div>
 
-                            {/* Bubble 5: Care / Nursing */}
-                            <div className="absolute top-[8%] right-[-15%] md:top-[2%] md:right-[-4%] w-52 md:w-68 animate-float-slow z-20 scale-[0.6] md:scale-95 origin-right">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-6 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -top-7 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-8 left-16 md:left-22" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -top-7 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-6 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-2 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-6 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-14 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-22 -left-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -top-2 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-6 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-14 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full top-22 -right-6" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -bottom-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -bottom-6 left-12 md:left-16" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-7 left-24 md:left-28" />
-                                        <div className="absolute w-14 h-14 md:w-18 md:h-18 bg-white rounded-full -bottom-6 right-12 md:right-16" />
-                                        <div className="absolute w-12 h-12 md:w-16 md:h-16 bg-white rounded-full -bottom-5 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-base md:text-xl font-medium text-slate-800 leading-tight"><span className="text-lg md:text-2xl text-emerald-700">介護</span>の<br />手続き、何から？</h3>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Bubble 6: Starting a Business */}
-                            <div className="absolute bottom-[20%] left-[-10%] md:bottom-[-2%] md:left-[-2%] w-44 md:w-60 animate-float-fast z-30 scale-[0.6] md:scale-95 origin-bottom-left">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 left-6 md:left-8" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-7 left-14 md:left-18" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 right-6 md:right-8" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -left-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -left-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -right-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -right-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-6 left-16 md:left-20" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-bold text-slate-800 leading-tight"><span className="text-lg md:text-xl text-emerald-700">起業</span>したけど<br />届出は大丈夫？</h3>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Bubble 7: Retirement */}
-                            <div className="absolute bottom-[20%] right-[-10%] md:bottom-[12%] md:left-[18%] w-40 md:w-52 animate-float-medium z-30 scale-[0.55] md:scale-95 origin-bottom-left">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 left-6 md:left-8" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-7 left-14 md:left-18" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 right-6 md:right-8" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -left-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -left-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -right-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -right-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-6 left-16 md:left-20" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -right-2" />
-                                    </div>
-                                    <div className="relative px-4 py-5 md:px-6 md:py-7 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-bold text-slate-800 leading-tight"><span className="text-lg md:text-xl text-emerald-700">退職</span>後の<br />手続きは？</h3>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Bubble 8: Death/Inheritance */}
-                            <div className="absolute bottom-[5%] right-[-5%] md:bottom-[5%] md:right-[10%] w-40 md:w-52 animate-float-slow z-20 scale-[0.55] md:scale-95 origin-bottom-right">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 left-6 md:left-8" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-7 left-14 md:left-18" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 right-6 md:right-8" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -left-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -left-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -right-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -right-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-6 left-16 md:left-20" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -right-2" />
-                                    </div>
-                                    <div className="relative px-4 py-5 md:px-6 md:py-7 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-bold text-slate-800 leading-tight"><span className="text-lg md:text-xl text-emerald-700">相続</span>の<br />届出は？</h3>
-                                    </div>
-                                </div>
-                            </div>
-
-
-
-                            {/* Bubble 10: Exam (New) */}
-                            <div className="absolute top-[35%] right-[-15%] md:top-[30%] md:right-[-8%] w-44 md:w-56 animate-float-medium z-20 scale-[0.6] md:scale-95 origin-right">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 left-6 md:left-8" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-7 left-14 md:left-18" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 right-6 md:right-8" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -left-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -left-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -right-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -right-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-6 left-16 md:left-20" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-bold text-slate-800 leading-tight">子供の<span className="text-lg md:text-xl text-emerald-700">受験</span><br />費用は？</h3>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Bubble 11: Home Purchase (New) */}
-                            <div className="absolute bottom-[5%] left-[-5%] md:top-[58%] md:left-[-4%] w-48 md:w-60 animate-float-slow z-20 scale-[0.6] md:scale-[0.90] origin-bottom-left md:origin-left opacity-90">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 left-6 md:left-8" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-7 left-14 md:left-18" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 right-6 md:right-8" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -left-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -left-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -right-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -right-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-6 left-16 md:left-20" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-bold text-slate-800 leading-tight"><span className="text-lg md:text-xl text-emerald-700">マイホーム</span>の<br />資金計画は？</h3>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Bubble 12: Finance (New) */}
-                            <div className="absolute top-[20%] left-[50%] -translate-x-1/2 md:-translate-x-0 md:top-[58%] md:left-auto md:right-[-4%] w-44 md:w-56 animate-float-medium z-40 scale-[0.6] md:scale-[0.85] origin-right hidden md:block opacity-90">
-                                <div className="relative">
-                                    <div className="absolute inset-0 bg-white rounded-3xl" />
-                                    <div className="absolute inset-0 z-10">
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 left-6 md:left-8" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -top-7 left-14 md:left-18" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -top-6 right-6 md:right-8" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-5 -right-2" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -left-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -left-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -left-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -top-2 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-4 -right-5" />
-                                        <div className="absolute w-10 h-10 md:w-12 md:h-12 bg-white rounded-full top-10 -right-4" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full top-16 -right-5" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -left-2" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 left-8 md:left-10" />
-                                        <div className="absolute w-16 h-16 md:w-20 md:h-20 bg-white rounded-full -bottom-6 left-16 md:left-20" />
-                                        <div className="absolute w-14 h-14 md:w-16 md:h-16 bg-white rounded-full -bottom-5 right-8 md:right-10" />
-                                        <div className="absolute w-12 h-12 md:w-14 md:h-14 bg-white rounded-full -bottom-4 -right-2" />
-                                    </div>
-                                    <div className="relative px-5 py-6 md:px-7 md:py-8 text-center z-20">
-                                        <h3 className="text-sm md:text-lg font-bold text-slate-800 leading-tight">将来の<br /><span className="text-lg md:text-xl text-emerald-700">家計</span>は平気？</h3>
-                                    </div>
-                                </div>
-                            </div>
-                            </div>
-                        </div>
-                        
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            {CAROUSEL_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectById(item.id, item.title)}
+                className="group relative aspect-[3/4] rounded-[22px] overflow-hidden bg-[#dae7c7] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#08482d]"
+              >
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#062417]/82 via-[#062417]/15 to-transparent" />
+                <div className="absolute top-3 left-3">
+                  <span className="inline-flex px-2.5 py-1 rounded-full bg-[#f5f8ef]/90 text-[#08482d] text-[10px] font-semibold opacity-0 -translate-y-1 transition-all duration-200 group-hover:opacity-100 group-hover:translate-y-0">
+                    AIに相談する
+                  </span>
+                </div>
+                <div className="absolute inset-x-3.5 bottom-3.5 flex items-end justify-between gap-2 text-white">
+                  <div className="min-w-0">
+                    <div className="text-sm sm:text-base font-bold leading-snug truncate">
+                      {item.title}
                     </div>
+                    <div className="text-xs text-white/90 truncate">{item.tag}</div>
+                  </div>
+                  <span className="w-7 h-7 rounded-full bg-white/25 backdrop-blur-md border border-white/35 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
 
-                    {/* Section: Solution Bridge (Clean Transition) */}
-                    <div className="w-full relative py-20">
-                        {/* Smooth Fade from Dark Section above */}
-                        <div className="absolute top-0 left-0 w-full h-64 bg-gradient-to-b from-[#022c22]/90 to-transparent z-10 pointer-events-none -translate-y-px" />
-                        
-                        {/* Subdued Background to anchor the MeshGradient */}
-                        <div className="absolute inset-0 bg-emerald-50/20 backdrop-blur-md" />
-                        
-                        <div className="max-w-6xl mx-auto px-4 relative z-10">
+        {/* 6. Split Editorial FAQ */}
+        <section
+          id="faq"
+          className="mx-auto max-w-[1220px] px-5 sm:px-8 py-20 md:py-28 border-t border-[#d7e2c7]"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <div className="lg:col-span-5 lg:sticky lg:top-10">
+              <span className="lb-font-hand block text-[#08482d] text-2xl sm:text-[28px] font-semibold -rotate-2 mb-1">
+                Got questions?
+              </span>
+              <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[44px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.45] sm:leading-[1.45] md:leading-[1.45] mb-4">
+                よくある質問
+              </h2>
+              <p className="text-[#5e5e61] text-sm sm:text-[15px] leading-relaxed mb-7 max-w-sm">
+                料金や対応イベント、セキュリティについてよくいただくご質問をまとめました。
+                個別の手続きについてはAIコンシェルジュへ直接お尋ねいただけます。
+              </p>
+              {onOpenChat && (
+                <button
+                  type="button"
+                  onClick={onOpenChat}
+                  className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-[#dae7c7] hover:bg-[#cde0b4] text-[#08482d] text-sm font-semibold transition-colors"
+                >
+                  <Bot className="w-4 h-4" />
+                  AIコンシェルジュに聞く
+                </button>
+              )}
+            </div>
 
-                            {/* Solution Bridge Banner */}
-                            <div className="bg-gradient-to-r from-emerald-100/80 to-teal-100/80 backdrop-blur-md rounded-3xl p-10 text-center shadow-xl border border-white/50 mx-auto max-w-4xl relative overflow-hidden">
-                                <div className="relative z-10">
-                                <div className="flex items-center justify-center gap-4 mb-4 text-emerald-700">
-                                    <Sparkles className="w-6 h-6" />
-                                    <h3 className="text-xl md:text-2xl font-bold">そんなあなたのために、LifeBridgeがあります</h3>
-                                    <Sparkles className="w-6 h-6" />
-                                </div>
-                                <p className="text-slate-600 text-sm md:text-base leading-relaxed">
-                                    AIが最適な順序を提案し、期限を管理し、もらえる給付金を教えてくれる。<br />
-                                    <strong className="text-teal-800">あなたは、ただ指示に従うだけ。</strong>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+            <div className="lg:col-span-7 divide-y divide-[#d7e2c7] border-y border-[#d7e2c7]">
+              {FAQS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className="py-5 sm:py-6">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between gap-4 text-left"
+                    >
+                      <span className="lb-font-headline text-base sm:text-lg font-bold text-[#101410] tracking-[-0.015em]">
+                        {item.q}
+                      </span>
+                      <span
+                        className={`w-8 h-8 rounded-full border border-[#d7e2c7] bg-white text-[#08482d] flex items-center justify-center shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-45 bg-[#08482d] text-white border-[#08482d]' : ''
+                        }`}
+                      >
+                        <Plus className="w-4 h-4" />
+                      </span>
+                    </button>
+                    {isOpen && (
+                      <p className="mt-3.5 pr-10 text-sm sm:text-[15px] text-[#5e5e61] leading-[1.75]">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Studio Final CTA over Bright Soft-Mint Cherry Blossom Valley + Falling Petals */}
+        <section className="relative overflow-hidden py-24 md:py-32">
+          {/* Daylight cherry-blossom & greenery backdrop harmonizing with Soft Mint Studio */}
+          <div
+            className="absolute inset-x-0 bottom-0 h-[92%] z-0 pointer-events-none"
+            style={{
+              maskImage: 'linear-gradient(to bottom, transparent 0%, #000 26%)',
+              WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 26%)',
+            }}
+            aria-hidden="true"
+          >
+            <img
+              src={DAYLIGHT_VALLEY}
+              alt=""
+              loading="lazy"
+              className="w-full h-full object-cover object-[center_72%] blur-[3px] scale-105"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(to bottom, rgba(245, 248, 239, 0.52) 0%, rgba(218, 231, 199, 0.16) 55%, rgba(8, 72, 45, 0.08) 100%)',
+              }}
+            />
+          </div>
+
+          {/* Falling pink petals */}
+          <div className="absolute inset-0 z-10 pointer-events-none overflow-hidden" aria-hidden="true">
+            {PETALS.map((petal, idx) => (
+              <span
+                key={idx}
+                className="lb-petal"
+                style={
+                  {
+                    left: petal.left,
+                    '--dx': petal.dx,
+                    animationDuration: petal.duration,
+                    animationDelay: petal.delay,
+                    transform: `scale(${petal.scale})`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          {/* High-Clarity Translucent Frosted Glass CTA Card */}
+          <div className="relative z-20 mx-auto max-w-[780px] px-5">
+            <div
+              className="rounded-[28px] px-6 sm:px-12 py-12 sm:py-16 text-center border border-white/65"
+              style={{
+                background:
+                  'linear-gradient(to bottom, rgba(255,255,255,0.66) 0%, rgba(255,255,255,0.34) 45%, rgba(255,255,255,0.10) 100%)',
+                backdropFilter: 'blur(16px) saturate(1.25)',
+                WebkitBackdropFilter: 'blur(16px) saturate(1.25)',
+                boxShadow:
+                  'inset 0 1px 0 rgba(255,255,255,0.65), 0 30px 60px rgba(10,20,60,0.22)',
+              }}
+            >
+              <span className="lb-font-hand inline-block text-[#9a631d] text-2xl sm:text-3xl mb-3 -rotate-2">
+                Zero cost ・ 30秒でスタート
+              </span>
+              <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[46px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.36] sm:leading-[1.36] md:leading-[1.36] mb-5">
+                <span className="block">大切な手続きも、給付金も、</span>
+                <span className="block">もう見落とさない。</span>
+              </h2>
+              <p className="text-[#2b302a] text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-9">
+                結婚・出産・転職・引越しなど、あなた専用のロードマップを今すぐ無料で作成できます。
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <div className="inline-flex p-1.5 rounded-full border border-dashed border-[#08482d]">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/signup')}
+                    className="h-12 sm:h-13 px-8 rounded-full bg-[#08482d] text-[#f5f8ef] font-semibold text-base inline-flex items-center gap-2 hover:bg-[#0c5c3a] transition-colors cursor-pointer"
+                  >
+                    今すぐ無料で始める
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
                 </div>
 
-                {/* Final CTA Section */}
-                <div className="w-full bg-emerald-50/40 backdrop-blur-xl pt-8 pb-24">
-                    <div className="max-w-5xl mx-auto px-6">
-                        <div className="bg-gradient-to-br from-teal-500 to-emerald-500 rounded-[40px] p-8 sm:p-12 md:p-20 text-center text-white shadow-2xl relative overflow-hidden group">
-                            {/* Decorative Circles */}
-                            <div className="absolute top-0 left-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-                            <div className="absolute bottom-0 right-0 w-64 h-64 bg-teal-900/10 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
+                {onOpenChat && (
+                  <button
+                    type="button"
+                    onClick={onOpenChat}
+                    className="h-12 sm:h-13 px-7 rounded-full bg-white/85 border border-[#d7e2c7] text-[#08482d] font-semibold text-sm sm:text-base hover:bg-white transition-colors cursor-pointer"
+                  >
+                    AIコンシェルジュに相談する
+                  </button>
+                )}
+              </div>
 
-                            <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-                                <h2 className="text-3xl md:text-5xl font-black mb-6 drop-shadow-md">
-                                    大切な手続きを、<br />もう忘れない
-                                </h2>
-                                <p className="text-emerald-50 text-lg mb-10 font-bold">
-                                    120万円以上の給付金を見逃している人も。<br />
-                                    LifeBridgeで、あなたが受け取れる<br className="md:hidden" />すべてを確認しましょう。
-                                </p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm text-[#2b302a] font-medium">
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-4 h-4 text-[#08482d]" /> クレジットカード不要
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-4 h-4 text-[#08482d]" /> デモログインで即体験
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check className="w-4 h-4 text-[#08482d]" /> 10以上のライフイベント対応
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
 
-                                <Button
-                                    className="bg-white text-teal-700 hover:bg-emerald-50 px-6 sm:px-10 py-6 sm:py-8 rounded-full text-lg sm:text-xl font-bold shadow-xl transition-transform hover:scale-105 group-hover:shadow-2xl mx-auto flex items-center justify-center w-[90%] sm:w-auto"
-                                    onClick={() => navigate('/login')}
-                                >
-                                    今すぐ無料で始める
-                                    <ArrowRight className="ml-2 w-5 h-5 sm:w-6 sm:h-6" />
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+      {/* 8. Footer (Existing LifeBridge Logo & Name preserved) */}
+      <footer className="border-t border-[#d7e2c7] bg-[#f5f8ef] py-10">
+        <div className="mx-auto max-w-[1220px] px-5 sm:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <img src="/lb-logo.png?v=mint2" alt="LifeBridge" className="w-10 h-10 rounded-full shadow-md object-cover" />
+            <span className="font-bold text-2xl tracking-[-0.02em] text-[#08482d]">
+              LifeBridge
+            </span>
+          </div>
 
-                {/* Footer */}
-                <footer className="w-full py-12 border-t border-slate-200 bg-white/40 backdrop-blur-md">
-                    <div className="container mx-auto px-4">
-                        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                            <div className="flex items-center gap-3">
-                                <img src="/lb-logo.png" alt="LifeBridge" className="w-10 h-10 rounded-full shadow-lg" />
-                                <span className="font-bold text-2xl bg-clip-text text-transparent bg-gradient-to-r from-teal-600 to-emerald-600">
-                                    LifeBridge
-                                </span>
-                            </div>
+          <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-[#5e5e61]">
+            <button
+              type="button"
+              onClick={() => navigate('/terms')}
+              className="hover:text-[#08482d] transition-colors"
+            >
+              利用規約
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/privacy')}
+              className="hover:text-[#08482d] transition-colors"
+            >
+              プライバシーポリシー
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/commercial-transaction')}
+              className="hover:text-[#08482d] transition-colors"
+            >
+              特定商取引法に基づく表記
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/help')}
+              className="hover:text-[#08482d] transition-colors"
+            >
+              お問い合わせ
+            </button>
+          </div>
 
-                            <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
-                                <button
-                                    onClick={() => navigate('/terms')}
-                                    className="hover:text-foreground transition-colors"
-                                >
-                                    利用規約
-                                </button>
-                                <button
-                                    onClick={() => navigate('/privacy')}
-                                    className="hover:text-foreground transition-colors"
-                                >
-                                    プライバシーポリシー
-                                </button>
-
-                                <button
-                                    onClick={() => navigate('/help')}
-                                    className="hover:text-foreground transition-colors"
-                                >
-                                    お問い合わせ
-                                </button>
-                            </div>
-
-                            <p className="text-sm text-muted-foreground">
-                                © 2025-2026 LifeBridge. All rights reserved.
-                            </p>
-                        </div>
-                    </div>
-                </footer>
-
-            </main>
+          <p className="text-xs text-[#5e5e61]">© 2025-2026 LifeBridge. All rights reserved.</p>
         </div>
-    );
+      </footer>
+    </div>
+  );
 }

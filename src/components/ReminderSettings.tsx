@@ -98,24 +98,28 @@ export function ReminderSettings() {
     };
 
     return (
-        <div className="space-y-6 animate-fade-in pb-10">
-            {/* Header */}
-            <div className="glass-medium rounded-3xl p-8 border border-border/50 shadow-soft">
-                <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-400 to-orange-500 flex items-center justify-center shadow-lg">
-                        <Bell className="w-7 h-7 text-white" />
-                    </div>
-                    <div>
-                        <h1 className="text-3xl font-bold text-foreground font-display">サブスク管理</h1>
-                        <p className="text-muted-foreground">リマインダーと定期支払いの管理</p>
-                    </div>
-                </div>
+        <div className="space-y-4 animate-fade-in pb-6">
+            {/* Studio Header */}
+            <div className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-4 sm:p-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#08482d] dark:text-emerald-300 mb-0.5">
+                    Subscriptions &amp; Reminders
+                </p>
+                <h1 className="text-2xl sm:text-[28px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.025em]">
+                    サブスク・リマインダー管理
+                </h1>
+                <p className="text-sm sm:text-[15px] text-[#5e5e61] dark:text-slate-400 mt-1">
+                    定期支払いの見直しと、手続き期限の通知をまとめて管理します
+                </p>
             </div>
 
-            <Tabs defaultValue="subscriptions" className="space-y-6">
-                <TabsList className="grid w-full max-w-md grid-cols-2">
-                    <TabsTrigger value="subscriptions">サブスク管理</TabsTrigger>
-                    <TabsTrigger value="reminders">リマインダー設定</TabsTrigger>
+            <Tabs defaultValue="subscriptions" className="space-y-4">
+                <TabsList className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto h-10 p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                    <TabsTrigger value="subscriptions" className="rounded-full px-3 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">
+                        サブスク管理
+                    </TabsTrigger>
+                    <TabsTrigger value="reminders" className="rounded-full px-3 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">
+                        リマインダー設定
+                    </TabsTrigger>
                 </TabsList>
 
                 {/* Subscriptions Tab */}

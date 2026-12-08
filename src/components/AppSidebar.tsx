@@ -187,7 +187,7 @@ export function AppSidebar({ activeEvent, onSelectEvent, onSelectPage, activePag
               {activeIndex !== -1 && (
                 <div
                   className={cn(
-                    "absolute left-0 z-10 bg-white dark:bg-background transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] origin-left pointer-events-none",
+                    "absolute left-0 z-10 bg-[#f5f8ef] dark:bg-background transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] origin-left pointer-events-none",
                     isCollapsed ? "h-12" : "h-12"
                   )}
                   style={{
@@ -203,9 +203,9 @@ export function AppSidebar({ activeEvent, onSelectEvent, onSelectPage, activePag
                   <div className={cn("absolute right-[2px] bg-transparent", isCollapsed ? "-top-[15px] w-4 h-4" : "-top-[23px] w-6 h-6")}>
                     <svg width="100%" height="100%" viewBox={isCollapsed ? "0 0 16 16" : "0 0 24 24"} fill="none" xmlns="http://www.w3.org/2000/svg">
                       {isCollapsed ? (
-                        <path d="M16 16H0C9.3 16 16 9.3 16 0V16Z" className="fill-white dark:fill-background" />
+                        <path d="M16 16H0C9.3 16 16 9.3 16 0V16Z" className="fill-[#f5f8ef] dark:fill-background" />
                       ) : (
-                        <path d="M24 24H0C14 24 24 14 24 0V24Z" className="fill-white dark:fill-background" />
+                        <path d="M24 24H0C14 24 24 14 24 0V24Z" className="fill-[#f5f8ef] dark:fill-background" />
                       )}
                     </svg>
                   </div>
@@ -213,9 +213,9 @@ export function AppSidebar({ activeEvent, onSelectEvent, onSelectPage, activePag
                   <div className={cn("absolute right-[2px] bg-transparent", isCollapsed ? "-bottom-[15px] w-4 h-4" : "-bottom-[23px] w-6 h-6")}>
                     <svg width="100%" height="100%" viewBox={isCollapsed ? "0 0 16 16" : "0 0 24 24"} fill="none" xmlns="http://www.w3.org/2000/svg">
                       {isCollapsed ? (
-                        <path d="M16 0H0C9.3 0 16 6.7 16 16V0Z" className="fill-white dark:fill-background" />
+                        <path d="M16 0H0C9.3 0 16 6.7 16 16V0Z" className="fill-[#f5f8ef] dark:fill-background" />
                       ) : (
-                        <path d="M24 0H0C14 0 24 10 24 24V0Z" className="fill-white dark:fill-background" />
+                        <path d="M24 0H0C14 0 24 10 24 24V0Z" className="fill-[#f5f8ef] dark:fill-background" />
                       )}
                     </svg>
                   </div>
@@ -235,7 +235,7 @@ export function AppSidebar({ activeEvent, onSelectEvent, onSelectPage, activePag
                         "w-full h-12 text-base font-medium transition-[color,transform] duration-300 relative group z-20",
                         isCollapsed ? "justify-center pl-0 gap-0" : "justify-start pl-4",
                         isActive
-                          ? "text-primary hover:text-primary bg-transparent hover:bg-transparent data-[active=true]:bg-transparent"
+                          ? "text-primary hover:text-primary active:text-primary bg-transparent hover:bg-transparent active:bg-transparent focus-visible:bg-transparent data-[active=true]:bg-transparent"
                           : "text-sidebar-foreground hover:bg-sidebar-accent"
                       )}
                       style={{
@@ -330,7 +330,7 @@ export function AppSidebar({ activeEvent, onSelectEvent, onSelectPage, activePag
                         "w-full h-12 text-base font-medium transition-[color,transform] duration-300 relative group z-20",
                         isCollapsed ? "justify-center pl-0 gap-0" : "justify-start pl-4",
                         isActive
-                          ? "text-primary hover:text-primary bg-transparent hover:bg-transparent data-[active=true]:bg-transparent"
+                          ? "text-primary hover:text-primary active:text-primary bg-transparent hover:bg-transparent active:bg-transparent focus-visible:bg-transparent data-[active=true]:bg-transparent"
                           : "text-sidebar-foreground hover:bg-sidebar-accent"
                       )}
                       style={{
@@ -435,7 +435,7 @@ export function AppSidebar({ activeEvent, onSelectEvent, onSelectPage, activePag
                         "w-full h-12 text-base font-medium transition-[color,transform] duration-300 relative group z-20",
                         isCollapsed ? "justify-center pl-0 gap-0" : "justify-start pl-4",
                         isActive
-                          ? "text-primary hover:text-primary bg-transparent hover:bg-transparent data-[active=true]:bg-transparent"
+                          ? "text-primary hover:text-primary active:text-primary bg-transparent hover:bg-transparent active:bg-transparent focus-visible:bg-transparent data-[active=true]:bg-transparent"
                           : "text-sidebar-foreground hover:bg-sidebar-accent"
                       )}
                       style={{

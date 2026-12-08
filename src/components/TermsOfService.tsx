@@ -6,20 +6,26 @@ export function TermsOfService() {
     const navigate = useNavigate();
 
     return (
-        <div className="min-h-screen bg-background">
-            <div className="container mx-auto px-4 py-16 max-w-4xl">
-                <Button
-                    variant="ghost"
+        <div className="min-h-screen bg-[#f5f8ef] text-[#101410]">
+            <div className="container mx-auto px-5 py-12 sm:py-16 max-w-4xl">
+                <button
+                    type="button"
                     onClick={() => navigate('/')}
-                    className="mb-8"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5e5e61] hover:text-[#08482d] mb-6 transition-colors"
                 >
-                    <ArrowLeft className="w-4 h-4 mr-2" />
+                    <ArrowLeft className="w-3.5 h-3.5" />
                     ホームに戻る
-                </Button>
+                </button>
 
-                <h1 className="text-4xl font-bold mb-8">利用規約</h1>
+                <div className="rounded-[28px] bg-white border border-[#d7e2c7] p-7 sm:p-12">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#08482d] mb-2">
+                        Terms of Service
+                    </p>
+                    <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#101410] mb-8 pb-6 border-b border-[#edf3e3]">
+                        利用規約
+                    </h1>
 
-                <div className="prose prose-slate dark:prose-invert max-w-none space-y-8">
+                    <div className="prose prose-slate max-w-none space-y-8">
                     <section>
                         <h2 className="text-2xl font-bold mb-4">第1条(適用)</h2>
                         <p className="text-muted-foreground leading-relaxed">
@@ -115,6 +121,7 @@ export function TermsOfService() {
                             最終更新日: 2025年12月23日
                         </p>
                     </div>
+                </div>
                 </div>
             </div>
         </div>

@@ -51,7 +51,7 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" className="border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-800 transition-colors">
+                <Button variant="outline" className="rounded-full border-[#e7d5b0] text-[#9a631d] bg-[#f6ecd8] hover:bg-[#efe1c2] hover:text-[#7c4e15] transition-colors font-semibold">
                     <Sparkles className="w-4 h-4 mr-2" />
                     AIで未来を描く
                 </Button>
@@ -59,7 +59,7 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
             <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Sparkles className="w-5 h-5 text-indigo-500" />
+                        <Sparkles className="w-5 h-5 text-[#b87a2b]" />
                         AI未来タイムライン生成
                     </DialogTitle>
                     <DialogDescription>
@@ -107,7 +107,7 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
                 </div>
 
                 <DialogFooter>
-                    <Button onClick={handleGenerate} disabled={isLoading} className="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white shadow-md">
+                    <Button onClick={handleGenerate} disabled={isLoading} className="w-full rounded-full bg-[#b87a2b] hover:bg-[#9a631d] text-white font-semibold shadow-none">
                         {isLoading ? (
                             <>
                                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

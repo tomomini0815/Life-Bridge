@@ -623,152 +623,143 @@ export function ReverseScheduler() {
     }, [targetDate, category]);
 
     return (
-        <div className="space-y-6 max-w-4xl mx-auto animate-fade-in">
-            <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-100 to-orange-100 flex items-center justify-center shadow-sm">
-                    <Calendar className="w-6 h-6 text-amber-600" />
-                </div>
-                <div>
-                    <h2 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-amber-600 to-orange-600">
-                        目標の逆算プラン
-                    </h2>
-                    <p className="text-muted-foreground text-sm">
-                        受験、資格取得、引越しなど、期限のある目標に向けて「いつ・何をすべきか」をフェーズ別に可視化します。
-                    </p>
+        <div className="space-y-6 max-w-5xl mx-auto animate-fade-in pb-10">
+            <div className="rounded-[22px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-5 sm:p-6">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#08482d] dark:text-emerald-300 mb-1">
+                    Reverse Schedule
+                </p>
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#101410] dark:text-slate-100 tracking-[-0.025em]">
+                    目標の逆算プラン
+                </h1>
+                <p className="text-sm text-[#5e5e61] dark:text-slate-400 mt-1.5 leading-relaxed">
+                    受験、資格取得、引越しなど、期限のある目標に向けて「いつ・何をすべきか」をフェーズ別に可視化します。
+                </p>
+            </div>
+
+            <div className="rounded-[22px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-5 sm:p-6">
+                <h2 className="text-sm font-bold text-[#101410] dark:text-slate-100 mb-4">
+                    いつまでに、何を達成したいですか？
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="category" className="text-xs font-semibold text-[#5e5e61]">カテゴリ</Label>
+                        <Select value={category} onValueChange={setCategory}>
+                            <SelectTrigger className="bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-10">
+                                <SelectValue placeholder="選択してください" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {categories.map((c) => (
+                                    <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="goalName" className="text-xs font-semibold text-[#5e5e61]">目標・試験名</Label>
+                        <Input
+                            id="goalName"
+                            placeholder="例：〇〇大学受験、基本情報技術者"
+                            value={goalName}
+                            onChange={(e) => setGoalName(e.target.value)}
+                            className="bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-10"
+                        />
+                    </div>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="targetDate" className="text-xs font-semibold text-[#5e5e61]">目標日（本番の日）</Label>
+                        <Input
+                            id="targetDate"
+                            type="date"
+                            value={targetDate}
+                            onChange={(e) => setTargetDate(e.target.value)}
+                            className="bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-10"
+                        />
+                    </div>
                 </div>
             </div>
 
-            <Card className="border-amber-100 shadow-sm overflow-hidden">
-                <CardHeader className="bg-gradient-to-r from-amber-50/50 to-orange-50/50 border-b border-amber-50">
-                    <CardTitle className="text-lg flex items-center gap-2">
-                        <Target className="w-5 h-5 text-amber-500" />
-                        いつまでに、何を達成したいですか？
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="p-6">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="space-y-2">
-                            <Label htmlFor="category" className="flex items-center gap-1.5 h-5"><ListFilter className="w-4 h-4 text-amber-500"/>カテゴリ</Label>
-                            <Select value={category} onValueChange={setCategory}>
-                                <SelectTrigger className="bg-slate-50 border-amber-200 focus:ring-amber-500">
-                                    <SelectValue placeholder="選択してください" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {categories.map((c) => (
-                                        <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="goalName" className="flex items-center gap-1.5 h-5"><Target className="w-4 h-4 text-amber-500"/>目標・試験名</Label>
-                            <Input 
-                                id="goalName" 
-                                placeholder="例：〇〇大学受験、基本情報技術者" 
-                                value={goalName}
-                                onChange={(e) => setGoalName(e.target.value)}
-                                className="bg-slate-50 focus-visible:ring-amber-500"
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="targetDate" className="flex items-center gap-1.5 h-5"><Calendar className="w-4 h-4 text-amber-500"/>目標日（本番の日）</Label>
-                            <Input 
-                                id="targetDate" 
-                                type="date" 
-                                value={targetDate}
-                                onChange={(e) => setTargetDate(e.target.value)}
-                                className="bg-slate-50 focus-visible:ring-amber-500"
-                            />
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-
             {scheduleInfo?.error && (
-                <div className="p-4 bg-red-50 text-red-600 rounded-lg text-sm rounded-xl">
+                <div className="p-4 bg-white border border-rose-200 text-rose-700 rounded-2xl text-sm">
                     {scheduleInfo.error}
                 </div>
             )}
 
             {scheduleInfo && !scheduleInfo.error && (
-                <div className="space-y-8 animate-fade-in-up">
+                <div className="space-y-8 animate-fade-in">
                     {/* Countdown Banner */}
-                    <div className="bg-gradient-to-br from-amber-50 via-orange-50/80 to-amber-100/50 rounded-2xl p-8 text-amber-950 text-center shadow-md relative overflow-hidden border border-amber-200/60">
-                        <div className="absolute top-0 left-0 w-64 h-64 bg-white/60 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-                        <div className="absolute bottom-0 right-0 w-64 h-64 bg-amber-300/20 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
-                        
-                        <div className="relative z-10">
-                            <div className="inline-flex items-center justify-center gap-1.5 px-3 py-1 bg-white/70 border border-amber-200/50 text-amber-700 rounded-full mb-3 text-sm font-semibold shadow-sm backdrop-blur-sm">
-                                {category ? categories.find(c => c.id === category)?.label : 'カテゴリ未選択'}
-                            </div>
-                            <h3 className="text-amber-800 font-medium mb-2">{goalName || '目標日'}まで</h3>
-                            <div className="flex items-center justify-center gap-4 text-5xl md:text-6xl font-black tracking-tight text-amber-900 font-['Montserrat',sans-serif]">
-                                {scheduleInfo.monthsRemaining > 0 && (
-                                    <>
-                                        <span>{scheduleInfo.monthsRemaining}<span className="text-2xl md:text-3xl font-medium ml-1">ヶ月</span></span>
-                                        <span className="text-amber-300 font-light">/</span>
-                                    </>
-                                )}
-                                <span>{scheduleInfo.daysRemaining}<span className="text-2xl md:text-3xl font-medium ml-1">日</span></span>
-                            </div>
-                            <p className="mt-4 text-amber-700 flex items-center justify-center gap-2 font-medium">
-                                <Clock className="w-4 h-4" />
-                                {format(scheduleInfo.target, 'yyyy年MM月dd日', { locale: ja })}
-                            </p>
+                    <div className="rounded-[24px] bg-[#08482d] text-[#f5f8ef] p-7 sm:p-9 text-center">
+                        <div className="inline-flex items-center px-3 py-1 bg-white/12 text-[#dae7c7] rounded-full mb-3 text-xs font-semibold">
+                            {category ? categories.find(c => c.id === category)?.label : 'カテゴリ未選択'}
                         </div>
+                        <h3 className="text-[#dae7c7] text-sm font-medium mb-2">{goalName || '目標日'}まで</h3>
+                        <div className="flex items-center justify-center gap-4 text-4xl sm:text-5xl font-bold tracking-[-0.03em] tabular-nums">
+                            {scheduleInfo.monthsRemaining > 0 && (
+                                <>
+                                    <span>{scheduleInfo.monthsRemaining}<span className="text-xl sm:text-2xl font-medium ml-1 text-[#dae7c7]">ヶ月</span></span>
+                                    <span className="text-white/30 font-light">/</span>
+                                </>
+                            )}
+                            <span>{scheduleInfo.daysRemaining}<span className="text-xl sm:text-2xl font-medium ml-1 text-[#dae7c7]">日</span></span>
+                        </div>
+                        <p className="mt-3 text-xs text-[#dae7c7]/90 font-medium">
+                            目標日: {format(scheduleInfo.target, 'yyyy年MM月dd日', { locale: ja })}
+                        </p>
                     </div>
 
                     {/* Timeline */}
                     <div className="relative pl-8 md:pl-0">
-                        {/* Vertical line connector */}
-                        <div className="absolute left-[39px] md:left-1/2 top-8 bottom-8 w-0.5 bg-gradient-to-b from-blue-200 via-amber-200 to-rose-200 -translate-x-1/2 md:block rounded-full" />
+                        <div className="absolute left-[15px] md:left-1/2 top-6 bottom-6 w-px bg-[#d7e2c7] -translate-x-1/2" />
 
-                        <div className="space-y-12">
+                        <div className="space-y-8">
                             {scheduleInfo.phases.map((phase, index) => {
                                 const isCurrent = scheduleInfo.currentPhaseIndex === index;
                                 const isPast = scheduleInfo.currentPhaseIndex > index;
-                                const Icon = phase.icon;
 
                                 return (
-                                    <div key={phase.id} className="relative flex flex-col md:flex-row items-start md:items-center gap-6 md:gap-0">
+                                    <div key={phase.id} className="relative flex flex-col md:flex-row items-start md:items-center gap-4 md:gap-0">
                                         {/* Timeline Node */}
                                         <div className={cn(
-                                            "absolute left-0 md:left-1/2 -translate-x-1/2 flex items-center justify-center w-12 h-12 rounded-full border-4 outline outline-4 outline-white z-10 transition-colors",
-                                            isCurrent ? "bg-white border-amber-500" : 
-                                            isPast ? "bg-slate-100 border-slate-300" : "bg-white border-slate-200 shadow-sm"
+                                            "absolute left-[-17px] md:left-1/2 -translate-x-1/2 flex items-center justify-center w-8 h-8 rounded-full border-2 z-10 text-xs font-bold",
+                                            isCurrent
+                                                ? "bg-[#08482d] border-[#08482d] text-[#f5f8ef]"
+                                                : isPast
+                                                    ? "bg-[#edf3e3] border-[#d7e2c7] text-[#5e5e61]"
+                                                    : "bg-white border-[#d7e2c7] text-[#08482d]"
                                         )}>
-                                            {isPast ? <CheckCircle2 className="w-5 h-5 text-slate-400" /> : <Icon className={cn("w-5 h-5", isCurrent ? "text-amber-600 -ml-0.5" : "text-slate-400")} />}
-                                            
-                                            {/* Pulse effect for current phase */}
-                                            {isCurrent && (
-                                                <div className="absolute inset-0 rounded-full border-2 border-amber-500 animate-ping opacity-20" />
-                                            )}
+                                            {index + 1}
                                         </div>
 
                                         {/* Content - Alternating left/right */}
                                         <div className={cn(
-                                            "w-full md:w-[calc(50%-48px)]",
-                                            index % 2 === 0 ? "md:pr-12 md:text-right" : "md:pl-12 md:ml-auto"
+                                            "w-full md:w-[calc(50%-36px)]",
+                                            index % 2 === 0 ? "md:pr-8" : "md:pl-8 md:ml-auto"
                                         )}>
                                             <div className={cn(
-                                                "p-6 rounded-2xl border transition-all duration-300",
-                                                isCurrent ? "bg-white shadow-xl border-amber-200 ring-1 ring-amber-50" : 
-                                                isPast ? "bg-slate-50/50 border-slate-100 opacity-60" : "bg-white border-slate-100 shadow-sm opacity-80"
+                                                "p-5 sm:p-6 rounded-[20px] border transition-colors",
+                                                isCurrent
+                                                    ? "bg-white border-[#08482d] dark:bg-slate-900"
+                                                    : isPast
+                                                        ? "bg-[#fafcf7] border-[#e4ecd8] opacity-65 dark:bg-slate-900/50"
+                                                        : "bg-white border-[#d7e2c7] dark:bg-slate-900"
                                             )}>
-                                                <div className={cn("inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-3", phase.color)}>
-                                                    {phase.monthsBefore}ヶ月前〜
+                                                <div className="flex items-center justify-between gap-2 mb-2">
+                                                    <span className="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#edf3e3] text-[#08482d]">
+                                                        {phase.monthsBefore}ヶ月前〜
+                                                    </span>
+                                                    {isCurrent && (
+                                                        <span className="text-[11px] font-semibold text-[#08482d]">現在のフェーズ</span>
+                                                    )}
                                                 </div>
-                                                <h4 className={cn("text-lg font-bold mb-2", isCurrent ? "text-slate-800" : "text-slate-600")}>
+                                                <h4 className="text-base font-bold text-[#101410] dark:text-slate-100 mb-1.5">
                                                     {phase.name}
                                                 </h4>
-                                                <p className="text-sm text-slate-500 mb-4 leading-relaxed">
+                                                <p className="text-xs sm:text-[13px] text-[#5e5e61] mb-4 leading-relaxed">
                                                     {phase.description}
                                                 </p>
-                                                
-                                                <ul className={cn("space-y-2 text-sm text-left", index % 2 === 0 ? "md:items-end flex flex-col" : "")}>
+
+                                                <ul className="space-y-1.5 text-xs sm:text-[13px]">
                                                     {phase.tasks.map((task, i) => (
-                                                        <li key={i} className="flex items-start gap-2 text-slate-600">
-                                                            <div className="mt-1 shrink-0 w-1.5 h-1.5 rounded-full bg-amber-400" />
+                                                        <li key={i} className="flex items-start gap-2.5 text-[#101410] dark:text-slate-200">
+                                                            <span className="mt-1.5 shrink-0 w-1.5 h-1.5 rounded-full bg-[#08482d]" />
                                                             <span>{task}</span>
                                                         </li>
                                                     ))}

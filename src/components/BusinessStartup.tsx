@@ -99,122 +99,86 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
     ];
 
     return (
-        <div className="space-y-4 animate-fade-in max-w-none mx-auto pb-4">
-            {/* Header */}
-            <div className="glass-medium rounded-2xl p-4 md:p-5 border border-border/50 shadow-soft relative overflow-hidden group">
-                <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                <div className="relative z-10 flex items-start sm:items-center justify-between gap-6">
-                    <div className="flex items-start gap-4 sm:gap-6 flex-1">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl gradient-warm flex items-center justify-center text-3xl sm:text-4xl shadow-colored-primary transform group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 shrink-0">
-                            <Rocket className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+        <div className="space-y-3.5 animate-fade-in max-w-none mx-auto pb-6">
+            {/* Unified Header & Stats Strip (Slim & High-Legibility) */}
+            <div className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 overflow-hidden">
+                <div className="p-4 sm:p-5">
+                    <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0">
+                            <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.1em] text-[#08482d] dark:text-emerald-300 mb-0.5">
+                                Business Startup Roadmap
+                            </p>
+                            <h1 className="text-xl sm:text-[28px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.025em] leading-tight">
+                                {event.title}
+                            </h1>
                         </div>
-                        <div className="flex-1">
-                            <h1 className="text-3xl font-bold text-foreground mb-2 font-display">{event.title}</h1>
-                            <p className="text-muted-foreground text-lg leading-relaxed max-w-3xl">{event.description}</p>
+
+                        {onTogglePriorityEvent && (
+                            <button
+                                type="button"
+                                onClick={onTogglePriorityEvent}
+                                className={cn(
+                                    "h-8 sm:h-9 px-2.5 sm:px-4 rounded-full text-[11px] sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 transition-colors border shrink-0 whitespace-nowrap",
+                                    isPriorityEvent
+                                        ? "bg-[#f6ecd8] border-[#e7d5b0] text-[#9a631d]"
+                                        : "bg-[#f5f8ef] dark:bg-slate-800 border-[#d7e2c7] dark:border-slate-700 text-[#5e5e61] hover:text-[#101410]"
+                                )}
+                            >
+                                <Star className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5", isPriorityEvent ? "fill-current" : "")} />
+                                {isPriorityEvent ? '優先イベント: ON' : '優先イベントに設定'}
+                            </button>
+                        )}
+                    </div>
+                    <p className="text-[#5e5e61] dark:text-slate-400 text-xs sm:text-[15px] leading-relaxed mt-1.5 sm:mt-1 max-w-3xl">
+                        {event.description}
+                    </p>
+                </div>
+
+                {/* Tinted Soft-Mint & Warm-Ochre Stats Strip (Always 3 columns even on mobile) */}
+                <div className="grid grid-cols-3 divide-x divide-[#c8d8b4] dark:divide-slate-800 border-t border-[#c8d8b4] dark:border-slate-800">
+                    <div className="px-2.5 sm:px-4 py-2.5 sm:py-3 flex items-center gap-3 bg-[#dce9cc] dark:bg-emerald-950/35">
+                        <div className="hidden sm:block shrink-0">
+                            <ProgressRing progress={progress} size={52} strokeWidth={5} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-[11px] sm:text-xs font-semibold text-[#3f5236] dark:text-emerald-200/80 truncate">進捗</p>
+                            <div className="flex items-baseline gap-1 mt-0.5">
+                                <span className="text-lg sm:text-xl font-bold text-[#08482d] dark:text-emerald-300 tracking-[-0.02em] sm:hidden">{Math.round(progress)}%</span>
+                                <span className="hidden sm:inline text-xl font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em]">{completedCount}</span>
+                                <span className="hidden sm:inline text-sm text-[#4a5744] dark:text-slate-400">/ {currentTasks.length}件</span>
+                            </div>
+                            <p className="text-[11px] sm:hidden text-[#4a5744] dark:text-slate-400 mt-0.5">{completedCount}/{currentTasks.length}完了</p>
                         </div>
                     </div>
-                    
-                    {onTogglePriorityEvent && (
-                      <div className="hidden sm:block">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={onTogglePriorityEvent}
-                          className={cn(
-                            "rounded-full transition-all flex items-center gap-2 px-4 shadow-sm border-2 h-10",
-                            isPriorityEvent 
-                              ? "border-amber-400 bg-amber-50 text-amber-600 hover:bg-amber-100 dark:bg-amber-900/20" 
-                              : "border-border hover:bg-muted text-muted-foreground"
-                          )}
-                        >
-                          <Star className={cn("w-4 h-4", isPriorityEvent ? "fill-current" : "")} />
-                          <span className="font-bold">{isPriorityEvent ? '優先順位: オン' : '優先順位: オフ'}</span>
-                        </Button>
-                      </div>
-                    )}
+
+                    <div className="px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-center min-w-0 bg-[#e6efdb] dark:bg-slate-800/80">
+                        <p className="text-[11px] sm:text-xs font-semibold text-[#475343] dark:text-slate-300 truncate">税制優遇</p>
+                        <p className="text-base sm:text-xl font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em] mt-0.5 tabular-nums truncate">
+                            ¥{totalBenefits.toLocaleString()}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-[#4a5744] dark:text-slate-400 mt-0.5 tabular-nums truncate">
+                            済 ¥{claimedBenefits.toLocaleString()}
+                        </p>
+                    </div>
+
+                    <div className="px-2.5 sm:px-4 py-2.5 sm:py-3 flex flex-col justify-center min-w-0 bg-[#f3e3c3] dark:bg-amber-950/35">
+                        <p className="text-[11px] sm:text-xs font-semibold text-[#6e5023] dark:text-amber-200/80 truncate">未申請見込み</p>
+                        <p className="text-base sm:text-xl font-bold text-[#8a5514] dark:text-amber-300 tracking-[-0.02em] mt-0.5 tabular-nums truncate">
+                            ¥{remainingBenefits.toLocaleString()}
+                        </p>
+                        <p className="text-[11px] sm:text-xs text-[#6e5023]/90 dark:text-amber-200/70 mt-0.5 truncate">
+                            {remainingBenefits === 0
+                                ? '対象なし'
+                                : `あと${currentTasks.filter(t => !t.completed && t.benefitAmount).length}件`}
+                        </p>
+                    </div>
                 </div>
             </div>
 
             {/* Business Type Tabs */}
             <Tabs value={businessType} onValueChange={(v) => setBusinessType(v as BusinessType)} className="w-full">
 
-                <TabsContent value="individual" className="mt-8 space-y-8">
-                    {/* Stats Cards */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {/* Progress Card */}
-                        <div className="group glass-medium rounded-3xl p-6 shadow-soft border-2 border-transparent hover:border-primary/10 transition-all duration-300 flex items-center gap-6 hover-lift">
-                            <div className="relative group-hover:scale-110 transition-transform duration-300">
-                                <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-                                <ProgressRing progress={progress} size={100} strokeWidth={8} />
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">進捗状況</p>
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">{completedCount}</span>
-                                    <span className="text-xl font-medium text-muted-foreground">/{currentTasks.length}</span>
-                                </div>
-                                <p className="text-xs font-semibold text-primary mt-1">タスク完了</p>
-                            </div>
-                        </div>
-
-                        {/* Benefits Card */}
-                        {totalBenefits > 0 && (
-                            <>
-                                <div className="group glass-medium rounded-3xl p-6 shadow-soft border-2 border-transparent hover:border-green-500/10 transition-all duration-300 hover-lift">
-                                    <div className="flex items-center gap-3 mb-4">
-                                        <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center shadow-inner-glow group-hover:scale-110 transition-transform duration-300">
-                                            <Coins className="w-5 h-5 text-green-600" />
-                                        </div>
-                                        <p className="text-sm font-medium text-muted-foreground">税制優遇</p>
-                                    </div>
-                                    <p className="text-3xl font-bold text-foreground mb-2">
-                                        ¥{totalBenefits.toLocaleString()}
-                                    </p>
-                                    <div className="inline-flex items-center gap-1.5 text-xs font-medium text-green-700 bg-green-50 dark:bg-green-900/20 px-2.5 py-1 rounded-lg">
-                                        <CheckCircle2 className="w-3.5 h-3.5" />
-                                        申請済み: ¥{claimedBenefits.toLocaleString()}
-                                    </div>
-                                </div>
-
-                                {/* Remaining Benefits Card */}
-                                <div className="group rounded-3xl p-6 shadow-soft border-2 border-amber-200/50 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/10 dark:to-orange-900/10 hover:border-amber-300/50 transition-all duration-300 hover-lift relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl -mr-16 -mt-16 animate-pulse-soft" />
-                                    <div className="flex items-center gap-3 mb-4 relative z-10">
-                                        <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center shadow-inner-glow group-hover:scale-110 transition-transform duration-300">
-                                            <Sparkles className="w-5 h-5 text-amber-600" />
-                                        </div>
-                                        <p className="text-sm font-medium text-amber-700 dark:text-amber-500">まだもらえます！</p>
-                                    </div>
-                                    <p className="text-3xl font-bold text-amber-700 dark:text-amber-500 mb-2 relative z-10">
-                                        ¥{remainingBenefits.toLocaleString()}
-                                    </p>
-                                    <p className="text-xs font-medium text-amber-600 dark:text-amber-400 relative z-10">
-                                        あと{currentTasks.filter(t => !t.completed && t.benefitAmount).length}件の申請で獲得可能です
-                                    </p>
-                                </div>
-                            </>
-                        )}
-                    </div>
-
-                    {/* Achievement Banner */}
-                    {progress >= 50 && (
-                        <div className="relative overflow-hidden rounded-3xl p-6 flex items-center gap-5 shadow-lg animate-scale-in group border-2 border-primary/20">
-                            <div className="absolute inset-0 gradient-warm opacity-10 group-hover:opacity-15 transition-opacity" />
-                            <div className="absolute inset-0 bg-white/40 dark:bg-black/40 backdrop-blur-md" />
-
-                            <div className="relative z-10 w-14 h-14 rounded-2xl gradient-warm flex items-center justify-center shadow-colored-primary group-hover:scale-110 transition-transform duration-300">
-                                <Trophy className="w-7 h-7 text-primary-foreground" />
-                            </div>
-                            <div className="relative z-10">
-                                <p className="text-lg font-bold text-foreground mb-1">素晴らしい進捗です！</p>
-                                <p className="text-muted-foreground">
-                                    {progress >= 100
-                                        ? 'すべての手続きが完了しました！お疲れ様でした 🎉'
-                                        : `あなたは上位${Math.round(100 - progress)}% の効率で手続きを進めています`}
-                                </p>
-                            </div>
-                        </div>
-                    )}
+                <TabsContent value="individual" className="mt-4 space-y-5">
 
                     {/* Business Type Switcher */}
                     <div className="flex p-1 bg-secondary/30 rounded-2xl border border-border/50 max-w-sm">
@@ -289,7 +253,7 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                     </div>
 
                     {/* Task List */}
-                    <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                         {filteredTasks.map((task, index) => (
                             <div
                                 key={task.id}
@@ -318,83 +282,7 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                     )}
                 </TabsContent>
 
-                <TabsContent value="corporate" className="mt-8 space-y-8">
-                    {/* Same structure as individual, but with corporate tasks */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        {/* Progress Card */}
-                        <div className="group glass-medium rounded-3xl p-6 shadow-soft border-2 border-transparent hover:border-primary/10 transition-all duration-300 flex items-center gap-6 hover-lift">
-                            <div className="relative group-hover:scale-110 transition-transform duration-300">
-                                <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-                                <ProgressRing progress={progress} size={100} strokeWidth={8} />
-                            </div>
-                            <div>
-                                <p className="text-sm font-medium text-muted-foreground mb-1">進捗状況</p>
-                                <div className="flex items-baseline gap-2">
-                                    <span className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">{completedCount}</span>
-                                    <span className="text-xl font-medium text-muted-foreground">/{currentTasks.length}</span>
-                                </div>
-                                <p className="text-xs font-semibold text-primary mt-1">タスク完了</p>
-                            </div>
-                        </div>
-
-                        {/* Benefits Card */}
-                        {totalBenefits > 0 && (
-                            <>
-                                <div className="group glass-medium rounded-3xl p-6 shadow-soft border-2 border-transparent hover:border-green-500/10 transition-all duration-300 hover-lift">
-                                    <div className="flex items-center gap-3 mb-4">
-                                        <div className="w-10 h-10 rounded-xl bg-green-500/10 flex items-center justify-center shadow-inner-glow group-hover:scale-110 transition-transform duration-300">
-                                            <Coins className="w-5 h-5 text-green-600" />
-                                        </div>
-                                        <p className="text-sm font-medium text-muted-foreground">税制優遇</p>
-                                    </div>
-                                    <p className="text-3xl font-bold text-foreground mb-2">
-                                        ¥{totalBenefits.toLocaleString()}
-                                    </p>
-                                    <div className="inline-flex items-center gap-1.5 text-xs font-medium text-green-700 bg-green-50 dark:bg-green-900/20 px-2.5 py-1 rounded-lg">
-                                        <CheckCircle2 className="w-3.5 h-3.5" />
-                                        申請済み: ¥{claimedBenefits.toLocaleString()}
-                                    </div>
-                                </div>
-
-                                {/* Remaining Benefits Card */}
-                                <div className="group rounded-3xl p-6 shadow-soft border-2 border-amber-200/50 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/10 dark:to-orange-900/10 hover:border-amber-300/50 transition-all duration-300 hover-lift relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl -mr-16 -mt-16 animate-pulse-soft" />
-                                    <div className="flex items-center gap-3 mb-4 relative z-10">
-                                        <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center shadow-inner-glow group-hover:scale-110 transition-transform duration-300">
-                                            <Sparkles className="w-5 h-5 text-amber-600" />
-                                        </div>
-                                        <p className="text-sm font-medium text-amber-700 dark:text-amber-500">まだもらえます！</p>
-                                    </div>
-                                    <p className="text-3xl font-bold text-amber-700 dark:text-amber-500 mb-2 relative z-10">
-                                        ¥{remainingBenefits.toLocaleString()}
-                                    </p>
-                                    <p className="text-xs font-medium text-amber-600 dark:text-amber-400 relative z-10">
-                                        あと{currentTasks.filter(t => !t.completed && t.benefitAmount).length}件の申請で獲得可能です
-                                    </p>
-                                </div>
-                            </>
-                        )}
-                    </div>
-
-                    {/* Achievement Banner */}
-                    {progress >= 50 && (
-                        <div className="relative overflow-hidden rounded-3xl p-6 flex items-center gap-5 shadow-lg animate-scale-in group border-2 border-primary/20">
-                            <div className="absolute inset-0 gradient-warm opacity-10 group-hover:opacity-15 transition-opacity" />
-                            <div className="absolute inset-0 bg-white/40 dark:bg-black/40 backdrop-blur-md" />
-
-                            <div className="relative z-10 w-14 h-14 rounded-2xl gradient-warm flex items-center justify-center shadow-colored-primary group-hover:scale-110 transition-transform duration-300">
-                                <Trophy className="w-7 h-7 text-primary-foreground" />
-                            </div>
-                            <div className="relative z-10">
-                                <p className="text-lg font-bold text-foreground mb-1">素晴らしい進捗です！</p>
-                                <p className="text-muted-foreground">
-                                    {progress >= 100
-                                        ? 'すべての手続きが完了しました！お疲れ様でした 🎉'
-                                        : `あなたは上位${Math.round(100 - progress)}% の効率で手続きを進めています`}
-                                </p>
-                            </div>
-                        </div>
-                    )}
+                <TabsContent value="corporate" className="mt-4 space-y-5">
 
                     {/* Business Type Switcher */}
                     <div className="flex p-1 bg-secondary/30 rounded-2xl border border-border/50 max-w-sm">
@@ -469,7 +357,7 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                     </div>
 
                     {/* Task List */}
-                    <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                         {filteredTasks.map((task, index) => (
                             <div
                                 key={task.id}

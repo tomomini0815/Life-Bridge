@@ -12,24 +12,15 @@ const Index = () => {
   const navigate = useNavigate();
   const [chatContext, setChatContext] = useState<UserContext>('general');
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [showContent, setShowContent] = useState(false);
+  const [chatOpenTrigger, setChatOpenTrigger] = useState(0);
 
   useEffect(() => {
-    if (!loading) {
-      if (user) {
-        navigate('/dashboard');
-      } else {
-        // WebGLシェーダーや画像などのアセット読み込みラグをカバーするため、
-        // わずかに遅らせてからフェードインでLPを表示します
-        const timer = setTimeout(() => {
-          setShowContent(true);
-        }, 400);
-        return () => clearTimeout(timer);
-      }
+    if (!loading && user) {
+      navigate('/dashboard');
     }
   }, [user, loading, navigate]);
 
-  if (loading || user || !showContent) {
+  if (loading || user) {
     return <LoadingScreen />;
   }
 
@@ -37,12 +28,14 @@ const Index = () => {
     if (event?.id) {
       setChatContext(event.id as UserContext);
       setIsChatOpen(true);
+      setChatOpenTrigger((n) => n + 1);
     }
   };
 
   const handleOpenChat = () => {
     setChatContext('general');
     setIsChatOpen(true);
+    setChatOpenTrigger((n) => n + 1);
   };
 
   return (
@@ -55,6 +48,12 @@ const Index = () => {
       <ChatWidget 
         currentContext={chatContext} 
         externalIsOpen={isChatOpen}
+        openTrigger={chatOpenTrigger}
+        onSelectEvent={(eventId) => {
+          if (eventId) {
+            setChatContext(eventId as UserContext);
+          }
+        }}
       />
     </div>
   );

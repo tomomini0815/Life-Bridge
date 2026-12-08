@@ -196,42 +196,38 @@ export function Settings() {
     const toolItems = MENU_ITEMS.filter(item => item.category === 'tools');
 
     return (
-        <div className="w-full space-y-6 animate-fade-in pb-12">
-            {/* Header */}
-            <div className="flex items-start gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shrink-0">
-                    <SettingsIcon className="w-8 h-8 text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                    <h1 className="text-3xl font-bold text-foreground">設定</h1>
-                    <p className="text-muted-foreground mt-1">
-                        アプリの全体設定とカスタマイズ
-                    </p>
-                </div>
+        <div className="w-full space-y-4 animate-fade-in pb-8">
+            {/* Studio Header */}
+            <div className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-4 sm:p-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#08482d] dark:text-emerald-300 mb-0.5">
+                    Workspace Settings
+                </p>
+                <h1 className="text-2xl sm:text-[28px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.025em]">
+                    設定
+                </h1>
+                <p className="text-sm sm:text-[15px] text-[#5e5e61] dark:text-slate-400 mt-1">
+                    プロフィール、サイドメニュー表示、データの管理を行います
+                </p>
             </div>
 
             <Tabs defaultValue="general" className="w-full">
-                <TabsList className="grid w-full grid-cols-3 h-auto gap-0 mb-8 p-1">
-                    <TabsTrigger value="general" className="py-2.5 text-xs sm:text-sm px-1">一般設定</TabsTrigger>
-                    <TabsTrigger value="menu" className="py-2.5 text-xs sm:text-sm px-1">メニュー表示</TabsTrigger>
-                    <TabsTrigger value="data" className="py-2.5 text-xs sm:text-sm px-1">データ管理</TabsTrigger>
+                <TabsList className="inline-flex h-10 p-1 mb-4 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                    <TabsTrigger value="general" className="rounded-full px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">一般設定</TabsTrigger>
+                    <TabsTrigger value="menu" className="rounded-full px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">メニュー表示</TabsTrigger>
+                    <TabsTrigger value="data" className="rounded-full px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">データ管理</TabsTrigger>
                 </TabsList>
 
                 {/* General Settings */}
                 <TabsContent value="general" className="space-y-6">
                     {/* Profile */}
-                    <div className="glass-medium rounded-2xl p-6 border border-border/50">
+                    <div className="rounded-[22px] bg-white dark:bg-slate-900 p-6 border border-[#d7e2c7] dark:border-slate-800">
                         <div className="flex items-center justify-between mb-4">
-                            <div className="flex items-center gap-2">
-                                <User className="w-5 h-5 text-primary" />
-                                <h2 className="text-xl font-bold text-foreground">プロフィール設定</h2>
-                            </div>
-                            <Button onClick={handleSaveProfile} size="sm">
-                                <Save className="w-4 h-4 mr-2" />
+                            <h2 className="text-lg font-bold text-[#101410] dark:text-slate-100">プロフィール設定</h2>
+                            <Button onClick={handleSaveProfile} size="sm" className="rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] px-5">
                                 保存
                             </Button>
                         </div>
-                        <Separator className="mb-6" />
+                        <Separator className="mb-6 bg-[#edf3e3]" />
 
                         <div className="grid gap-6">
                             <div className="grid gap-2">
