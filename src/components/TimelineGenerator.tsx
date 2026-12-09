@@ -10,6 +10,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { NumericInput } from '@/components/ui/numeric-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { timelineService, UserInputForAI } from '@/services/TimelineService';
@@ -67,47 +68,53 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="grid gap-4 py-4">
-                    <div className="grid gap-2">
+                <div className="grid gap-4 py-2">
+                    <div className="grid gap-1.5">
                         <Label htmlFor="age">現在の年齢</Label>
-                        <Input
+                        <NumericInput
                             id="age"
-                            type="number"
+                            min={0}
+                            max={120}
                             value={formData.age}
-                            onChange={(e) => setFormData({ ...formData, age: parseInt(e.target.value) })}
+                            onValueChange={(val) => setFormData({ ...formData, age: val })}
+                            placeholder="30"
+                            className="h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                         />
                     </div>
-                    <div className="grid gap-2">
+                    <div className="grid gap-1.5">
                         <Label htmlFor="job">現在の職業</Label>
                         <Input
                             id="job"
                             value={formData.job}
                             onChange={(e) => setFormData({ ...formData, job: e.target.value })}
                             placeholder="例: ITエンジニア"
+                            className="h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                         />
                     </div>
-                    <div className="grid gap-2">
+                    <div className="grid gap-1.5">
                         <Label htmlFor="currentStatus">現状・悩み</Label>
                         <Textarea
                             id="currentStatus"
                             value={formData.currentStatus}
                             onChange={(e) => setFormData({ ...formData, currentStatus: e.target.value })}
                             placeholder="例: 仕事は順調だが、毎日忙しくて自分の時間が取れない。貯金は少しずつできている。"
+                            className="bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                         />
                     </div>
-                    <div className="grid gap-2">
+                    <div className="grid gap-1.5">
                         <Label htmlFor="goals">将来の夢・目標</Label>
                         <Textarea
                             id="goals"
                             value={formData.goals}
                             onChange={(e) => setFormData({ ...formData, goals: e.target.value })}
                             placeholder="例: 40歳までに独立したい。海外に移住してのんびり暮らしたい。家族との時間を大切にしたい。"
+                            className="bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                         />
                     </div>
                 </div>
 
                 <DialogFooter>
-                    <Button onClick={handleGenerate} disabled={isLoading} className="w-full rounded-full bg-[#b87a2b] hover:bg-[#9a631d] text-white font-semibold shadow-none">
+                    <Button onClick={handleGenerate} disabled={isLoading} className="w-full h-11 rounded-full bg-[#b87a2b] hover:bg-[#9a631d] text-white font-semibold shadow-none">
                         {isLoading ? (
                             <>
                                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

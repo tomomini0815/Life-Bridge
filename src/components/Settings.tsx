@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
+import { NumericInput } from '@/components/ui/numeric-input';
 import { User, Moon, Sun, Trash2, RefreshCw, CreditCard, Users, Briefcase as BriefcaseIcon } from 'lucide-react';
 import { profileService } from '@/services/ProfileService';
 import { useAuth } from '@/contexts/AuthContext';
@@ -211,16 +212,16 @@ export function Settings() {
             </div>
 
             <Tabs defaultValue="general" className="w-full">
-                <TabsList className="inline-flex h-10 p-1 mb-4 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
-                    <TabsTrigger value="general" className="rounded-full px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">一般設定</TabsTrigger>
-                    <TabsTrigger value="menu" className="rounded-full px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">メニュー表示</TabsTrigger>
-                    <TabsTrigger value="data" className="rounded-full px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">データ管理</TabsTrigger>
+                <TabsList className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto h-auto gap-1 p-1 mb-4 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                    <TabsTrigger value="general" className="rounded-full border-b-0 h-8 py-1.5 px-2 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">一般設定</TabsTrigger>
+                    <TabsTrigger value="menu" className="rounded-full border-b-0 h-8 py-1.5 px-2 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">メニュー表示</TabsTrigger>
+                    <TabsTrigger value="data" className="rounded-full border-b-0 h-8 py-1.5 px-2 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">データ管理</TabsTrigger>
                 </TabsList>
 
                 {/* General Settings */}
                 <TabsContent value="general" className="space-y-6">
                     {/* Profile */}
-                    <div className="rounded-[22px] bg-white dark:bg-slate-900 p-6 border border-[#d7e2c7] dark:border-slate-800">
+                    <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
                         <div className="flex items-center justify-between mb-4">
                             <h2 className="text-lg font-bold text-[#101410] dark:text-slate-100">プロフィール設定</h2>
                             <Button onClick={handleSaveProfile} size="sm" className="rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] px-5">
@@ -229,41 +230,43 @@ export function Settings() {
                         </div>
                         <Separator className="mb-6 bg-[#edf3e3]" />
 
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
+                        <div className="grid gap-6 min-w-0">
+                            <div className="grid gap-2 min-w-0">
                                 <Label htmlFor="name">表示名</Label>
                                 <Input
                                     id="name"
                                     value={profile.name || ''}
                                     onChange={(e) => setProfile({ ...profile, name: e.target.value })}
                                     placeholder="あなたの名前"
+                                    className="h-11 sm:h-10 text-base sm:text-sm bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                 />
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-xs sm:text-sm text-muted-foreground">
                                     この名前はダッシュボードの挨拶などで使用されます。
                                 </p>
                             </div>
 
-                            <div className="grid md:grid-cols-2 gap-6">
-                                <div className="grid gap-2">
+                            <div className="grid md:grid-cols-2 gap-6 min-w-0">
+                                <div className="grid gap-2 min-w-0">
                                     <Label htmlFor="income" className="flex items-center gap-2">
                                         <CreditCard className="w-4 h-4" /> 年収（税込）
                                     </Label>
                                     <div className="relative">
-                                        <Input
+                                        <NumericInput
                                             id="income"
-                                            type="number"
-                                            value={profile.annualIncome === 0 ? '' : profile.annualIncome}
-                                            onChange={(e) => setProfile({ ...profile, annualIncome: parseInt(e.target.value) || 0 })}
+                                            value={profile.annualIncome}
+                                            emptyWhenZero
+                                            min={0}
+                                            onValueChange={(val) => setProfile({ ...profile, annualIncome: val })}
                                             placeholder="5000000"
-                                            className="pr-10"
+                                            className="pr-10 h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                         />
-                                        <div className="absolute right-3 top-0 h-10 flex items-center pointer-events-none">
+                                        <div className="absolute right-3 top-0 h-11 sm:h-10 flex items-center pointer-events-none">
                                             <span className="text-muted-foreground text-sm">円</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="grid gap-2">
+                                <div className="grid gap-2 min-w-0">
                                     <Label htmlFor="employment" className="flex items-center gap-2">
                                         <BriefcaseIcon className="w-4 h-4" /> 雇用形態（複数選択可）
                                     </Label>
@@ -276,6 +279,7 @@ export function Settings() {
                                         ].map((type) => (
                                             <button
                                                 key={type.id}
+                                                type="button"
                                                 onClick={() => {
                                                     let newStatus: string[];
                                                     if (type.id === 'unemployed') {
@@ -289,16 +293,14 @@ export function Settings() {
                                                         } else {
                                                             newStatus = [...current, type.id];
                                                         }
-                                                        // Ensure at least one is selected or handle empty? 
-                                                        // Ideally allow empty during selection but maybe warn if saving empty.
                                                     }
                                                     setProfile({ ...profile, employmentStatus: newStatus });
                                                 }}
                                                 className={cn(
-                                                    "px-3 py-2 rounded-lg text-sm font-medium border transition-all text-left",
+                                                    "px-4 py-2.5 rounded-xl text-sm font-semibold transition-all border-2",
                                                     profile.employmentStatus.includes(type.id)
-                                                        ? "bg-primary/10 border-primary text-primary"
-                                                        : "bg-background border-input hover:bg-muted"
+                                                        ? "border-[#08482d] bg-[#edf3e3] text-[#08482d] dark:bg-emerald-950/40 dark:text-emerald-300"
+                                                        : "border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#5e5e61] dark:text-slate-300 hover:border-[#08482d] hover:text-[#101410] dark:hover:text-slate-100"
                                                 )}
                                             >
                                                 {type.label}
@@ -310,26 +312,27 @@ export function Settings() {
 
                             {/* Entrepreneur Specific Settings */}
                             {(profile.employmentStatus.includes('sole_proprietor') || profile.employmentStatus.includes('corporation')) && (
-                                <div className="grid gap-4 p-4 rounded-xl bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/30 animate-fade-in">
-                                    <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400 font-medium mb-2">
+                                <div className="grid gap-4 p-4 rounded-2xl bg-[#edf3e3]/80 dark:bg-emerald-950/25 border border-[#c8d8b4] dark:border-emerald-900/40 animate-fade-in min-w-0 overflow-hidden">
+                                    <div className="flex items-center gap-2 text-[#08482d] dark:text-emerald-300 font-bold mb-1">
                                         <BriefcaseIcon className="w-4 h-4" /> 事業詳細設定
                                     </div>
 
-                                    <div className="grid md:grid-cols-1 gap-6">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="businessStartDate">開業日 / 設立日</Label>
+                                    <div className="grid md:grid-cols-1 gap-4 min-w-0">
+                                        <div className="grid gap-2 min-w-0 overflow-hidden">
+                                            <Label htmlFor="businessStartDate" className="text-[#101410] dark:text-slate-100 font-semibold">開業日 / 設立日</Label>
                                             <Input
                                                 id="businessStartDate"
                                                 type="date"
                                                 value={profile.businessStartDate || ''}
                                                 onChange={(e) => setProfile({ ...profile, businessStartDate: e.target.value })}
+                                                className="w-full max-w-full min-w-0 h-11 sm:h-10 text-base sm:text-sm bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-700 text-[#101410] dark:text-slate-100 rounded-xl"
                                             />
                                         </div>
                                     </div>
 
                                     {profile.employmentStatus.includes('sole_proprietor') && (
-                                        <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/50">
-                                            <Label htmlFor="blueTax" className="cursor-pointer flex-1">
+                                        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                                            <Label htmlFor="blueTax" className="cursor-pointer flex-1 text-[#101410] dark:text-slate-100 font-medium">
                                                 青色申告を行っていますか？
                                             </Label>
                                             <Switch
@@ -340,8 +343,8 @@ export function Settings() {
                                         </div>
                                     )}
 
-                                    <div className="flex items-center justify-between p-3 rounded-lg bg-background/50 border border-border/50">
-                                        <Label htmlFor="mutualAid" className="cursor-pointer flex-1">
+                                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                                        <Label htmlFor="mutualAid" className="cursor-pointer flex-1 text-[#101410] dark:text-slate-100 font-medium">
                                             小規模企業共済に加入していますか？
                                         </Label>
                                         <Switch
@@ -400,22 +403,23 @@ export function Settings() {
                                     </div>
 
                                     {profile.numberOfChildren > 0 && (
-                                        <div className="grid grid-cols-2 gap-2 mt-2">
+                                        <div className="grid grid-cols-2 gap-2.5 mt-2">
                                             {profile.childrenAges.map((age, idx) => (
-                                                <div key={idx} className="flex items-center gap-2">
-                                                    <span className="text-xs text-muted-foreground whitespace-nowrap">{idx + 1}人目</span>
-                                                    <Input
-                                                        type="number"
-                                                        value={age === 0 ? '' : age}
-                                                        onChange={(e) => {
+                                                <div key={idx} className="flex items-center gap-2 min-w-0">
+                                                    <span className="text-xs text-muted-foreground whitespace-nowrap shrink-0">{idx + 1}人目</span>
+                                                    <NumericInput
+                                                        value={age}
+                                                        min={0}
+                                                        max={25}
+                                                        onValueChange={(val) => {
                                                             const newAges = [...profile.childrenAges];
-                                                            const val = e.target.value === '' ? 0 : parseInt(e.target.value);
-                                                            newAges[idx] = isNaN(val) ? 0 : val;
+                                                            newAges[idx] = val;
                                                             setProfile({ ...profile, childrenAges: newAges });
                                                         }}
-                                                        className="h-8"
+                                                        placeholder="0"
+                                                        className="h-10 sm:h-9 min-w-0"
                                                     />
-                                                    <span className="text-xs">歳</span>
+                                                    <span className="text-xs shrink-0">歳</span>
                                                 </div>
                                             ))}
                                         </div>

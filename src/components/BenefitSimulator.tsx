@@ -17,6 +17,7 @@ import {
     RotateCcw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { NumericInput } from '@/components/ui/numeric-input';
 import { profileService } from '@/services/ProfileService';
 import { toast } from 'sonner';
 
@@ -116,14 +117,15 @@ export function BenefitSimulator() {
                                     年収（税込）
                                 </label>
                                 <div className="relative">
-                                    <input
-                                        type="number"
+                                    <NumericInput
                                         value={profile.annualIncome}
-                                        onChange={(e) => handleInputChange('annualIncome', parseInt(e.target.value) || 0)}
-                                        className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                        emptyWhenZero
+                                        min={0}
+                                        onValueChange={(val) => handleInputChange('annualIncome', val)}
+                                        className="w-full h-11 px-4 pr-10 rounded-xl bg-background border border-[#d7e2c7] focus-visible:ring-[#08482d]/25"
                                         placeholder="5000000"
                                     />
-                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">
+                                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none">
                                         円
                                     </span>
                                 </div>
@@ -191,14 +193,15 @@ export function BenefitSimulator() {
                                         配偶者の年収（税込）
                                     </label>
                                     <div className="relative">
-                                        <input
-                                            type="number"
+                                        <NumericInput
                                             value={profile.spouseIncome || 0}
-                                            onChange={(e) => handleInputChange('spouseIncome', parseInt(e.target.value) || 0)}
-                                            className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                            emptyWhenZero
+                                            min={0}
+                                            onValueChange={(val) => handleInputChange('spouseIncome', val)}
+                                            className="w-full h-11 px-4 pr-10 rounded-xl bg-background border border-[#d7e2c7] focus-visible:ring-[#08482d]/25"
                                             placeholder="0"
                                         />
-                                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">
+                                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground text-sm pointer-events-none">
                                             円
                                         </span>
                                     </div>
@@ -220,13 +223,13 @@ export function BenefitSimulator() {
                                 <label className="block text-sm font-medium mb-2">
                                     お子様の人数
                                 </label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    max="10"
+                                <NumericInput
+                                    min={0}
+                                    max={10}
                                     value={profile.numberOfChildren}
-                                    onChange={(e) => handleChildrenCountChange(parseInt(e.target.value) || 0)}
-                                    className="w-full px-4 py-3 rounded-xl bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                    onValueChange={(val) => handleChildrenCountChange(val)}
+                                    placeholder="0"
+                                    className="w-full h-11 px-4 rounded-xl bg-background border border-[#d7e2c7] focus-visible:ring-[#08482d]/25"
                                 />
                             </div>
 
@@ -238,18 +241,18 @@ export function BenefitSimulator() {
                                     </label>
                                     {profile.childrenAges.map((age, index) => (
                                         <div key={index} className="flex items-center gap-2">
-                                            <span className="text-sm text-muted-foreground w-16">
+                                            <span className="text-sm text-muted-foreground w-16 shrink-0">
                                                 {index + 1}人目:
                                             </span>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                max="18"
+                                            <NumericInput
+                                                min={0}
+                                                max={18}
                                                 value={age}
-                                                onChange={(e) => handleChildAgeChange(index, parseInt(e.target.value) || 0)}
-                                                className="flex-1 px-3 py-2 rounded-lg bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                                onValueChange={(val) => handleChildAgeChange(index, val)}
+                                                placeholder="0"
+                                                className="flex-1 h-10 px-3 rounded-xl bg-background border border-[#d7e2c7] focus-visible:ring-[#08482d]/25"
                                             />
-                                            <span className="text-sm text-muted-foreground">歳</span>
+                                            <span className="text-sm text-muted-foreground shrink-0">歳</span>
                                         </div>
                                     ))}
                                 </div>

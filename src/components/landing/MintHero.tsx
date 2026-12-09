@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Pause, Play } from 'lucide-react';
 import { CurvedCarousel, CarouselEventItem } from './CurvedCarousel';
+import { BrandLogoImg } from '@/components/ui/LifeBridgeLogo';
 
 const HERO_VIDEO =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261021_093331_5998f443-1b9c-4b62-820c-8219c73c72c4.mp4';
@@ -246,7 +247,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
             onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' })}
             aria-label="LifeBridge トップへ"
           >
-            <img src="/lb-logo.png?v=mint2" alt="LifeBridge" className="lb-logo-img" />
+            <BrandLogoImg className="lb-logo-img" />
             <span className="lb-logo-text">LifeBridge</span>
           </button>
 

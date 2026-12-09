@@ -640,11 +640,11 @@ export function ReverseScheduler() {
                 <h2 className="text-sm font-bold text-[#101410] dark:text-slate-100 mb-4">
                     いつまでに、何を達成したいですか？
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div className="space-y-1.5">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+                    <div className="space-y-1.5 min-w-0">
                         <Label htmlFor="category" className="text-xs font-semibold text-[#5e5e61]">カテゴリ</Label>
                         <Select value={category} onValueChange={setCategory}>
-                            <SelectTrigger className="bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-10">
+                            <SelectTrigger className="w-full min-w-0 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-11 sm:h-10 text-base sm:text-sm">
                                 <SelectValue placeholder="選択してください" />
                             </SelectTrigger>
                             <SelectContent>
@@ -654,24 +654,24 @@ export function ReverseScheduler() {
                             </SelectContent>
                         </Select>
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-1.5 min-w-0">
                         <Label htmlFor="goalName" className="text-xs font-semibold text-[#5e5e61]">目標・試験名</Label>
                         <Input
                             id="goalName"
                             placeholder="例：〇〇大学受験、基本情報技術者"
                             value={goalName}
                             onChange={(e) => setGoalName(e.target.value)}
-                            className="bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-10"
+                            className="w-full min-w-0 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-11 sm:h-10 text-base sm:text-sm"
                         />
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-1.5 min-w-0 overflow-hidden">
                         <Label htmlFor="targetDate" className="text-xs font-semibold text-[#5e5e61]">目標日（本番の日）</Label>
                         <Input
                             id="targetDate"
                             type="date"
                             value={targetDate}
                             onChange={(e) => setTargetDate(e.target.value)}
-                            className="bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-10"
+                            className="w-full max-w-full min-w-0 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-800 rounded-xl h-11 sm:h-10 text-base sm:text-sm"
                         />
                     </div>
                 </div>

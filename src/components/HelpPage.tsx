@@ -593,12 +593,22 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
 
                     {/* FAQ Tabs */}
                     <Tabs defaultValue="基本的な使い方" className="w-full">
-                        <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5 h-auto gap-1">
-                            <TabsTrigger value="基本的な使い方" className="text-xs sm:text-sm">基本</TabsTrigger>
-                            <TabsTrigger value="アカウント・設定" className="text-xs sm:text-sm">設定</TabsTrigger>
-                            <TabsTrigger value="AI機能" className="text-xs sm:text-sm">AI</TabsTrigger>
-                            <TabsTrigger value="給付金・補助金" className="text-xs sm:text-sm">給付金</TabsTrigger>
-                            <TabsTrigger value="その他" className="text-xs sm:text-sm">その他</TabsTrigger>
+                        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto gap-1 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                            {[
+                                { v: '基本的な使い方', l: '基本' },
+                                { v: 'アカウント・設定', l: '設定' },
+                                { v: 'AI機能', l: 'AI' },
+                                { v: '給付金・補助金', l: '給付金' },
+                                { v: 'その他', l: 'その他' },
+                            ].map((t) => (
+                                <TabsTrigger
+                                    key={t.v}
+                                    value={t.v}
+                                    className="rounded-xl border-b-0 h-9 px-2 text-xs sm:text-sm font-semibold min-w-0 truncate data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]"
+                                >
+                                    {t.l}
+                                </TabsTrigger>
+                            ))}
                         </TabsList>
 
                         {['基本的な使い方', 'アカウント・設定', 'AI機能', '給付金・補助金', 'その他'].map((category) => {

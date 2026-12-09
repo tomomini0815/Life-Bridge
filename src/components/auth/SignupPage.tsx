@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Mail, ArrowLeft } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { BrandLogoImg } from '@/components/ui/LifeBridgeLogo';
 
 const getErrorMessage = (error: any) => {
   const message = error.message.toLowerCase();
@@ -89,7 +90,7 @@ export function SignupPage() {
         <div className="rounded-[28px] bg-white border border-[#d7e2c7] p-7 sm:p-9 space-y-7">
           <div className="text-center space-y-2">
             <div className="inline-flex items-center justify-center gap-2.5 mb-1">
-              <img src="/lb-logo.png?v=mint2" alt="LifeBridge" className="w-11 h-11 rounded-full shadow-md object-cover" />
+              <BrandLogoImg className="w-11 h-11 rounded-full shadow-md object-cover" />
               <span className="font-bold text-2xl tracking-[-0.02em] text-[#08482d]">
                 LifeBridge
               </span>

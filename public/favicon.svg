@@ -1,18 +1,8 @@
-<svg width="32" height="32" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-  <defs>
-    <clipPath id="roundedClip">
-      <rect x="0" y="0" width="512" height="512" rx="80" ry="80"/>
-    </clipPath>
-  </defs>
-  
-  <!-- Embedded image with rounded corners -->
-  <image 
-    href="/lb-logo.png" 
-    x="0" 
-    y="0" 
-    width="512" 
-    height="512"
-    preserveAspectRatio="xMidYMid slice"
-    clip-path="url(#roundedClip)"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" ry="112" fill="#08482D"/>
+  <g fill="none" stroke="#DAE7C7" stroke-width="38" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4">
+    <path d="M 122 110 L 122 333 A 50 50 0 0 0 172 383 L 190 383 A 64 64 0 0 1 318 383 L 324 383 A 63.5 63.5 0 0 0 324 256 L 292 256"/>
+    <path d="M 254 272 L 254 129 L 314 129 A 63.5 63.5 0 0 1 314 256 L 292 256"/>
+  </g>
+  <circle cx="254" cy="378" r="24" fill="#E5C27B"/>
 </svg>

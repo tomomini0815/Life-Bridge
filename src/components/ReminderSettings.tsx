@@ -113,11 +113,11 @@ export function ReminderSettings() {
             </div>
 
             <Tabs defaultValue="subscriptions" className="space-y-4">
-                <TabsList className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto h-10 p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
-                    <TabsTrigger value="subscriptions" className="rounded-full px-3 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">
+                <TabsList className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto h-auto gap-1 p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                    <TabsTrigger value="subscriptions" className="rounded-full border-b-0 h-8 py-1.5 px-3 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">
                         サブスク管理
                     </TabsTrigger>
-                    <TabsTrigger value="reminders" className="rounded-full px-3 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">
+                    <TabsTrigger value="reminders" className="rounded-full border-b-0 h-8 py-1.5 px-3 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">
                         リマインダー設定
                     </TabsTrigger>
                 </TabsList>
@@ -151,22 +151,23 @@ export function ReminderSettings() {
                     )}
 
                     {/* Settings */}
-                    <div className="glass-medium rounded-3xl p-6 border border-border/50 shadow-soft">
-                        <h2 className="text-xl font-bold mb-6">通知設定</h2>
+                    <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
+                        <h2 className="text-lg sm:text-xl font-bold mb-5 text-[#101410] dark:text-slate-100">通知設定</h2>
 
                         <div className="space-y-6">
                             {/* Enable/Disable */}
-                            <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30">
-                                <div>
-                                    <h3 className="font-bold text-foreground">リマインダーを有効にする</h3>
-                                    <p className="text-sm text-muted-foreground">期限が近づいたら通知を受け取る</p>
+                            <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700">
+                                <div className="min-w-0">
+                                    <h3 className="font-bold text-[#101410] dark:text-slate-100">リマインダーを有効にする</h3>
+                                    <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400">期限が近づいたら通知を受け取る</p>
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={() => handleToggleEnabled(!enabled)}
                                     disabled={!hasPermission}
                                     className={cn(
-                                        "relative w-14 h-8 rounded-full transition-colors",
-                                        enabled && hasPermission ? "bg-green-500" : "bg-muted",
+                                        "relative w-14 h-8 rounded-full transition-colors shrink-0",
+                                        enabled && hasPermission ? "bg-[#08482d]" : "bg-[#d7e2c7] dark:bg-slate-700",
                                         !hasPermission && "opacity-50 cursor-not-allowed"
                                     )}
                                 >
@@ -181,26 +182,26 @@ export function ReminderSettings() {
 
                             {/* Days Before Deadline */}
                             <div>
-                                <h3 className="font-bold text-foreground mb-3">通知タイミング</h3>
-                                <p className="text-sm text-muted-foreground mb-3">
+                                <h3 className="font-bold text-[#101410] dark:text-slate-100 mb-1.5">通知タイミング</h3>
+                                <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mb-3">
                                     期限の何日前に通知するか選択してください
                                 </p>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                                     {[1, 3, 7, 14].map((day) => (
                                         <label
                                             key={day}
                                             className={cn(
-                                                "flex items-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all",
+                                                "flex items-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition-all min-w-0",
                                                 daysBeforeDeadline.includes(day)
-                                                    ? "border-primary bg-primary/5"
-                                                    : "border-border hover:border-primary/50"
+                                                    ? "border-[#08482d] bg-[#edf3e3] text-[#08482d] dark:bg-emerald-950/30 dark:text-emerald-300"
+                                                    : "border-[#d7e2c7] dark:border-slate-700 hover:border-[#08482d]"
                                             )}
                                         >
                                             <input
                                                 type="checkbox"
                                                 checked={daysBeforeDeadline.includes(day)}
                                                 onChange={(e) => handleDaysChange(day, e.target.checked)}
-                                                className="w-4 h-4 rounded border-border text-primary focus:ring-primary/30"
+                                                className="w-4 h-4 rounded border-[#d7e2c7] text-[#08482d] focus:ring-[#08482d]/30"
                                             />
                                             <span className="text-sm font-medium">{day}日前</span>
                                         </label>
@@ -209,18 +210,18 @@ export function ReminderSettings() {
                             </div>
 
                             {/* Notification Time */}
-                            <div>
-                                <h3 className="font-bold text-foreground mb-3">通知時刻</h3>
-                                <p className="text-sm text-muted-foreground mb-3">
+                            <div className="min-w-0">
+                                <h3 className="font-bold text-[#101410] dark:text-slate-100 mb-1.5">通知時刻</h3>
+                                <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mb-3">
                                     通知を受け取る時刻を設定してください
                                 </p>
-                                <div className="flex items-center gap-3">
-                                    <Clock className="w-5 h-5 text-muted-foreground" />
+                                <div className="flex items-center gap-2.5 w-full sm:max-w-xs min-w-0">
+                                    <Clock className="w-5 h-5 text-[#5e5e61] shrink-0" />
                                     <input
                                         type="time"
                                         value={notificationTime}
                                         onChange={(e) => handleTimeChange(e.target.value)}
-                                        className="px-4 py-2 rounded-xl bg-background border border-border focus:outline-none focus:ring-2 focus:ring-primary/30"
+                                        className="flex-1 w-full max-w-full min-w-0 h-11 sm:h-10 px-3.5 rounded-xl bg-[#fafcf7] dark:bg-slate-950 border border-[#d7e2c7] dark:border-slate-700 text-base sm:text-sm text-[#101410] dark:text-slate-100 focus:outline-none focus:border-[#08482d] focus:ring-2 focus:ring-[#08482d]/20"
                                     />
                                 </div>
                             </div>

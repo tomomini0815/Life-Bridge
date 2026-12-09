@@ -270,41 +270,43 @@ export function SubscriptionManager() {
                                 <Plus className="w-4 h-4 mr-2" /> 追加する
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-[425px] glass-medium">
-                            <DialogHeader>
-                                <DialogTitle>
+                        <DialogContent className="sm:max-w-[440px] bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800">
+                            <DialogHeader className="text-left pr-6">
+                                <DialogTitle className="text-[#101410] dark:text-slate-100">
                                     {editingSubscription ? 'サブスクリプションを編集' : 'サブスクリプションを追加'}
                                 </DialogTitle>
                             </DialogHeader>
-                            <form onSubmit={handleSubmit} className="space-y-4 py-4">
-                                <div className="space-y-2">
+                            <form onSubmit={handleSubmit} className="space-y-4 py-2">
+                                <div className="space-y-1.5 min-w-0">
                                     <Label htmlFor="name">サービス名</Label>
                                     <Input
                                         id="name"
                                         name="name"
                                         required
                                         placeholder="例: Netflix"
-                                        className="bg-white/50"
+                                        className="h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                         defaultValue={editingSubscription?.name}
                                     />
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                    <div className="space-y-1.5 min-w-0">
                                         <Label htmlFor="amount">金額</Label>
                                         <Input
                                             id="amount"
                                             name="amount"
-                                            type="number"
+                                            type="text"
+                                            inputMode="numeric"
+                                            pattern="[0-9]*"
                                             required
                                             placeholder="1000"
-                                            className="bg-white/50"
+                                            className="h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                             defaultValue={editingSubscription?.amount}
                                         />
                                     </div>
-                                    <div className="space-y-2">
+                                    <div className="space-y-1.5 min-w-0">
                                         <Label htmlFor="currency">通貨</Label>
                                         <Select name="currency" defaultValue={editingSubscription?.currency || "JPY"}>
-                                            <SelectTrigger className="bg-white/50">
+                                            <SelectTrigger className="h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -314,11 +316,11 @@ export function SubscriptionManager() {
                                         </Select>
                                     </div>
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-2">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                    <div className="space-y-1.5 min-w-0">
                                         <Label htmlFor="billingCycle">支払いサイクル</Label>
                                         <Select name="billingCycle" defaultValue={editingSubscription?.billingCycle || "monthly"}>
-                                            <SelectTrigger className="bg-white/50">
+                                            <SelectTrigger className="h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -327,22 +329,22 @@ export function SubscriptionManager() {
                                             </SelectContent>
                                         </Select>
                                     </div>
-                                    <div className="space-y-2">
-                                        <Label>次回更新日</Label>
+                                    <div className="space-y-1.5 min-w-0 overflow-hidden">
+                                        <Label htmlFor="nextPaymentDate">次回更新日</Label>
                                         <Input
                                             id="nextPaymentDate"
                                             name="nextPaymentDate"
                                             type="date"
                                             required
-                                            className="bg-white/50"
+                                            className="w-full max-w-full min-w-0 h-11 sm:h-10 text-base sm:text-sm bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                             defaultValue={editingSubscription?.nextPaymentDate}
                                         />
                                     </div>
                                 </div>
-                                <div className="space-y-2">
+                                <div className="space-y-1.5 min-w-0">
                                     <Label htmlFor="category">カテゴリー</Label>
                                     <Select name="category" defaultValue={editingSubscription?.category || "entertainment"}>
-                                        <SelectTrigger className="bg-white/50">
+                                        <SelectTrigger className="h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -352,7 +354,7 @@ export function SubscriptionManager() {
                                         </SelectContent>
                                     </Select>
                                 </div>
-                                <div className="space-y-3 pt-2">
+                                <div className="space-y-2.5 pt-1">
                                     <Label>通知タイミング</Label>
                                     <div className="grid grid-cols-2 gap-2">
                                         {[
@@ -361,33 +363,33 @@ export function SubscriptionManager() {
                                             { day: 3, label: '3日前' },
                                             { day: 7, label: '1週間前' }
                                         ].map((option) => (
-                                            <div key={option.day} className="flex items-center space-x-2">
+                                            <label key={option.day} htmlFor={`reminder-${option.day}`} className="flex items-center space-x-2 p-2.5 rounded-xl border border-[#d7e2c7] dark:border-slate-700 bg-[#fafcf7] dark:bg-slate-950 cursor-pointer">
                                                 <input
                                                     type="checkbox"
                                                     id={`reminder-${option.day}`}
                                                     checked={reminderSettings.includes(option.day)}
                                                     onChange={() => toggleReminder(option.day)}
-                                                    className="rounded border-gray-300 text-primary focus:ring-primary"
+                                                    className="w-4 h-4 rounded border-[#d7e2c7] text-[#08482d] focus:ring-[#08482d]"
                                                 />
-                                                <Label htmlFor={`reminder-${option.day}`} className="cursor-pointer text-sm font-normal">
+                                                <span className="text-sm font-normal">
                                                     {option.label}
-                                                </Label>
-                                            </div>
+                                                </span>
+                                            </label>
                                         ))}
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2 pt-2">
+                                <label htmlFor="isEssential" className="flex items-center gap-2.5 pt-1 cursor-pointer">
                                     <input
                                         type="checkbox"
                                         id="isEssential"
                                         name="isEssential"
-                                        className="rounded border-gray-300 text-primary focus:ring-primary"
+                                        className="w-4 h-4 rounded border-[#d7e2c7] text-[#08482d] focus:ring-[#08482d]"
                                         defaultChecked={editingSubscription?.isEssential}
                                     />
-                                    <Label htmlFor="isEssential" className="cursor-pointer">必須サービスとしてマーク（生活に不可欠）</Label>
-                                </div>
-                                <DialogFooter>
-                                    <Button type="submit">
+                                    <span className="text-sm">必須サービスとしてマーク（生活に不可欠）</span>
+                                </label>
+                                <DialogFooter className="pt-2">
+                                    <Button type="submit" className="w-full h-11 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] font-semibold">
                                         {editingSubscription ? '更新する' : '登録する'}
                                     </Button>
                                 </DialogFooter>

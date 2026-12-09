@@ -16,6 +16,7 @@ import {
 import { MintHero } from '@/components/landing/MintHero';
 import { CAROUSEL_ITEMS } from '@/components/landing/CurvedCarousel';
 import { InteractiveDashboardPreview } from '@/components/landing/InteractiveDashboardPreview';
+import { BrandLogoImg } from '@/components/ui/LifeBridgeLogo';
 import '@/components/landing/landing.css';
 
 interface LandingPageProps {
@@ -135,7 +136,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="inline-flex items-center gap-2 cursor-pointer"
           >
-            <img src="/lb-logo.png?v=mint2" alt="LifeBridge" className="w-7 h-7 rounded-full object-cover" />
+            <BrandLogoImg className="w-7 h-7 rounded-full object-cover" />
             <span className="font-bold text-sm text-[#08482d] tracking-[-0.02em]">LifeBridge</span>
           </button>
 
@@ -825,7 +826,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
       <footer className="border-t border-[#d7e2c7] bg-[#f5f8ef] py-10">
         <div className="mx-auto max-w-[1220px] px-5 sm:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <img src="/lb-logo.png?v=mint2" alt="LifeBridge" className="w-10 h-10 rounded-full shadow-md object-cover" />
+            <BrandLogoImg className="w-10 h-10 rounded-full shadow-md object-cover" />
             <span className="font-bold text-2xl tracking-[-0.02em] text-[#08482d]">
               LifeBridge
             </span>
