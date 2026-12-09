@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#08482D"/>
+  <g fill="none" stroke="#DAE7C7" stroke-width="38" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="4">
+    <!-- L flowing seamlessly into the bridge arch and B lower bowl -->
+    <path d="M 122 110 L 122 333 A 50 50 0 0 0 172 383 L 190 383 A 64 64 0 0 1 318 383 L 324 383 A 63.5 63.5 0 0 0 324 256 L 292 256"/>
+    <!-- B vertical stem (aligned with arch center) and upper bowl -->
+    <path d="M 254 272 L 254 129 L 314 129 A 63.5 63.5 0 0 1 314 256 L 292 256"/>
+  </g>
+  <!-- Warm golden sun/seed centered under the bridge arch -->
+  <circle cx="254" cy="378" r="24" fill="#E5C27B"/>
+</svg>
