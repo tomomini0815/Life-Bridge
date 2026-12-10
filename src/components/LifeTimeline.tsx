@@ -21,7 +21,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TimelineGenerator } from './TimelineGenerator';
 
 import { useAuth } from '@/contexts/AuthContext';
@@ -108,21 +107,40 @@ export function LifeTimeline() {
 
     return (
         <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
-            {/* Header: iOS-style segmented control + round add button,
-                like popular schedule apps. AI generation is the banner
-                card below it. */}
+            {/* Header: scenario switch (same button spec as the
+                雇用形態 selector) + round add button. AI generation
+                is the banner card below it. */}
             <div className="mb-3 flex items-center gap-2">
-                <Tabs value={scenario} onValueChange={(v) => setScenario(v as TimelineScenario)} className="flex-1 min-w-0">
-                    <TabsList className="grid w-full grid-cols-2 gap-1 h-9 p-1 rounded-full bg-[#edf3e3] dark:bg-slate-800 border-0">
-                        <TabsTrigger value="current" className="rounded-full border-b-0 h-7 text-[13px] font-semibold text-[#5e5e61] dark:text-slate-400 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 data-[state=active]:shadow-sm">現状の未来</TabsTrigger>
-                        <TabsTrigger value="ideal" className="rounded-full border-b-0 h-7 text-[13px] font-semibold text-[#5e5e61] dark:text-slate-400 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 data-[state=active]:shadow-sm">理想の未来</TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                {/* Scenario switch uses the exact same button spec as
+                    the 雇用形態 (multi-select) buttons in
+                    BenefitSimulator / Settings: border-2 rounded-xl,
+                    selected = deep-green border + secondary tint. */}
+                <div className="grid flex-1 min-w-0 grid-cols-2 gap-2">
+                    {([
+                        { value: 'current', label: '現状の未来' },
+                        { value: 'ideal', label: '理想の未来' },
+                    ] as const).map((option) => (
+                        <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => setScenario(option.value)}
+                            aria-pressed={scenario === option.value}
+                            className={cn(
+                                "px-4 py-2.5 rounded-xl text-sm font-semibold transition-all border-2",
+                                scenario === option.value
+                                    ? "border-[#08482d] bg-[#edf3e3] text-[#08482d] dark:bg-emerald-950/40 dark:text-emerald-300"
+                                    : "border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#5e5e61] dark:text-slate-300 hover:border-[#08482d] hover:text-[#101410] dark:hover:text-slate-100"
+                            )}
+                        >
+                            {option.label}
+                        </button>
+                    ))}
+                </div>
                 <Button
                     onClick={handleOpenAdd}
                     variant="outline"
                     aria-label="イベントを追加"
-                    className="h-9 w-9 shrink-0 rounded-full border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 p-0 text-[#08482d] dark:text-emerald-300 hover:bg-[#edf3e3] shadow-none"
+                    className="h-11 w-11 shrink-0 rounded-full border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 p-0 text-[#08482d] dark:text-emerald-300 hover:bg-[#edf3e3] shadow-none"
                 >
                     <Plus className="w-4 h-4" />
                 </Button>
