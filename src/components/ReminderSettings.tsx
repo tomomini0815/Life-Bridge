@@ -15,6 +15,7 @@ export function ReminderSettings() {
     const [notificationTime, setNotificationTime] = useState('09:00');
     const [upcomingReminders, setUpcomingReminders] = useState<ScheduledReminder[]>([]);
     const [showPermissionBanner, setShowPermissionBanner] = useState(false);
+    const [permissionDenied, setPermissionDenied] = useState(false);
 
     useEffect(() => {
         loadSettings();
@@ -58,6 +59,7 @@ export function ReminderSettings() {
         if ('Notification' in window) {
             setHasPermission(Notification.permission === 'granted');
             setShowPermissionBanner(Notification.permission === 'default');
+            setPermissionDenied(Notification.permission === 'denied');
         }
     };
 
@@ -76,6 +78,23 @@ export function ReminderSettings() {
         if (granted) {
             handleToggleEnabled(true);
         }
+    };
+
+    const handleTestNotification = () => {
+        if (!('Notification' in window)) {
+            toast.error('このブラウザ・環境では通知が使えません（iPhoneはホーム画面に追加したアプリから開いてください）');
+            return;
+        }
+        if (Notification.permission !== 'granted') {
+            toast.error('通知が許可されていません');
+            return;
+        }
+        if (!enabled) {
+            toast.error('リマインダーがOFFになっています');
+            return;
+        }
+        notificationService.sendTestNotification();
+        toast.success('テスト通知を送信しました');
     };
 
     const handleToggleEnabled = (value: boolean) => {
@@ -145,6 +164,24 @@ export function ReminderSettings() {
                                         <Bell className="w-4 h-4 mr-2" />
                                         通知を許可する
                                     </Button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Denied Banner: permission was refused in the
+                        browser, so the toggle alone can never work */}
+                    {permissionDenied && (
+                        <div className="glass-medium rounded-2xl p-6 border-2 border-red-200/60 bg-gradient-to-br from-red-50/60 to-orange-50/50 dark:from-red-900/10 dark:to-orange-900/10">
+                            <div className="flex items-start gap-4">
+                                <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center flex-shrink-0">
+                                    <BellOff className="w-5 h-5 text-red-600" />
+                                </div>
+                                <div className="flex-1">
+                                    <h3 className="font-bold text-foreground mb-1">通知がブロックされています</h3>
+                                    <p className="text-sm text-muted-foreground">
+                                        ブラウザでこのサイトの通知が拒否されているため、リマインダーは届きません。アドレスバー左のサイト設定から「通知」を許可して、このページを再読み込みしてください。
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -224,6 +261,18 @@ export function ReminderSettings() {
                                         className="flex-1 w-full max-w-full min-w-0 h-11 sm:h-10 px-3.5 rounded-xl bg-[#fafcf7] dark:bg-slate-950 border border-[#d7e2c7] dark:border-slate-700 text-base sm:text-sm text-[#101410] dark:text-slate-100 focus:outline-none focus:border-[#08482d] focus:ring-2 focus:ring-[#08482d]/20"
                                     />
                                 </div>
+                            </div>
+
+                            {/* Test Notification */}
+                            <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700">
+                                <div className="min-w-0">
+                                    <h3 className="font-bold text-[#101410] dark:text-slate-100">通知テスト</h3>
+                                    <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400">実際に通知が届くか確認できます</p>
+                                </div>
+                                <Button onClick={handleTestNotification} size="sm" className="shrink-0 rounded-full">
+                                    <Bell className="w-4 h-4 mr-2" />
+                                    テスト通知を送信
+                                </Button>
                             </div>
                         </div>
                     </div>

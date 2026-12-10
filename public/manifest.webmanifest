@@ -1,0 +1,14 @@
+{
+  "name": "LifeBridge - 人生の転機に寄り添うAIパートナー",
+  "short_name": "LifeBridge",
+  "description": "結婚・出産・転職・引越し・介護など、人生の大きな変化に必要な手続きをAIがナビゲート",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F8EF",
+  "theme_color": "#08482D",
+  "icons": [
+    { "src": "/lb-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/lb-logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+  ]
+}

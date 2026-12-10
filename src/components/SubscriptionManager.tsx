@@ -488,18 +488,18 @@ export function SubscriptionManager() {
                                     size="sm"
                                     className={cn(
                                         "h-7 px-3 text-xs font-medium transition-all gap-1.5 rounded-full",
-                                        sub.reminderDays && sub.reminderDays.length > 0
+                                        (sub.reminderDays === undefined || sub.reminderDays.length > 0)
                                             ? "bg-primary/15 text-primary hover:bg-primary/25 border border-primary/20"
                                             : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground hover:border-gray-300 border border-transparent"
                                     )}
                                     onClick={async () => {
-                                        const newReminders = (sub.reminderDays && sub.reminderDays.length > 0) ? [] : [0, 1, 3];
+                                        const newReminders = (sub.reminderDays === undefined || sub.reminderDays.length > 0) ? [] : [0, 1, 3];
                                         await subscriptionService.updateSubscription(sub.id, { reminderDays: newReminders });
                                         toast.success(newReminders.length > 0 ? 'リマインダーをONにしました' : 'リマインダーをOFFにしました');
                                     }}
                                 >
-                                    <Bell className={cn("w-3 h-3", sub.reminderDays && sub.reminderDays.length > 0 && "fill-current")} />
-                                    {sub.reminderDays && sub.reminderDays.length > 0 ? "通知ON" : "通知OFF"}
+                                    <Bell className={cn("w-3 h-3", (sub.reminderDays === undefined || sub.reminderDays.length > 0) && "fill-current")} />
+                                    {(sub.reminderDays === undefined || sub.reminderDays.length > 0) ? "通知ON" : "通知OFF"}
                                 </Button>
                                 {!sub.isEssential && (
                                     <span className="flex items-center gap-1 text-[#08482d] bg-[#dae7c7] px-2 py-0.5 rounded-full dark:bg-emerald-950/60 dark:text-emerald-300">

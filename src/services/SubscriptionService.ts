@@ -25,7 +25,20 @@ export class SubscriptionService {
     private subscriptions: Subscription[] = [];
     private currentUserId: string | null = null;
 
-    private constructor() { }
+    private constructor() {
+        // When the reminder time/settings change in the settings
+        // screen, re-schedule so existing reminders pick up the
+        // new time instead of keeping the old one forever.
+        if (typeof window !== 'undefined') {
+            window.addEventListener('reminder-settings-changed', () => {
+                this.subscriptions.forEach(sub => {
+                    if (sub.reminderDays === undefined || sub.reminderDays.length > 0) {
+                        this.scheduleReminder(sub);
+                    }
+                });
+            });
+        }
+    }
 
     static getInstance(): SubscriptionService {
         if (!SubscriptionService.instance) {
@@ -55,7 +68,7 @@ export class SubscriptionService {
             nextPaymentDate: row.next_payment_date,
             category: (row.category as SubscriptionCategory) || 'entertainment',
             isEssential: row.is_essential,
-            reminderDays: row.reminder_days || [],
+            reminderDays: row.reminder_days ?? undefined,
         };
     }
 
@@ -78,7 +91,7 @@ export class SubscriptionService {
                 notificationService.syncSubscriptionReminders(this.subscriptions.map(s => s.id));
 
                 this.subscriptions.forEach(sub => {
-                    if (sub.reminderDays && sub.reminderDays.length > 0) {
+                    if (sub.reminderDays === undefined || sub.reminderDays.length > 0) {
                         this.scheduleReminder(sub);
                     }
                 });

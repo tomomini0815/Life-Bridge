@@ -27,6 +27,8 @@ import { Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { subscriptionService } from '@/services/SubscriptionService';
+import { notificationService } from '@/services/NotificationService';
 import { profileService } from '@/services/ProfileService';
 
 export function DashboardLayout() {
@@ -62,6 +64,14 @@ export function DashboardLayout() {
   // Sync user ID with ProfileService and load completed tasks
   useEffect(() => {
     profileService.setUserId(user?.id || null);
+    // Start the reminder engine for every dashboard session:
+    // loading subscriptions (re)schedules their reminders and
+    // importing NotificationService starts its periodic check.
+    // Previously both only happened when the user opened the
+    // subscription/reminder screen, so notifications silently
+    // never fired in other sessions.
+    void notificationService;
+    subscriptionService.setUser(user?.id || null);
 
     const initialProfile = profileService.getProfile();
     setUserName(initialProfile.name || 'ゲスト');

@@ -78,6 +78,12 @@ export class NotificationService {
   updateSettings(newSettings: Partial<ReminderSettings>): void {
     this.settings = { ...this.settings, ...newSettings };
     this.saveSettings();
+    // Let schedulers (e.g. SubscriptionService) re-schedule with
+    // the new settings — otherwise a changed notification time
+    // never reaches already-scheduled reminders.
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('reminder-settings-changed'));
+    }
   }
 
   // Calculate deadline date from task deadline string
