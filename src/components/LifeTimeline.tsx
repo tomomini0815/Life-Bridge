@@ -165,16 +165,16 @@ export function LifeTimeline() {
                         const taskPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
                         return (
-                            <div key={event.id} className="flex gap-3">
+                            <div key={event.id} className="flex gap-2 sm:gap-3">
                                 {/* Date column */}
-                                <div className="w-[52px] shrink-0 pt-4 text-right">
-                                    <p className="font-display text-[15px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100">
+                                <div className="w-[38px] shrink-0 pt-4 text-right sm:w-[52px]">
+                                    <p className="font-display text-[13px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100 sm:text-[15px]">
                                         {event.year}
                                     </p>
                                 </div>
 
                                 {/* Rail */}
-                                <div className="flex w-4 shrink-0 flex-col items-center">
+                                <div className="flex w-3 shrink-0 flex-col items-center sm:w-4">
                                     <span className={cn(
                                         "mt-[17px] h-2.5 w-2.5 shrink-0 rounded-full ring-4",
                                         event.status === 'completed' && "bg-[#08482d] ring-[#dae7c7] dark:ring-emerald-950",
