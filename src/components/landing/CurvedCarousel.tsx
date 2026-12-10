@@ -71,6 +71,20 @@ export const CAROUSEL_ITEMS: CarouselEventItem[] = [
   },
 ];
 
+// Insert a line-break opportunity after each '・' so wrapped card
+// text splits at a natural point instead of mid-word.
+function withBreaks(text: string): React.ReactNode {
+  const parts = text.split('・');
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => (
+    <React.Fragment key={i}>
+      {i > 0 && '・'}
+      {i > 0 && <wbr />}
+      {part}
+    </React.Fragment>
+  ));
+}
+
 interface Point {
   x: number;
   y: number;
@@ -181,9 +195,11 @@ export const CurvedCarousel: React.FC<CurvedCarouselProps> = ({
       if (rect.width === 0) return;
 
       const isMobile = window.innerWidth <= 820;
-      // Desktop: 1440-unit width; Mobile: 640-unit scale
-      const scale = isMobile ? rect.width / 640 : rect.width / 1440;
-      const heightScale = isMobile ? scale * 0.62 : scale;
+      // Desktop: 1440-unit width; Mobile: 600-unit scale.
+      // Mobile cards keep the same portrait proportions as desktop
+      // (170x280 units) instead of being squashed vertically.
+      const scale = isMobile ? rect.width / 600 : rect.width / 1440;
+      const heightScale = scale;
       const centerX = isMobile ? rect.width / 2 : 720 * scale;
       const normDenom = isMobile ? 350 : 706;
 
@@ -388,8 +404,8 @@ export const CurvedCarousel: React.FC<CurvedCarouselProps> = ({
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </span>
               <div className="lb-card-meta">
-                <div className="lb-card-title">{item.title}</div>
-                <div className="lb-card-tag">{item.tag}</div>
+                <div className="lb-card-title">{withBreaks(item.title)}</div>
+                <div className="lb-card-tag">{withBreaks(item.tag)}</div>
               </div>
             </div>
           </div>
