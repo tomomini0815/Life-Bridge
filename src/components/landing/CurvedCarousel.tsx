@@ -71,17 +71,40 @@ export const CAROUSEL_ITEMS: CarouselEventItem[] = [
   },
 ];
 
-// Insert a line-break opportunity after each '・' so wrapped card
-// text splits at a natural point instead of mid-word.
+// Designed line breaks for card text on narrow (mobile) cards.
+// Fixed lines render identically on every device and font, instead
+// of wrapping wherever the measured text width happens to fall.
+// On desktop the lines flow inline as the original single line.
+const CARD_TEXT_LINES: Record<string, string[]> = {
+  '結婚・入籍': ['結婚・', '入籍'],
+  '出産・育児': ['出産・', '育児'],
+  '引越し・転居': ['引越し・', '転居'],
+  '転職・退職': ['転職・', '退職'],
+  '起業・開業': ['起業・', '開業'],
+  'マイホーム購入': ['マイホーム', '購入'],
+  '介護・福祉': ['介護・', '福祉'],
+  '離婚・新生活': ['離婚・', '新生活'],
+  '相続・手続き': ['相続・', '手続き'],
+  '進学・教育資金': ['進学・', '教育資金'],
+  '助成金・名義変更': ['助成金・', '名義変更'],
+  '一時金50万円〜': ['一時金', '50万円〜'],
+  '14日以内の届出': ['14日以内', 'の届出'],
+  '保険・年金・給付': ['保険・', '年金・給付'],
+  '開業届・青色申告': ['開業届・', '青色申告'],
+  'ローン控除・登記': ['ローン', '控除・登記'],
+  '介護保険・高額療養': ['介護保険・', '高額療養'],
+  '名義変更・手当': ['名義変更・', '手当'],
+  '10ヶ月期限管理': ['10ヶ月', '期限管理'],
+  '奨学金・資金計画': ['奨学金・', '資金計画'],
+};
+
 function withBreaks(text: string): React.ReactNode {
-  const parts = text.split('・');
-  if (parts.length === 1) return text;
-  return parts.map((part, i) => (
-    <React.Fragment key={i}>
-      {i > 0 && '・'}
-      {i > 0 && <wbr />}
-      {part}
-    </React.Fragment>
+  const lines = CARD_TEXT_LINES[text];
+  if (!lines) return text;
+  return lines.map((line, i) => (
+    <span key={i} className="lb-card-line">
+      {line}
+    </span>
   ));
 }
 

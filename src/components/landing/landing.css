@@ -413,8 +413,11 @@
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+}
+
+.lb-card-line {
+  display: inline;
 }
 
 .lb-card-tag {
@@ -422,8 +425,7 @@
   font-weight: 500;
   opacity: 0.92;
   line-height: 1.3;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 /* Carousel pause/play control (WCAG 2.2.2) */
@@ -629,7 +631,10 @@
     height: 246px;
   }
 
-  /* Card text: tight line-height, wraps at '・' breaks */
+  /* Card text: tight line-height, fixed designed line breaks */
+  .lb-card-line {
+    display: block;
+  }
   .lb-carousel-card-footer {
     left: 10px;
     right: 10px;
