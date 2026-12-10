@@ -54,15 +54,15 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
             <DialogTrigger asChild>
                 {/* AI entry as a gradient banner card, the pattern
                     popular apps use for their headline AI feature. */}
-                <Button className="flex h-auto w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#08482d] to-[#0d6e42] px-4 py-3.5 text-left text-white shadow-sm transition-opacity hover:opacity-95">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20">
-                        <Sparkles className="h-5 w-5" />
+                <Button className="flex h-auto w-full items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#0b5436_0%,#08482d_100%)] px-4 py-3.5 text-left text-[#f5f8ef] shadow-[0_4px_12px_-4px_rgba(8,72,45,0.25)] transition-opacity hover:opacity-95">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
+                        <Sparkles className="h-5 w-5 text-[#f6ecd8]" />
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className="block text-sm font-bold leading-tight">AIで未来を描く</span>
-                        <span className="mt-0.5 block text-[11px] leading-tight text-white/80">3つの質問に答えるだけで、未来のイベントを自動作成</span>
+                        <span className="mt-0.5 block text-[11px] leading-tight text-[#f5f8ef]/75">3つの質問に答えるだけで、未来のイベントを自動作成</span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-white/70" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#f5f8ef]/60" />
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">

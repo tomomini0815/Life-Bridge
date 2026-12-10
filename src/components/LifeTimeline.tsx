@@ -113,7 +113,7 @@ export function LifeTimeline() {
                 card below it. */}
             <div className="mb-3 flex items-center gap-2">
                 <Tabs value={scenario} onValueChange={(v) => setScenario(v as TimelineScenario)} className="flex-1 min-w-0">
-                    <TabsList className="grid w-full grid-cols-2 gap-1 h-9 p-1 rounded-full bg-[#e8ecdd] dark:bg-slate-800 border-0">
+                    <TabsList className="grid w-full grid-cols-2 gap-1 h-9 p-1 rounded-full bg-[#edf3e3] dark:bg-slate-800 border-0">
                         <TabsTrigger value="current" className="rounded-full border-b-0 h-7 text-[13px] font-semibold text-[#5e5e61] dark:text-slate-400 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 data-[state=active]:shadow-sm">現状の未来</TabsTrigger>
                         <TabsTrigger value="ideal" className="rounded-full border-b-0 h-7 text-[13px] font-semibold text-[#5e5e61] dark:text-slate-400 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 data-[state=active]:shadow-sm">理想の未来</TabsTrigger>
                     </TabsList>
@@ -122,7 +122,7 @@ export function LifeTimeline() {
                     onClick={handleOpenAdd}
                     variant="outline"
                     aria-label="イベントを追加"
-                    className="h-9 w-9 shrink-0 rounded-full border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 p-0 text-[#08482d] dark:text-emerald-300 hover:bg-[#f2f6ea] shadow-none"
+                    className="h-9 w-9 shrink-0 rounded-full border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 p-0 text-[#08482d] dark:text-emerald-300 hover:bg-[#edf3e3] shadow-none"
                 >
                     <Plus className="w-4 h-4" />
                 </Button>
@@ -139,7 +139,7 @@ export function LifeTimeline() {
             <div className="min-h-[300px]">
                 {events.length === 0 ? (
                     <div className="text-center py-14 animate-fade-in">
-                        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#eef4e2] dark:bg-slate-800">
+                        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#dae7c7] dark:bg-slate-800">
                             <Calendar className="h-6 w-6 text-[#08482d] dark:text-emerald-300" />
                         </div>
                         <p className="text-sm font-semibold text-[#101410] dark:text-slate-100">まだイベントがありません</p>
@@ -158,7 +158,7 @@ export function LifeTimeline() {
                             <div key={event.id} className="flex gap-3">
                                 {/* Date column */}
                                 <div className="w-[52px] shrink-0 pt-4 text-right">
-                                    <p className="text-[15px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100">
+                                    <p className="font-display text-[15px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100">
                                         {event.year}
                                     </p>
                                 </div>
@@ -167,27 +167,27 @@ export function LifeTimeline() {
                                 <div className="flex w-4 shrink-0 flex-col items-center">
                                     <span className={cn(
                                         "mt-[17px] h-2.5 w-2.5 shrink-0 rounded-full ring-4",
-                                        event.status === 'completed' && "bg-[#2f9e44] ring-[#e6f4ea] dark:ring-emerald-950",
-                                        event.status === 'active' && "bg-amber-400 ring-amber-100 dark:ring-amber-950",
-                                        event.status === 'future' && "bg-[#c3cdb2] ring-[#eef2e4] dark:bg-slate-600 dark:ring-slate-800"
+                                        event.status === 'completed' && "bg-[#08482d] ring-[#dae7c7] dark:ring-emerald-950",
+                                        event.status === 'active' && "bg-[#b87a2b] ring-[#f6ecd8] dark:ring-amber-950",
+                                        event.status === 'future' && "bg-[#dae7c7] ring-[#edf3e3] dark:bg-slate-600 dark:ring-slate-800"
                                     )} />
-                                    <span className="mt-1.5 w-px flex-1 bg-[#dfe5d2] dark:bg-slate-700" />
+                                    <span className="mt-1.5 w-px flex-1 bg-[#d7e2c7] dark:bg-slate-700" />
                                 </div>
 
                                 {/* Card */}
                                 <div className={cn(
-                                    "mb-4 min-w-0 flex-1 rounded-2xl border bg-white p-4 shadow-[0_1px_2px_rgba(16,20,16,0.05)] dark:bg-slate-900",
+                                    "mb-4 min-w-0 flex-1 rounded-[18px] border bg-white p-4 shadow-[0_4px_12px_-4px_rgba(8,72,45,0.08)] dark:bg-slate-900",
                                     event.status === 'active'
-                                        ? "border-amber-300/70 ring-1 ring-amber-200 dark:border-amber-800 dark:ring-amber-900"
-                                        : "border-[#e3e9d5] dark:border-slate-800",
-                                    event.status === 'completed' && "bg-[#fbfcf8] dark:bg-slate-900/60"
+                                        ? "border-[#e7d5b0] ring-1 ring-[#f6ecd8] dark:border-amber-900/60 dark:ring-amber-950"
+                                        : "border-[#d7e2c7] dark:border-slate-800",
+                                    event.status === 'completed' && "bg-[#fafcf7] dark:bg-slate-900/60"
                                 )}>
                                     <div className="flex items-start gap-3">
                                         <span className={cn(
                                             "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-                                            event.status === 'completed' && "bg-[#e6f4ea] text-[#1e7a34] dark:bg-emerald-950 dark:text-emerald-300",
-                                            event.status === 'active' && "bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-300",
-                                            event.status === 'future' && "bg-[#eef2e4] text-[#6b7c4e] dark:bg-slate-800 dark:text-slate-300"
+                                            event.status === 'completed' && "bg-[#dae7c7] text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300",
+                                            event.status === 'active' && "bg-[#f6ecd8] text-[#9a631d] dark:bg-amber-950 dark:text-amber-300",
+                                            event.status === 'future' && "bg-[#edf3e3] text-[#5e5e61] dark:bg-slate-800 dark:text-slate-300"
                                         )}>
                                             <IconComponent className="h-5 w-5" />
                                         </span>
@@ -197,16 +197,16 @@ export function LifeTimeline() {
                                                     {event.title}
                                                 </h3>
                                                 {event.status === 'completed' && (
-                                                    <span className="shrink-0 rounded-full bg-[#e6f4ea] px-2 py-0.5 text-[10px] font-bold text-[#1e7a34] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
+                                                    <span className="shrink-0 rounded-full bg-[#dae7c7] px-2 py-0.5 text-[10px] font-bold text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
                                                 )}
                                                 {event.status === 'active' && (
-                                                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#f6ecd8] px-2 py-0.5 text-[10px] font-bold text-[#9a631d] dark:bg-amber-950 dark:text-amber-300">
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-[#b87a2b] animate-pulse" />
                                                         現在
                                                     </span>
                                                 )}
                                                 {event.status === 'future' && (
-                                                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">予定</span>
+                                                    <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
                                                 )}
                                             </div>
                                             <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
@@ -217,7 +217,7 @@ export function LifeTimeline() {
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
                                                 aria-label="イベントを編集"
-                                                className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                                                className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-[#edf3e3] hover:text-[#08482d] dark:hover:bg-slate-800"
                                             >
                                                 <Pencil className="h-3.5 w-3.5" />
                                             </button>
@@ -236,23 +236,23 @@ export function LifeTimeline() {
                                         <div className="mb-1 mt-3 flex items-center gap-2">
                                             <span className="text-[11px] font-semibold text-muted-foreground">タスク</span>
                                             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#edf3e3] dark:bg-slate-800">
-                                                <div className="h-full rounded-full bg-[#2f9e44] transition-all duration-500" style={{ width: `${taskPct}%` }} />
+                                                <div className="h-full rounded-full bg-[#08482d] transition-all duration-500" style={{ width: `${taskPct}%` }} />
                                             </div>
                                             <span className="text-[11px] tabular-nums text-muted-foreground">{doneTasks}/{totalTasks}</span>
                                         </div>
                                     )}
 
                                     {/* Tasks List */}
-                                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    <div className="divide-y divide-[#edf3e3] dark:divide-slate-800">
                                         {event.tasks && event.tasks.length > 0 && event.tasks.map((task) => (
                                             <div key={task.id} className="py-2.5">
                                                 <div className="flex items-start gap-3">
                                                     <button
                                                         onClick={() => onToggleTask(event.id, task.id)}
-                                                        className="mt-0.5 text-slate-400 hover:text-green-500 transition-colors shrink-0"
+                                                        className="mt-0.5 text-slate-400 hover:text-[#0c5c3a] transition-colors shrink-0"
                                                     >
                                                         {task.completed ? (
-                                                            <CheckCircle2 className="w-5 h-5 text-green-500" />
+                                                            <CheckCircle2 className="w-5 h-5 text-[#08482d]" />
                                                         ) : (
                                                             <Circle className="w-5 h-5" />
                                                         )}
@@ -267,13 +267,13 @@ export function LifeTimeline() {
                                                             </span>
                                                             <div className="flex items-center gap-2 shrink-0">
                                                                 {task.deadline && (
-                                                                    <span className="text-[10px] text-amber-600 bg-amber-50 dark:bg-amber-900/20 px-1.5 py-0.5 rounded border border-amber-100 dark:border-amber-900/30 hidden sm:inline-block">
+                                                                    <span className="text-[10px] text-[#9a631d] bg-[#f6ecd8] dark:bg-amber-900/20 px-1.5 py-0.5 rounded border border-[#e7d5b0] dark:border-amber-900/30 hidden sm:inline-block">
                                                                         期限: {task.deadline}
                                                                     </span>
                                                                 )}
                                                                 <button
                                                                     onClick={() => setExpandedTaskId(expandedTaskId === task.id ? null : task.id)}
-                                                                    className="text-slate-400 hover:text-primary transition-colors p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+                                                                    className="text-slate-400 hover:text-primary transition-colors p-1 rounded-md hover:bg-[#edf3e3] dark:hover:bg-slate-800"
                                                                 >
                                                                     {expandedTaskId === task.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                                                                 </button>
@@ -282,24 +282,24 @@ export function LifeTimeline() {
 
                                                         {/* Details Accordion */}
                                                         {expandedTaskId === task.id && (
-                                                            <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 animate-in fade-in slide-in-from-top-1">
+                                                            <div className="mt-3 pt-3 border-t border-[#d7e2c7] dark:border-slate-700 animate-in fade-in slide-in-from-top-1">
                                                                 <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
                                                                     {task.description}
                                                                 </p>
 
                                                                 <div className="flex flex-wrap gap-2 mb-4">
                                                                     {task.estimatedTime && (
-                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-300">
+                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#edf3e3] dark:bg-slate-800 text-[10px] text-[#4a5744] dark:text-slate-300">
                                                                             <Clock className="w-3 h-3" /> 所要時間: {task.estimatedTime}
                                                                         </span>
                                                                     )}
                                                                     {task.isOnline && (
-                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-green-50 dark:bg-green-900/20 text-[10px] text-green-600 dark:text-green-400">
+                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#dae7c7]/70 dark:bg-green-900/20 text-[10px] text-[#08482d] dark:text-green-400">
                                                                             <Globe className="w-3 h-3" /> オンライン申請可
                                                                         </span>
                                                                     )}
                                                                     {task.benefitAmount && (
-                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-yellow-50 dark:bg-yellow-900/20 text-[10px] text-yellow-600 dark:text-yellow-400 font-bold">
+                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#f6ecd8] dark:bg-yellow-900/20 text-[10px] text-[#9a631d] dark:text-yellow-400 font-bold">
                                                                             <Coins className="w-3 h-3" /> 給付額: {task.benefitAmount.toLocaleString()}円
                                                                         </span>
                                                                     )}
@@ -329,7 +329,7 @@ export function LifeTimeline() {
                                                                             <p className="flex items-center gap-1 text-xs font-bold text-foreground mb-2">
                                                                                 <Building2 className="w-3 h-3" /> 提出先・方法
                                                                             </p>
-                                                                            <div className="bg-slate-50 dark:bg-slate-800/50 rounded p-2 border border-slate-100 dark:border-slate-700">
+                                                                            <div className="bg-[#fafcf7] dark:bg-slate-800/50 rounded p-2 border border-[#d7e2c7] dark:border-slate-700">
                                                                                 {task.submitTo && (
                                                                                     <p className="text-xs text-muted-foreground">
                                                                                         {task.submitTo}
