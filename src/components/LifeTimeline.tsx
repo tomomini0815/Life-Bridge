@@ -107,11 +107,12 @@ export function LifeTimeline() {
 
     return (
         <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
-            {/* Header row: bordered toggle buttons (.btn-toggle)
-                for the scenario on the left; add (sub button) and
-                the AI icon button at the right end of the row. */}
-            <div className="mb-6 flex items-center gap-2">
-                <div className="grid flex-1 min-w-0 grid-cols-2 gap-2">
+            {/* Header: two tidy rows instead of one crowded row.
+                Row 1 is the scenario switch (bordered toggles,
+                full width, equal halves). Row 2 is the action row:
+                add (sub button) and the AI icon button, right-aligned. */}
+            <div className="mb-6 space-y-2">
+                <div className="grid grid-cols-2 gap-2">
                     {([
                         { value: 'current', label: '現状の未来' },
                         { value: 'ideal', label: '理想の未来' },
@@ -127,11 +128,13 @@ export function LifeTimeline() {
                         </button>
                     ))}
                 </div>
-                <button type="button" onClick={handleOpenAdd} className="btn-sub shrink-0">
-                    <Plus className="w-4 h-4" />
-                    追加
-                </button>
-                <TimelineGenerator onGenerate={loadEvents} />
+                <div className="flex items-center justify-end gap-2">
+                    <button type="button" onClick={handleOpenAdd} className="btn-sub shrink-0">
+                        <Plus className="w-4 h-4" />
+                        追加
+                    </button>
+                    <TimelineGenerator onGenerate={loadEvents} />
+                </div>
             </div>
 
             {/* Event feed: single left rail with a date column and
