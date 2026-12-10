@@ -377,24 +377,73 @@ export class TimelineService {
             } else {
                 cleanJson = jsonStr.replace(/```json/g, '').replace(/```/g, '').trim();
             }
-            const newEvents = JSON.parse(cleanJson);
-
-            // Clear old future events to prevent piling up of old AI generations
-            const futureEvents = this.events.filter(e => e.status === 'future');
-            for (const oldEvent of futureEvents) {
-                await this.deleteEvent(oldEvent.id);
+            const parsed = JSON.parse(cleanJson);
+            // JSON mode can wrap the array in an object (e.g. { events: [...] })
+            const rawEvents: any[] = Array.isArray(parsed)
+                ? parsed
+                : (parsed?.events || parsed?.timeline || parsed?.items || []);
+            if (!Array.isArray(rawEvents) || rawEvents.length === 0) {
+                throw new Error('AIの応答にイベントが含まれていませんでした。再試行してください。');
             }
 
-            // Add events sequentially
+            // Normalise AI output before saving. Previously raw values were
+            // trusted: an unexpected scenario/icon/year made the event
+            // invisible in the "ideal"/"current" tabs, and tasks were
+            // dropped entirely (addEvent was called without them).
+            const validIconNames = Object.keys(ICON_MAP);
+            const newEvents = rawEvents
+                .map((e: any, index: number) => {
+                    const scenario: TimelineScenario =
+                        String(e?.scenario || '').trim().toLowerCase() === 'ideal' ? 'ideal' : 'current';
+                    const yearMatch = String(e?.year || '').match(/\d{4}/);
+                    const tasks = Array.isArray(e?.tasks)
+                        ? e.tasks
+                            .filter((t: any) => t && typeof t.title === 'string' && t.title.trim())
+                            .map((t: any, taskIndex: number) => ({
+                                ...t,
+                                id: typeof t.id === 'string' && t.id ? t.id : `task-${index}-${taskIndex}`,
+                                title: t.title,
+                                description: typeof t.description === 'string' ? t.description : '',
+                                completed: false,
+                            }))
+                        : undefined;
+                    return {
+                        year: yearMatch ? yearMatch[0] : String(currentYear),
+                        title: typeof e?.title === 'string' ? e.title.trim() : '',
+                        description: typeof e?.description === 'string' ? e.description.trim() : '',
+                        iconName: validIconNames.includes(e?.iconName) ? e.iconName : 'star',
+                        status: 'future' as const,
+                        scenario,
+                        tasks,
+                    };
+                })
+                .filter(e => e.title && e.description);
+
+            if (newEvents.length === 0) {
+                throw new Error('AIの応答をイベントに変換できませんでした。再試行してください。');
+            }
+
+            // Remember old future events, but delete them only AFTER the
+            // new ones are saved, so a failed save does not erase the
+            // existing timeline.
+            const oldFutureEvents = this.events.filter(e => e.status === 'future');
+
+            // Add events sequentially and count real successes.
+            // addEvent() returns null on a Supabase error; ignoring that
+            // used to make generation look successful while creating
+            // nothing in either tab.
+            let createdCount = 0;
             for (const e of newEvents) {
-                await this.addEvent({
-                    year: e.year,
-                    title: e.title,
-                    description: e.description,
-                    iconName: e.iconName,
-                    status: 'future',
-                    scenario: e.scenario
-                });
+                const created = await this.addEvent(e);
+                if (created) createdCount++;
+            }
+
+            if (createdCount === 0) {
+                throw new Error('イベントを保存できませんでした。ログイン状態とSupabaseの設定を確認してください。');
+            }
+
+            for (const oldEvent of oldFutureEvents) {
+                await this.deleteEvent(oldEvent.id);
             }
 
         } catch (e) {

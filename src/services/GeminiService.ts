@@ -8,6 +8,16 @@ const getApiKey = () => {
     return key;
 };
 
+// gemini-1.5-flash was retired by Google (requests now return
+// 404 "models/gemini-1.5-flash is not found"), which broke every
+// AI feature including the timeline generator. Use a current model
+// and allow overriding it without a code change.
+const getModelName = () => {
+    const model = import.meta.env.VITE_GEMINI_MODEL;
+    if (!model || model === '') return 'gemini-2.5-flash';
+    return model;
+};
+
 export const GeminiService = {
     isEnabled: () => !!getApiKey(),
 
@@ -28,8 +38,7 @@ export const GeminiService = {
 
         const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel(
-            { model: "gemini-1.5-flash" },
-            { apiVersion: "v1" }
+            { model: getModelName() }
         );
 
         // 1. Construct System Prompt based on Mode and Context
@@ -221,12 +230,14 @@ IMPORTANT RESPONSE GUIDELINES:
 
         const genAI = new GoogleGenerativeAI(apiKey);
         const model = genAI.getGenerativeModel(
-            { model: "gemini-1.5-flash" },
-            { apiVersion: "v1" }
+            { model: getModelName() }
         );
 
         try {
-            const config: any = {};
+            // The timeline prompt asks for 10-16 events with tasks.
+            // Without an explicit limit the JSON can be truncated
+            // mid-array and JSON.parse fails, so request full output.
+            const config: any = { maxOutputTokens: 8192 };
             if (requireJson) {
                 config.responseMimeType = "application/json";
             }
