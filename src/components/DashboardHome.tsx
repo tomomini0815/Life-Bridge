@@ -140,34 +140,59 @@ export function DashboardHome({
 
   return (
     <div className="space-y-4 animate-fade-in max-w-none mx-auto pb-6">
-      {/* Top Controls: Mobile-optimized 2-col pill tabs + 2-col quick actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="grid grid-cols-2 sm:inline-flex items-center p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 w-full sm:w-auto">
+      {/*
+        Top controls hierarchy (same system as the event pages):
+        content switch = underline tabs, quick actions = sub pills.
+      */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+        <div
+          role="tablist"
+          aria-label="表示切替"
+          className="flex items-stretch border-b border-[#d7e2c7] dark:border-slate-800 w-full sm:w-auto"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'overview'}
             onClick={() => setActiveTab('overview')}
             className={cn(
-              'h-8 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap',
+              'relative flex-1 sm:flex-none sm:px-6 h-11 text-[15px] font-bold tracking-[-0.01em] whitespace-nowrap transition-colors',
               activeTab === 'overview'
-                ? 'bg-[#08482d] text-[#f5f8ef]'
-                : 'text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100'
+                ? 'text-[#08482d] dark:text-emerald-300'
+                : 'text-[#8a9186] hover:text-[#101410] dark:hover:text-slate-100'
             )}
           >
             ダッシュボード
+            <span
+              aria-hidden="true"
+              className={cn(
+                'absolute left-0 right-0 -bottom-px h-[2.5px] rounded-full bg-[#08482d] dark:bg-emerald-400 transition-opacity',
+                activeTab === 'overview' ? 'opacity-100' : 'opacity-0'
+              )}
+            />
           </button>
 
           {menuVisibility['timeline'] !== false && (
             <button
               type="button"
+              role="tab"
+              aria-selected={activeTab === 'timeline'}
               onClick={() => setActiveTab('timeline')}
               className={cn(
-                'h-8 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap',
+                'relative flex-1 sm:flex-none sm:px-6 h-11 text-[15px] font-bold tracking-[-0.01em] whitespace-nowrap transition-colors',
                 activeTab === 'timeline'
-                  ? 'bg-[#08482d] text-[#f5f8ef]'
-                  : 'text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100'
+                  ? 'text-[#08482d] dark:text-emerald-300'
+                  : 'text-[#8a9186] hover:text-[#101410] dark:hover:text-slate-100'
               )}
             >
               人生のタイムライン
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'absolute left-0 right-0 -bottom-px h-[2.5px] rounded-full bg-[#08482d] dark:bg-emerald-400 transition-opacity',
+                  activeTab === 'timeline' ? 'opacity-100' : 'opacity-0'
+                )}
+              />
             </button>
           )}
         </div>
