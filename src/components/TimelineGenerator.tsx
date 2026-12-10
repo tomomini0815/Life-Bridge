@@ -14,7 +14,7 @@ import { NumericInput } from '@/components/ui/numeric-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { timelineService, UserInputForAI } from '@/services/TimelineService';
-import { ChevronRight, Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface TimelineGeneratorProps {
@@ -52,18 +52,16 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                {/* The screen's one main action: .btn-main
-                    (docs/button-system.md), expanded into a banner
-                    with a short explanation. */}
-                <button type="button" className="btn-main h-auto w-full justify-start gap-3 rounded-2xl px-4 py-3.5 text-left">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/15">
-                        <Sparkles className="h-5 w-5 text-[#f6ecd8]" />
-                    </span>
-                    <span className="min-w-0 flex-1 whitespace-normal">
-                        <span className="block text-sm font-bold leading-tight">AIで未来を描く</span>
-                        <span className="mt-0.5 block text-[11px] font-normal leading-tight text-[#f5f8ef]/75">3つの質問に答えるだけで、未来のイベントを自動作成</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#f5f8ef]/60" />
+                {/* AI generation is an icon button (.btn-main in a
+                    44px circle), placed at the right end of the
+                    timeline header row. */}
+                <button
+                    type="button"
+                    aria-label="AIで未来を描く"
+                    title="AIで未来を描く"
+                    className="btn-main w-11 shrink-0 px-0"
+                >
+                    <Sparkles className="h-5 w-5 text-[#f6ecd8]" />
                 </button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">

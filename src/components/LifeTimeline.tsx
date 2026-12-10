@@ -107,12 +107,11 @@ export function LifeTimeline() {
 
     return (
         <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
-            {/* Header: scenario switch (same button spec as the
-                雇用形態 selector) + round add button. AI generation
-                is the banner card below it. */}
-            <div className="mb-3 flex items-center gap-2">
-                {/* Scenario switch: .btn-toggle (docs/button-system.md) */}
-                <div className="grid flex-1 min-w-0 grid-cols-2 gap-2">
+            {/* Header row: one integrated segmented switch for the
+                scenario on the left; add (sub button) and the AI
+                icon button at the right end of the row. */}
+            <div className="mb-6 flex items-center gap-2">
+                <div className="flex flex-1 min-w-0 items-center p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
                     {([
                         { value: 'current', label: '現状の未来' },
                         { value: 'ideal', label: '理想の未来' },
@@ -122,7 +121,12 @@ export function LifeTimeline() {
                             type="button"
                             onClick={() => setScenario(option.value)}
                             aria-pressed={scenario === option.value}
-                            className={cn("btn-toggle", scenario === option.value && "btn-toggle-active")}
+                            className={cn(
+                                "flex-1 h-9 px-4 rounded-full text-sm font-semibold transition-colors whitespace-nowrap",
+                                scenario === option.value
+                                    ? "bg-[#08482d] text-[#f5f8ef]"
+                                    : "text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100"
+                            )}
                         >
                             {option.label}
                         </button>
@@ -132,9 +136,6 @@ export function LifeTimeline() {
                     <Plus className="w-4 h-4" />
                     追加
                 </button>
-            </div>
-
-            <div className="mb-6">
                 <TimelineGenerator onGenerate={loadEvents} />
             </div>
 
@@ -150,7 +151,7 @@ export function LifeTimeline() {
                         </div>
                         <p className="text-sm font-semibold text-[#101410] dark:text-slate-100">まだイベントがありません</p>
                         <p className="mx-auto mt-1 max-w-[280px] text-xs leading-relaxed text-muted-foreground">
-                            上の「AIで未来を描く」から、あなたの未来をシミュレーションしてみましょう。
+                            右上のAIボタンから、あなたの未来をシミュレーションしてみましょう。
                         </p>
                     </div>
                 ) : (
