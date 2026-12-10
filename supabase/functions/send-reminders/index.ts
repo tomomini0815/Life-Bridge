@@ -1,0 +1,173 @@
+// LifeBridge — scheduled Web Push sender for subscription reminders.
+//
+// Runs every 15 minutes (pg_cron + pg_net, see
+// supabase/migrations/create_push_notifications.sql). For each user
+// with reminders enabled, when the current time in Asia/Tokyo has
+// reached their notification time, it sends a push for every
+// subscription whose payment date minus its reminder days is today.
+//
+// Required secrets (supabase secrets set ...):
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...),
+//   CRON_SECRET (shared with the pg_cron job's x-cron-secret header)
+// SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are provided automatically.
+
+// @ts-ignore npm specifier, resolved by the Edge Functions runtime
+import webpush from "npm:web-push@3.6.7";
+// @ts-ignore npm specifier, resolved by the Edge Functions runtime
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const TIME_ZONE = "Asia/Tokyo";
+const DEFAULT_REMINDER_DAYS = [0, 1, 3];
+
+function jstNow(): { dateStr: string; minutes: number } {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return {
+    dateStr: `${get("year")}-${get("month")}-${get("day")}`,
+    minutes: parseInt(get("hour")) * 60 + parseInt(get("minute")),
+  };
+}
+
+function addDays(dateStr: string, days: number): string {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function parseTimeToMinutes(time: string | null | undefined): number {
+  const m = /^(\d{1,2}):(\d{2})/.exec(time ?? "");
+  if (!m) return 9 * 60;
+  return parseInt(m[1]) * 60 + parseInt(m[2]);
+}
+
+// @ts-ignore Deno global, provided by the Edge Functions runtime
+Deno.serve(async (req: Request) => {
+  // @ts-ignore Deno global
+  const cronSecret = Deno.env.get("CRON_SECRET");
+  if (cronSecret && req.headers.get("x-cron-secret") !== cronSecret) {
+    return new Response("unauthorized", { status: 401 });
+  }
+
+  // @ts-ignore Deno global
+  const supabase = createClient(
+    // @ts-ignore Deno global
+    Deno.env.get("SUPABASE_URL")!,
+    // @ts-ignore Deno global
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  webpush.setVapidDetails(
+    // @ts-ignore Deno global
+    Deno.env.get("VAPID_SUBJECT") || "mailto:admin@lifebridgeapp.jp",
+    // @ts-ignore Deno global
+    Deno.env.get("VAPID_PUBLIC_KEY")!,
+    // @ts-ignore Deno global
+    Deno.env.get("VAPID_PRIVATE_KEY")!
+  );
+
+  const { dateStr: today, minutes: nowMinutes } = jstNow();
+
+  const { data: settingsRows, error: settingsError } = await supabase
+    .from("user_reminder_settings")
+    .select("user_id, enabled, notification_time")
+    .eq("enabled", true);
+  if (settingsError) {
+    return Response.json({ error: settingsError.message }, { status: 500 });
+  }
+
+  let sent = 0;
+  let skipped = 0;
+  const errors: string[] = [];
+
+  for (const settings of settingsRows ?? []) {
+    // Not yet time for this user
+    if (nowMinutes < parseTimeToMinutes(settings.notification_time)) {
+      skipped++;
+      continue;
+    }
+
+    const [{ data: subs }, { data: devices }] = await Promise.all([
+      supabase
+        .from("subscriptions")
+        .select("id, name, amount, currency, next_payment_date, reminder_days")
+        .eq("user_id", settings.user_id),
+      supabase
+        .from("push_subscriptions")
+        .select("id, endpoint, p256dh, auth")
+        .eq("user_id", settings.user_id),
+    ]);
+
+    if (!devices || devices.length === 0) {
+      skipped++;
+      continue;
+    }
+
+    for (const sub of subs ?? []) {
+      const daysList: number[] =
+        sub.reminder_days === null || sub.reminder_days === undefined
+          ? DEFAULT_REMINDER_DAYS
+          : sub.reminder_days;
+
+      for (const daysBefore of daysList) {
+        // Reminder fires when paymentDate - daysBefore == today,
+        // i.e. paymentDate == today + daysBefore.
+        if (addDays(today, daysBefore) !== sub.next_payment_date) continue;
+
+        // Dedupe via the send log (unique constraint).
+        const { error: logError } = await supabase.from("push_send_log").insert({
+          subscription_id: sub.id,
+          payment_date: sub.next_payment_date,
+          days_before: daysBefore,
+        });
+        if (logError) {
+          skipped++; // already sent (or log conflict)
+          continue;
+        }
+
+        const amountStr =
+          sub.currency === "USD"
+            ? `$${Number(sub.amount).toLocaleString()}`
+            : `¥${Number(sub.amount).toLocaleString()}`;
+        const when =
+          daysBefore === 0 ? "本日" : daysBefore === 1 ? "明日" : `${daysBefore}日後`;
+        const payload = JSON.stringify({
+          title: "サブスクリプションの更新通知",
+          body: `「${sub.name}」の支払日は${when}です\n金額: ${amountStr}\n更新日: ${sub.next_payment_date}`,
+          tag: `sub-${sub.id}`,
+          url: "/dashboard",
+        });
+
+        for (const device of devices) {
+          try {
+            await webpush.sendNotification(
+              {
+                endpoint: device.endpoint,
+                keys: { p256dh: device.p256dh, auth: device.auth },
+              },
+              payload
+            );
+            sent++;
+          } catch (e: any) {
+            if (e?.statusCode === 404 || e?.statusCode === 410) {
+              // Endpoint is gone — remove it so we stop trying.
+              await supabase.from("push_subscriptions").delete().eq("id", device.id);
+            } else {
+              errors.push(`${sub.id}/${device.id}: ${e?.message ?? e}`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return Response.json({ ok: true, date: today, sent, skipped, errors });
+});

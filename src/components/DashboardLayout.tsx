@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { notificationService } from '@/services/NotificationService';
+import { syncPushSubscription } from '@/services/PushService';
 import { profileService } from '@/services/ProfileService';
 
 export function DashboardLayout() {
@@ -72,6 +73,10 @@ export function DashboardLayout() {
     // never fired in other sessions.
     void notificationService;
     subscriptionService.setUser(user?.id || null);
+    // If notifications are permitted and reminders are on, make
+    // sure this device has a Web Push subscription registered
+    // so reminders also arrive while the app is closed.
+    syncPushSubscription(notificationService.getSettings().enabled);
 
     const initialProfile = profileService.getProfile();
     setUserName(initialProfile.name || 'ゲスト');

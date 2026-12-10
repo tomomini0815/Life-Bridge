@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { notificationService, ScheduledReminder } from '@/services/NotificationService';
+import { subscribePush, unsubscribePush } from '@/services/PushService';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { cn } from '@/lib/utils';
 import { Bell, BellOff, Clock, Check, X, AlertCircle, CreditCard } from 'lucide-react';
@@ -100,6 +101,13 @@ export function ReminderSettings() {
     const handleToggleEnabled = (value: boolean) => {
         setEnabled(value);
         notificationService.updateSettings({ enabled: value });
+        // Keep the Web Push subscription in step with the toggle,
+        // so background delivery starts/stops with it.
+        if (value) {
+            subscribePush();
+        } else {
+            unsubscribePush();
+        }
     };
 
     const handleDaysChange = (day: number, checked: boolean) => {

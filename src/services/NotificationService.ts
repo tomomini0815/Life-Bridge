@@ -1,4 +1,5 @@
 import { Task } from '@/types/lifeEvent';
+import { supabase } from '@/lib/supabase';
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -84,6 +85,27 @@ export class NotificationService {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('reminder-settings-changed'));
     }
+    this.syncSettingsToServer();
+  }
+
+  // The background push sender (Supabase Edge Function) cannot
+  // read localStorage, so mirror the settings to the user's
+  // server-side row whenever they change.
+  private syncSettingsToServer(): void {
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getUser();
+        if (!data.user) return;
+        await supabase.from('user_reminder_settings').upsert({
+          user_id: data.user.id,
+          enabled: this.settings.enabled,
+          notification_time: this.settings.notificationTime,
+          updated_at: new Date().toISOString(),
+        });
+      } catch (e) {
+        console.warn('Failed to sync reminder settings to server:', e);
+      }
+    })();
   }
 
   // Calculate deadline date from task deadline string
