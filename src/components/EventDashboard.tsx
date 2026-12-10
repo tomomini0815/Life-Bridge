@@ -173,8 +173,9 @@ export function EventDashboard({
       {/*
         Controls hierarchy (one form per role, per docs/button-system.md):
         1. Group switch （購入/売却） = primary content switch -> underline tabs
-        2. Category filter = selection chips (soft-mint fill when active)
+        2. Category filter = selection chips (dark filled when active)
         3. View toggle （一覧/時系列） = display mode -> compact segmented
+           (soft-mint fill when active)
       */}
       <div className="space-y-3">
         {event.taskGroups && (
@@ -229,13 +230,13 @@ export function EventDashboard({
                   className={cn(
                     'h-9 px-3 rounded-full border text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors',
                     active
-                      ? 'bg-[#dae7c7] border-[#b9d19b] text-[#08482d]'
+                      ? 'bg-[#08482d] border-[#08482d] text-[#f5f8ef]'
                       : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 text-[#5e5e61] hover:border-[#b9d19b] hover:text-[#101410] dark:hover:text-slate-100',
                     count === 0 && !active && 'opacity-55'
                   )}
                 >
                   {f.label}
-                  <span className={cn('text-[11px] tabular-nums', active ? 'text-[#08482d]/60' : 'text-[#9aa79a]')}>
+                  <span className={cn('text-[11px] tabular-nums', active ? 'text-[#f5f8ef]/60' : 'text-[#9aa79a]')}>
                     {count}
                   </span>
                 </button>
@@ -244,7 +245,7 @@ export function EventDashboard({
           </div>
 
           <div
-            className="ml-auto inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#edf3e3] dark:bg-slate-800 shrink-0"
+            className="ml-auto inline-flex items-center gap-0.5 p-0.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 shrink-0"
             role="group"
             aria-label="表示切替"
           >
@@ -253,10 +254,10 @@ export function EventDashboard({
               aria-pressed={view === 'list'}
               onClick={() => setView('list')}
               className={cn(
-                'h-8 px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-all',
+                'h-8 px-2.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1 transition-all',
                 view === 'list'
-                  ? 'bg-white dark:bg-slate-900 text-[#08482d] dark:text-emerald-300 shadow-[0_1px_4px_rgba(8,72,45,0.14)]'
-                  : 'text-[#7c8578] hover:text-[#101410] dark:hover:text-slate-100'
+                  ? 'bg-[#dae7c7] border-[#b9d19b] text-[#08482d]'
+                  : 'border-transparent text-[#7c8578] hover:text-[#101410] dark:hover:text-slate-100'
               )}
               title="2カラム一覧表示"
             >
@@ -268,10 +269,10 @@ export function EventDashboard({
               aria-pressed={view === 'timeline'}
               onClick={() => setView('timeline')}
               className={cn(
-                'h-8 px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-all',
+                'h-8 px-2.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1 transition-all',
                 view === 'timeline'
-                  ? 'bg-white dark:bg-slate-900 text-[#08482d] dark:text-emerald-300 shadow-[0_1px_4px_rgba(8,72,45,0.14)]'
-                  : 'text-[#7c8578] hover:text-[#101410] dark:hover:text-slate-100'
+                  ? 'bg-[#dae7c7] border-[#b9d19b] text-[#08482d]'
+                  : 'border-transparent text-[#7c8578] hover:text-[#101410] dark:hover:text-slate-100'
               )}
               title="タイムライン表示"
             >
