@@ -215,7 +215,7 @@ export function EventDashboard({
         )}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="カテゴリで絞り込み">
+          <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto" role="group" aria-label="カテゴリで絞り込み">
             {filters.map((f) => {
               const active = filter === f.value;
               const count = f.value === 'all'
@@ -228,7 +228,7 @@ export function EventDashboard({
                   aria-pressed={active}
                   onClick={() => setFilter(f.value)}
                   className={cn(
-                    'h-9 px-3 rounded-full border text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors',
+                    'h-9 px-2 sm:px-3 rounded-full border text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors',
                     active
                       ? 'bg-[#08482d] border-[#08482d] text-[#f5f8ef]'
                       : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 text-[#5e5e61] hover:border-[#b9d19b] hover:text-[#101410] dark:hover:text-slate-100',
