@@ -140,19 +140,17 @@ export function DashboardHome({
 
   return (
     <div className="space-y-3 animate-fade-in max-w-none mx-auto pb-6">
-      {/* Top Controls: one slim row. Quick actions belong to the overview
-          tab, so they are hidden on the timeline tab to keep it compact. */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center p-0.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+      {/* Top Controls, per the button system (docs/button-system.md):
+          view switch = .btn-toggle, quick actions = .btn-sub.
+          Quick actions belong to the overview tab, so they are
+          hidden on the timeline tab. */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="grid flex-1 grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
-            className={cn(
-              'h-7 px-3 rounded-full text-xs font-semibold transition-colors whitespace-nowrap',
-              activeTab === 'overview'
-                ? 'bg-[#08482d] text-[#f5f8ef]'
-                : 'text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100'
-            )}
+            aria-pressed={activeTab === 'overview'}
+            className={cn('btn-toggle', activeTab === 'overview' && 'btn-toggle-active')}
           >
             ダッシュボード
           </button>
@@ -161,12 +159,8 @@ export function DashboardHome({
             <button
               type="button"
               onClick={() => setActiveTab('timeline')}
-              className={cn(
-                'h-7 px-3 rounded-full text-xs font-semibold transition-colors whitespace-nowrap',
-                activeTab === 'timeline'
-                  ? 'bg-[#08482d] text-[#f5f8ef]'
-                  : 'text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100'
-              )}
+              aria-pressed={activeTab === 'timeline'}
+              className={cn('btn-toggle', activeTab === 'timeline' && 'btn-toggle-active')}
             >
               人生のタイムライン
             </button>
@@ -174,18 +168,18 @@ export function DashboardHome({
         </div>
 
         {activeTab === 'overview' && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onNavigate('simulator')}
-              className="h-7 px-3 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs font-semibold transition-colors"
+              className="btn-sub flex-1 sm:flex-none"
             >
               給付金試算
             </button>
             <button
               type="button"
               onClick={() => onNavigate('scheduler')}
-              className="h-7 px-3 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs font-semibold transition-colors"
+              className="btn-sub flex-1 sm:flex-none"
             >
               逆算スケジュール
             </button>

@@ -202,6 +202,135 @@
   }
 }
 
+/* ============================================================
+   Button System (see docs/button-system.md)
+   The app has exactly three button roles. Do not invent new
+   button styles — pick the role, use the class.
+   Colors come from the brand tokens defined above.
+   ============================================================ */
+@layer components {
+
+  /* メインボタン (Primary): the single most important action on
+     a screen. Max one per view. Deep Forest Green gradient,
+     pill shape, 44px tall. */
+  .btn-main {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1.5rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: #f5f8ef;
+    background-image: var(--gradient-warm);
+    box-shadow: var(--shadow-card);
+    transition: filter 0.15s ease, opacity 0.15s ease;
+    cursor: pointer;
+  }
+  .btn-main:hover {
+    filter: brightness(1.1);
+  }
+  .btn-main:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* サブボタン (Secondary): supporting actions next to a main
+     button (add, cancel, shortcuts). White, 1px brand border,
+     pill shape, 44px tall to align with .btn-main. */
+  .btn-sub {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: #101410;
+    background-color: #ffffff;
+    border: 1px solid #d7e2c7;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    cursor: pointer;
+  }
+  .btn-sub:hover {
+    border-color: rgba(8, 72, 45, 0.5);
+    background-color: #edf3e3;
+  }
+  .btn-sub:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .dark .btn-sub {
+    background-color: #0f172a;
+    border-color: #1e293b;
+    color: #e2e8f0;
+  }
+  .dark .btn-sub:hover {
+    background-color: #1e293b;
+  }
+
+  /* 切り替えボタン (Toggle): choosing between options —
+     scenario switch, view switch, multi-select chips such as
+     雇用形態. Rounded-xl with a 2px border (never a pill).
+     Selected state is driven by .btn-toggle-active or
+     aria-pressed="true". Height matches the other roles. */
+  .btn-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #5e5e61;
+    background-color: #ffffff;
+    border: 2px solid #d7e2c7;
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+  .btn-toggle:hover {
+    border-color: #08482d;
+    color: #101410;
+  }
+  .btn-toggle-active,
+  .btn-toggle[aria-pressed="true"] {
+    border-color: #08482d;
+    background-color: #edf3e3;
+    color: #08482d;
+  }
+  .btn-toggle-active:hover,
+  .btn-toggle[aria-pressed="true"]:hover {
+    border-color: #08482d;
+    color: #08482d;
+  }
+  .dark .btn-toggle {
+    background-color: #0f172a;
+    border-color: #1e293b;
+    color: #cbd5e1;
+  }
+  .dark .btn-toggle:hover {
+    border-color: #08482d;
+    color: #f1f5f9;
+  }
+  .dark .btn-toggle-active,
+  .dark .btn-toggle[aria-pressed="true"] {
+    background-color: rgba(6, 78, 59, 0.4);
+    border-color: #08482d;
+    color: #6ee7b7;
+  }
+}
+
 @layer utilities {
 
   /* Gradient Utilities */

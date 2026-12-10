@@ -160,11 +160,10 @@ export function BenefitSimulator() {
                                                 }
                                                 handleInputChange('employmentStatus', newStatus);
                                             }}
+                                            aria-pressed={profile.employmentStatus.includes(type.id)}
                                             className={cn(
-                                                "px-4 py-2.5 rounded-xl text-sm font-semibold transition-all border-2",
-                                                profile.employmentStatus.includes(type.id)
-                                                    ? "border-[#08482d] bg-[#edf3e3] text-[#08482d] dark:bg-emerald-950/40 dark:text-emerald-300"
-                                                    : "border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#5e5e61] dark:text-slate-300 hover:border-[#08482d] hover:text-[#101410] dark:hover:text-slate-100"
+                                                "btn-toggle w-full",
+                                                profile.employmentStatus.includes(type.id) && "btn-toggle-active"
                                             )}
                                         >
                                             {type.label}

@@ -111,10 +111,7 @@ export function LifeTimeline() {
                 雇用形態 selector) + round add button. AI generation
                 is the banner card below it. */}
             <div className="mb-3 flex items-center gap-2">
-                {/* Scenario switch uses the exact same button spec as
-                    the 雇用形態 (multi-select) buttons in
-                    BenefitSimulator / Settings: border-2 rounded-xl,
-                    selected = deep-green border + secondary tint. */}
+                {/* Scenario switch: .btn-toggle (docs/button-system.md) */}
                 <div className="grid flex-1 min-w-0 grid-cols-2 gap-2">
                     {([
                         { value: 'current', label: '現状の未来' },
@@ -125,25 +122,16 @@ export function LifeTimeline() {
                             type="button"
                             onClick={() => setScenario(option.value)}
                             aria-pressed={scenario === option.value}
-                            className={cn(
-                                "px-4 py-2.5 rounded-xl text-sm font-semibold transition-all border-2",
-                                scenario === option.value
-                                    ? "border-[#08482d] bg-[#edf3e3] text-[#08482d] dark:bg-emerald-950/40 dark:text-emerald-300"
-                                    : "border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#5e5e61] dark:text-slate-300 hover:border-[#08482d] hover:text-[#101410] dark:hover:text-slate-100"
-                            )}
+                            className={cn("btn-toggle", scenario === option.value && "btn-toggle-active")}
                         >
                             {option.label}
                         </button>
                     ))}
                 </div>
-                <Button
-                    onClick={handleOpenAdd}
-                    variant="outline"
-                    aria-label="イベントを追加"
-                    className="h-11 w-11 shrink-0 rounded-full border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 p-0 text-[#08482d] dark:text-emerald-300 hover:bg-[#edf3e3] shadow-none"
-                >
+                <button type="button" onClick={handleOpenAdd} className="btn-sub shrink-0">
                     <Plus className="w-4 h-4" />
-                </Button>
+                    追加
+                </button>
             </div>
 
             <div className="mb-6">
