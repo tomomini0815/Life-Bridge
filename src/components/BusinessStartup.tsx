@@ -91,12 +91,108 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
 
     const remainingBenefits = totalBenefits - claimedBenefits;
 
-    const filters: { value: FilterType; label: React.ReactNode }[] = [
-        { value: 'all', label: 'すべて' },
-        { value: 'government', label: <span className="flex items-center gap-2"><Landmark className="w-4 h-4" /> 行政</span> },
-        { value: 'benefit', label: <span className="flex items-center gap-2"><Coins className="w-4 h-4" /> 給付金</span> },
-        { value: 'private', label: <span className="flex items-center gap-2"><Building className="w-4 h-4" /> 民間</span> },
+    const filters: { value: FilterType; label: string; count: number }[] = [
+        { value: 'all', label: 'すべて', count: currentTasks.length },
+        { value: 'government', label: '行政', count: currentTasks.filter(t => t.category === 'government').length },
+        { value: 'benefit', label: '給付金', count: currentTasks.filter(t => t.category === 'benefit').length },
+        { value: 'private', label: '民間', count: currentTasks.filter(t => t.category === 'private').length },
     ];
+
+    // Same control system as the other event pages (EventDashboard):
+    // content switch = underline tabs, category filter = dark-filled chips
+    // (full-width quarters on mobile), view switch = soft-mint segmented.
+    const businessTypeTabs = (
+        <div role="tablist" aria-label="事業形態切替" className="flex items-stretch border-b border-[#d7e2c7] dark:border-slate-800">
+            {([
+                { value: 'individual', label: '個人事業主' },
+                { value: 'corporate', label: '法人' },
+            ] as { value: BusinessType; label: string }[]).map(tab => (
+                <button
+                    key={tab.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={businessType === tab.value}
+                    onClick={() => setBusinessType(tab.value)}
+                    className={cn(
+                        'relative flex-1 h-11 text-[15px] font-bold tracking-[-0.01em] whitespace-nowrap transition-colors',
+                        businessType === tab.value
+                            ? 'text-[#08482d] dark:text-emerald-300'
+                            : 'text-[#8a9186] hover:text-[#101410] dark:hover:text-slate-100'
+                    )}
+                >
+                    {tab.label}
+                    <span
+                        aria-hidden="true"
+                        className={cn(
+                            'absolute left-0 right-0 -bottom-px h-[2.5px] rounded-full bg-[#08482d] dark:bg-emerald-400 transition-opacity',
+                            businessType === tab.value ? 'opacity-100' : 'opacity-0'
+                        )}
+                    />
+                </button>
+            ))}
+        </div>
+    );
+
+    const filterViewControls = (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto" role="group" aria-label="カテゴリで絞り込み">
+                {filters.map(f => (
+                    <button
+                        key={f.value}
+                        type="button"
+                        aria-pressed={filter === f.value}
+                        onClick={() => setFilter(f.value)}
+                        className={cn(
+                            'h-9 px-2 sm:px-3 rounded-full border text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors',
+                            filter === f.value
+                                ? 'bg-[#08482d] border-[#08482d] text-[#f5f8ef]'
+                                : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-700 text-[#5e5e61] dark:text-slate-300 hover:border-[#08482d]/50 hover:text-[#101410]',
+                            f.count === 0 && filter !== f.value && 'opacity-50'
+                        )}
+                    >
+                        {f.label}
+                        <span className={cn(
+                            'text-[11px] font-semibold tabular-nums',
+                            filter === f.value ? 'text-[#f5f8ef]/60' : 'text-[#9aa393]'
+                        )}>
+                            {f.count}
+                        </span>
+                    </button>
+                ))}
+            </div>
+
+            <div className="ml-auto flex items-center gap-0.5 p-0.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800" role="group" aria-label="表示方法">
+                <button
+                    type="button"
+                    aria-pressed={view === 'list'}
+                    onClick={() => setView('list')}
+                    className={cn(
+                        'h-8 px-3 rounded-full border text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors',
+                        view === 'list'
+                            ? 'bg-[#dae7c7] border-[#b9d19b] text-[#08482d]'
+                            : 'border-transparent text-[#8a9186] hover:text-[#101410] dark:hover:text-slate-100'
+                    )}
+                >
+                    <ListTodo className="w-3.5 h-3.5" />
+                    一覧
+                </button>
+                <button
+                    type="button"
+                    aria-pressed={view === 'timeline'}
+                    onClick={() => setView('timeline')}
+                    className={cn(
+                        'h-8 px-3 rounded-full border text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors',
+                        view === 'timeline'
+                            ? 'bg-[#dae7c7] border-[#b9d19b] text-[#08482d]'
+                            : 'border-transparent text-[#8a9186] hover:text-[#101410] dark:hover:text-slate-100'
+                    )}
+                >
+                    <Clock className="w-3.5 h-3.5" />
+                    時系列
+                </button>
+            </div>
+        </div>
+    );
 
     return (
         <div className="space-y-3.5 animate-fade-in max-w-none mx-auto pb-6">
@@ -180,77 +276,9 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
 
                 <TabsContent value="individual" className="mt-4 space-y-5">
 
-                    {/* Business Type Switcher */}
-                    <div className="flex p-1 bg-secondary/30 rounded-2xl border border-border/50 max-w-sm">
-                        <button
-                            onClick={() => setBusinessType('individual')}
-                            className={cn(
-                                "flex-1 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-300",
-                                businessType === 'individual'
-                                    ? "bg-primary text-white shadow-md scale-[1.02]"
-                                    : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                            )}
-                        >
-                            個人事業主
-                        </button>
-                        <button
-                            onClick={() => setBusinessType('corporate')}
-                            className={cn(
-                                "flex-1 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-300",
-                                businessType === 'corporate'
-                                    ? "bg-primary text-white shadow-md scale-[1.02]"
-                                    : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                            )}
-                        >
-                            法人
-                        </button>
-                    </div>
+                    {businessTypeTabs}
 
-                    {/* View & Filter Controls */}
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 glass-light p-4 rounded-2xl border border-border/50">
-                        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 scrollbar-hide">
-                            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-secondary text-muted-foreground flex-shrink-0">
-                                <Filter className="w-4 h-4" />
-                            </div>
-                            {filters.map(f => (
-                                <button
-                                    key={f.value}
-                                    onClick={() => setFilter(f.value)}
-                                    className={cn(
-                                        "px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap",
-                                        filter === f.value
-                                            ? "gradient-warm text-primary-foreground shadow-glow scale-105"
-                                            : "bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground"
-                                    )}
-                                >
-                                    {f.label}
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="flex items-center gap-1 p-1 bg-secondary/50 rounded-xl backdrop-blur-sm border border-border/50">
-                            <button
-                                onClick={() => setView('list')}
-                                className={cn(
-                                    "p-2.5 rounded-lg transition-all duration-300",
-                                    view === 'list' ? "bg-background shadow-sm text-primary scale-105" : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                                )}
-                                title="リスト表示"
-                            >
-                                <ListTodo className="w-4 h-4" />
-                            </button>
-                            <button
-                                onClick={() => setView('timeline')}
-                                className={cn(
-                                    "p-2.5 rounded-lg transition-all duration-300",
-                                    view === 'timeline' ? "bg-background shadow-sm text-primary scale-105" : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                                )}
-                                title="タイムライン表示"
-                            >
-                                <Clock className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </div>
+                    {filterViewControls}
 
                     {/* Task List */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
@@ -284,77 +312,9 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
 
                 <TabsContent value="corporate" className="mt-4 space-y-5">
 
-                    {/* Business Type Switcher */}
-                    <div className="flex p-1 bg-secondary/30 rounded-2xl border border-border/50 max-w-sm">
-                        <button
-                            onClick={() => setBusinessType('individual')}
-                            className={cn(
-                                "flex-1 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-300",
-                                businessType === 'individual'
-                                    ? "bg-primary text-white shadow-md scale-[1.02]"
-                                    : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                            )}
-                        >
-                            個人事業主
-                        </button>
-                        <button
-                            onClick={() => setBusinessType('corporate')}
-                            className={cn(
-                                "flex-1 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-300",
-                                businessType === 'corporate'
-                                    ? "bg-primary text-white shadow-md scale-[1.02]"
-                                    : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                            )}
-                        >
-                            法人
-                        </button>
-                    </div>
+                    {businessTypeTabs}
 
-                    {/* View & Filter Controls */}
-                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 glass-light p-4 rounded-2xl border border-border/50">
-                        <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 scrollbar-hide">
-                            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-secondary text-muted-foreground flex-shrink-0">
-                                <Filter className="w-4 h-4" />
-                            </div>
-                            {filters.map(f => (
-                                <button
-                                    key={f.value}
-                                    onClick={() => setFilter(f.value)}
-                                    className={cn(
-                                        "px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap",
-                                        filter === f.value
-                                            ? "gradient-warm text-primary-foreground shadow-glow scale-105"
-                                            : "bg-transparent text-muted-foreground hover:bg-secondary hover:text-foreground"
-                                    )}
-                                >
-                                    {f.label}
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="flex items-center gap-1 p-1 bg-secondary/50 rounded-xl backdrop-blur-sm border border-border/50">
-                            <button
-                                onClick={() => setView('list')}
-                                className={cn(
-                                    "p-2.5 rounded-lg transition-all duration-300",
-                                    view === 'list' ? "bg-background shadow-sm text-primary scale-105" : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                                )}
-                                title="リスト表示"
-                            >
-                                <ListTodo className="w-4 h-4" />
-                            </button>
-                            <button
-                                onClick={() => setView('timeline')}
-                                className={cn(
-                                    "p-2.5 rounded-lg transition-all duration-300",
-                                    view === 'timeline' ? "bg-background shadow-sm text-primary scale-105" : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
-                                )}
-                                title="タイムライン表示"
-                            >
-                                <Clock className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </div>
+                    {filterViewControls}
 
                     {/* Task List */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
