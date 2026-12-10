@@ -107,11 +107,11 @@ export function LifeTimeline() {
 
     return (
         <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
-            {/* Header row: one integrated segmented switch for the
-                scenario on the left; add (sub button) and the AI
-                icon button at the right end of the row. */}
+            {/* Header row: bordered toggle buttons (.btn-toggle)
+                for the scenario on the left; add (sub button) and
+                the AI icon button at the right end of the row. */}
             <div className="mb-6 flex items-center gap-2">
-                <div className="flex flex-1 min-w-0 items-center p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                <div className="grid flex-1 min-w-0 grid-cols-2 gap-2">
                     {([
                         { value: 'current', label: '現状の未来' },
                         { value: 'ideal', label: '理想の未来' },
@@ -121,12 +121,7 @@ export function LifeTimeline() {
                             type="button"
                             onClick={() => setScenario(option.value)}
                             aria-pressed={scenario === option.value}
-                            className={cn(
-                                "flex-1 h-9 px-4 rounded-full text-sm font-semibold transition-colors whitespace-nowrap",
-                                scenario === option.value
-                                    ? "bg-[#08482d] text-[#f5f8ef]"
-                                    : "text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100"
-                            )}
+                            className={cn("btn-toggle", scenario === option.value && "btn-toggle-active")}
                         >
                             {option.label}
                         </button>

@@ -172,6 +172,7 @@ export function DashboardHome({
           )}
         </div>
 
+        {activeTab === 'overview' && (
         <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
@@ -188,6 +189,7 @@ export function DashboardHome({
             逆算スケジュール
           </button>
         </div>
+        )}
       </div>
 
       {activeTab === 'overview' ? (
@@ -670,16 +672,6 @@ export function DashboardHome({
         </>
       ) : (
         <div className="min-h-[400px]">
-          {/* Slim heading: the tab above already names this view, so
-              keep this to a single quiet line instead of a hero block. */}
-          <div className="flex items-baseline gap-2 mb-2 animate-fade-in">
-            <h2 className="text-base font-bold text-[#101410] dark:text-slate-100">
-              人生のタイムライン
-            </h2>
-            <p className="text-xs text-[#5e5e61] dark:text-slate-400">
-              あなたとLifeBridgeが歩んだ軌跡
-            </p>
-          </div>
           <LifeTimeline />
         </div>
       )}

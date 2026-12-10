@@ -52,16 +52,16 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                {/* AI generation is an icon button (.btn-main in a
-                    44px circle), placed at the right end of the
-                    timeline header row. */}
+                {/* AI generation is an icon button with a warm-ochre
+                    (brand secondary) border, placed at the right end
+                    of the timeline header row. */}
                 <button
                     type="button"
                     aria-label="AIで未来を描く"
                     title="AIで未来を描く"
-                    className="btn-main w-11 shrink-0 px-0"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#b87a2b] bg-[#f6ecd8] text-[#9a631d] transition-colors hover:bg-[#efe1c2] dark:bg-amber-950/40 dark:text-amber-300"
                 >
-                    <Sparkles className="h-5 w-5 text-[#f6ecd8]" />
+                    <Sparkles className="h-5 w-5" />
                 </button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
