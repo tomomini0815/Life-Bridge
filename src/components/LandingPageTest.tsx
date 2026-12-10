@@ -83,18 +83,22 @@ const STEPS = [
 const FAQS = [
   {
     q: '本当に無料で使えますか？',
+    qChunks: ['本当に無料で', '使えますか？'],
     a: 'はい、アカウント登録からライフイベントのロードマップ作成、給付金シミュレーション、AIコンシェルジュの基本機能まで無料でご利用いただけます。',
   },
   {
     q: '複数のライフイベントを同時に管理できますか？',
+    qChunks: ['複数のライフイベントを', '同時に管理できますか？'],
     a: 'はい。「結婚＋引越し」「退職＋起業」など、同時期に重なる手続きもひとつのダッシュボードでまとめて期限管理できます。',
   },
   {
     q: '登録しなくても試すことはできますか？',
+    qChunks: ['登録しなくても', '試すことはできますか？'],
     a: 'ログイン画面にある「動作確認用デモログイン」から、アカウント登録なしでダッシュボードの操作感をお試しいただけます。また、このページのイベントカードをクリックするとAI相談も体験できます。',
   },
   {
     q: '入力した個人情報は安全に管理されますか？',
+    qChunks: ['入力した個人情報は', '安全に管理されますか？'],
     a: '通信はすべて暗号化されており、プライバシーポリシーに基づいて厳重に管理しています。手続きに必要な最小限の情報のみでご利用いただけます。',
   },
 ];
@@ -188,11 +192,12 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
           </div>
           <div className="relative z-10 mx-auto max-w-[1220px] px-5 sm:px-8 pt-16 pb-20 md:pt-24 md:pb-28">
           <div className="text-center max-w-4xl mx-auto mb-10 md:mb-12">
-            <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#dae7c7] text-[#08482d] text-xs sm:text-sm font-medium mb-5">
+            <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#dae7c7] text-[#08482d] text-xs sm:text-sm font-medium mb-5 whitespace-nowrap">
               すべての手続きと給付金を、ひとつの画面で
             </span>
             <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[46px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.45] sm:leading-[1.45] md:leading-[1.45] mb-5">
-              <span className="inline-block">あなた専用のワークスペースを、</span>
+              <span className="inline-block">あなた専用の</span>
+              <span className="inline-block">ワークスペースを、</span>
               <br className="hidden sm:inline" />
               <span className="inline-block">今ここで体験。</span>
             </h2>
@@ -458,7 +463,8 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 これまでの手続き
               </span>
               <h3 className="lb-font-headline text-xl sm:text-2xl font-bold text-[#5e5e61] mb-6">
-                情報収集だけで疲れ果て、申請漏れが起きる
+                <span className="inline-block">情報収集だけで疲れ果て、</span>
+                <span className="inline-block">申請漏れが起きる</span>
               </h3>
               <ul className="space-y-4">
                 {[
@@ -697,7 +703,11 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                       className="w-full flex items-center justify-between gap-4 text-left"
                     >
                       <span className="lb-font-headline text-base sm:text-lg font-bold text-[#101410] tracking-[-0.015em]">
-                        {item.q}
+                        {item.qChunks.map((chunk) => (
+                          <span key={chunk} className="inline-block">
+                            {chunk}
+                          </span>
+                        ))}
                       </span>
                       <span
                         className={`w-8 h-8 rounded-full border border-[#d7e2c7] bg-white text-[#08482d] flex items-center justify-center shrink-0 transition-transform duration-200 ${
@@ -781,7 +791,10 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 Zero cost ・ 30秒でスタート
               </span>
               <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[46px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.36] sm:leading-[1.36] md:leading-[1.36] mb-5">
-                <span className="block">大切な手続きも、給付金も、</span>
+                <span className="block">
+                  <span className="inline-block">大切な手続きも、</span>
+                  <span className="inline-block">給付金も、</span>
+                </span>
                 <span className="block">もう見落とさない。</span>
               </h2>
               <p className="text-[#2b302a] text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-9">

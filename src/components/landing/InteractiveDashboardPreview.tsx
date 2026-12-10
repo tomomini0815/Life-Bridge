@@ -435,10 +435,11 @@ export const InteractiveDashboardPreview: React.FC<InteractiveDashboardPreviewPr
                     Roadmap Checklist
                   </div>
                   <h3 className="lb-font-headline text-lg font-bold text-[#101410] mt-0.5">
-                    {scenario.label}の手続きリスト
+                    <span className="inline-block">{scenario.label}の</span>
+                    <span className="inline-block">手続きリスト</span>
                   </h3>
                 </div>
-                <span className="text-xs text-[#08482d] font-medium bg-[#edf3e3] px-2.5 py-1 rounded-full">
+                <span className="text-xs text-[#08482d] font-medium bg-[#edf3e3] px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
                   クリックで切替
                 </span>
               </div>
