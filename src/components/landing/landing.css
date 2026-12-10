@@ -514,7 +514,7 @@
   .lb-hero-viewport {
     min-height: auto;
     display: block;
-    padding-bottom: 28px;
+    padding-bottom: 48px;
   }
 
   .lb-hero-frame {
@@ -534,7 +534,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 20px;
+    padding: 18px 20px;
   }
 
   .lb-logo-link {
@@ -570,12 +570,12 @@
   .lb-badge-wrap {
     position: static;
     transform: none;
-    margin-top: 6px;
+    margin-top: 12px;
     padding: 0 16px;
   }
 
   .lb-badge {
-    height: 30px;
+    height: 32px;
     padding: 0 16px;
     font-size: 13px;
   }
@@ -585,9 +585,9 @@
     transform: none;
     width: 100%;
     padding: 0 20px;
-    margin-top: 10px;
-    font-size: clamp(30px, 8.2vw, 44px);
-    line-height: 1.28;
+    margin-top: 16px;
+    font-size: clamp(32px, 8.8vw, 48px);
+    line-height: 1.32;
   }
 
   .lb-subline {
@@ -596,9 +596,9 @@
     width: 100%;
     max-width: 520px;
     padding: 0 24px;
-    margin-top: 10px;
-    font-size: 14.5px;
-    line-height: 1.6;
+    margin-top: 16px;
+    font-size: 15px;
+    line-height: 1.68;
   }
 
   .lb-doodle-slashes,
@@ -629,21 +629,16 @@
     height: 246px;
   }
 
-  /* Card footer: drop the decorative pill so the text gets the
-     full card width; tight line-height, wraps at '・' breaks */
+  /* Card text: tight line-height, wraps at '・' breaks */
   .lb-carousel-card-footer {
     left: 10px;
     right: 10px;
     bottom: 10px;
-    gap: 0;
-  }
-
-  .lb-card-play-pill {
-    display: none;
+    gap: 6px;
   }
 
   .lb-card-title {
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 1.25;
   }
 
@@ -670,7 +665,7 @@
   }
 
   .lb-cta-btn {
-    height: 48px;
+    height: 50px;
     padding: 0 28px;
     font-size: 16px;
     gap: 8px;
@@ -680,7 +675,7 @@
     position: static;
     transform: rotate(-6deg);
     font-size: 20px;
-    margin-top: 6px;
+    margin-top: 10px;
   }
 
   .lb-arrow-bottom {
@@ -689,7 +684,7 @@
 
   .lb-carousel-pause-btn {
     position: static;
-    margin-top: 10px;
+    margin-top: 14px;
     height: 32px;
     padding: 0 12px;
     font-size: 12px;
