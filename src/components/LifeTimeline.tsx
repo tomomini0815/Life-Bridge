@@ -107,13 +107,11 @@ export function LifeTimeline() {
 
     return (
         <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
-            {/* Header: row 1 is the scenario switch as connected
-                underline tabs (one shared baseline, active tab gets
-                a deep-green underline). Row 2 is the action row:
-                add (filled main button) and the AI icon button,
-                right-aligned. */}
-            <div className="mb-6 space-y-2">
-                <div className="flex border-b border-[#d7e2c7] dark:border-slate-800" role="tablist" aria-label="シナリオ切替">
+            {/* Header: everything in one row — underline tabs on the
+                left (sharing the row's baseline), add (filled main
+                button) and the AI icon button at the right end. */}
+            <div className="mb-6 flex items-end gap-2 border-b border-[#d7e2c7] dark:border-slate-800">
+                <div className="flex min-w-0" role="tablist" aria-label="シナリオ切替">
                     {([
                         { value: 'current', label: '現状の未来' },
                         { value: 'ideal', label: '理想の未来' },
@@ -125,7 +123,7 @@ export function LifeTimeline() {
                             onClick={() => setScenario(option.value)}
                             aria-selected={scenario === option.value}
                             className={cn(
-                                "-mb-px flex-1 border-b-2 py-2.5 text-sm font-semibold transition-colors",
+                                "-mb-px whitespace-nowrap border-b-2 px-3 sm:px-4 py-2.5 text-sm font-semibold transition-colors",
                                 scenario === option.value
                                     ? "border-[#08482d] text-[#08482d] dark:border-emerald-400 dark:text-emerald-300"
                                     : "border-transparent text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100"
@@ -135,7 +133,7 @@ export function LifeTimeline() {
                         </button>
                     ))}
                 </div>
-                <div className="flex items-center justify-end gap-2">
+                <div className="ml-auto flex shrink-0 items-center gap-2 pb-1.5">
                     <button type="button" onClick={handleOpenAdd} className="btn-main shrink-0">
                         <Plus className="w-4 h-4" />
                         追加
@@ -194,37 +192,28 @@ export function LifeTimeline() {
                                         : "border-[#d7e2c7] dark:border-slate-800",
                                     event.status === 'completed' && "bg-[#fafcf7] dark:bg-slate-900/60"
                                 )}>
-                                    <div className="flex items-start gap-3">
-                                        <span className={cn(
-                                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-                                            event.status === 'completed' && "bg-[#dae7c7] text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300",
-                                            event.status === 'active' && "bg-[#f6ecd8] text-[#9a631d] dark:bg-amber-950 dark:text-amber-300",
-                                            event.status === 'future' && "bg-[#edf3e3] text-[#5e5e61] dark:bg-slate-800 dark:text-slate-300"
-                                        )}>
-                                            <IconComponent className="h-5 w-5" />
-                                        </span>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-2">
-                                                <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-foreground">
-                                                    {event.title}
-                                                </h3>
-                                                {event.status === 'completed' && (
-                                                    <span className="shrink-0 rounded-full bg-[#dae7c7] px-2 py-0.5 text-[10px] font-bold text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
-                                                )}
-                                                {event.status === 'active' && (
-                                                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#f6ecd8] px-2 py-0.5 text-[10px] font-bold text-[#9a631d] dark:bg-amber-950 dark:text-amber-300">
-                                                        <span className="h-1.5 w-1.5 rounded-full bg-[#b87a2b] animate-pulse" />
-                                                        現在
-                                                    </span>
-                                                )}
-                                                {event.status === 'future' && (
-                                                    <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
-                                                )}
-                                            </div>
-                                            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                                                {event.description}
-                                            </p>
-                                        </div>
+                                    <div className="flex items-center gap-2">
+                                        <IconComponent className={cn(
+                                            "h-5 w-5 shrink-0",
+                                            event.status === 'completed' && "text-[#08482d] dark:text-emerald-300",
+                                            event.status === 'active' && "text-[#9a631d] dark:text-amber-300",
+                                            event.status === 'future' && "text-[#5e5e61] dark:text-slate-400"
+                                        )} />
+                                        <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-foreground">
+                                            {event.title}
+                                        </h3>
+                                        {event.status === 'completed' && (
+                                            <span className="shrink-0 rounded-full bg-[#dae7c7] px-2 py-0.5 text-[10px] font-bold text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
+                                        )}
+                                        {event.status === 'active' && (
+                                            <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#f6ecd8] px-2 py-0.5 text-[10px] font-bold text-[#9a631d] dark:bg-amber-950 dark:text-amber-300">
+                                                <span className="h-1.5 w-1.5 rounded-full bg-[#b87a2b] animate-pulse" />
+                                                現在
+                                            </span>
+                                        )}
+                                        {event.status === 'future' && (
+                                            <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
+                                        )}
                                         <div className="flex shrink-0 gap-0.5">
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
@@ -242,6 +231,9 @@ export function LifeTimeline() {
                                             </button>
                                         </div>
                                     </div>
+                                    <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                                        {event.description}
+                                    </p>
 
                                     {/* Task progress */}
                                     {totalTasks > 0 && (
