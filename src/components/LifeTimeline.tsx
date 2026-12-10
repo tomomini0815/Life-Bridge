@@ -111,7 +111,7 @@ export function LifeTimeline() {
                 left (sharing the row's baseline), add (filled main
                 button) and the AI icon button at the right end. */}
             <div className="mb-6 flex items-end gap-2 border-b border-[#d7e2c7] dark:border-slate-800">
-                <div className="flex min-w-0" role="tablist" aria-label="シナリオ切替">
+                <div className="flex min-w-0 flex-1" role="tablist" aria-label="シナリオ切替">
                     {([
                         { value: 'current', label: '現状の未来' },
                         { value: 'ideal', label: '理想の未来' },
@@ -123,7 +123,7 @@ export function LifeTimeline() {
                             onClick={() => setScenario(option.value)}
                             aria-selected={scenario === option.value}
                             className={cn(
-                                "-mb-px whitespace-nowrap border-b-2 px-3 sm:px-4 py-2.5 text-sm font-semibold transition-colors",
+                                "-mb-px flex-1 whitespace-nowrap border-b-2 px-2 py-2.5 text-sm font-semibold transition-colors",
                                 scenario === option.value
                                     ? "border-[#08482d] text-[#08482d] dark:border-emerald-400 dark:text-emerald-300"
                                     : "border-transparent text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100"
@@ -134,7 +134,7 @@ export function LifeTimeline() {
                     ))}
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-2 pb-1.5">
-                    <button type="button" onClick={handleOpenAdd} className="btn-main shrink-0">
+                    <button type="button" onClick={handleOpenAdd} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-br from-[#0b5436] to-[#08482d] px-4 text-[13px] font-bold text-[#f5f8ef] shadow-sm transition-all hover:brightness-110 active:scale-[0.98]">
                         <Plus className="w-4 h-4" />
                         追加
                     </button>
