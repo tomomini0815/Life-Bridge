@@ -8,13 +8,15 @@ const getApiKey = () => {
     return key;
 };
 
-// gemini-1.5-flash was retired by Google (requests now return
-// 404 "models/gemini-1.5-flash is not found"), which broke every
-// AI feature including the timeline generator. Use a current model
-// and allow overriding it without a code change.
+// gemini-1.5-flash was retired by Google, and gemini-2.5-flash
+// returns 404 "no longer available to new users" for this project's
+// API key. Google's own error message for that key instructs to use
+// models/gemini-3.5-flash-lite, so that is the default. It can be
+// overridden without a code change via VITE_GEMINI_MODEL.
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 const getModelName = () => {
     const model = import.meta.env.VITE_GEMINI_MODEL;
-    if (!model || model === '') return 'gemini-2.5-flash';
+    if (!model || model === '') return FALLBACK_MODEL;
     return model;
 };
 
@@ -229,26 +231,37 @@ IMPORTANT RESPONSE GUIDELINES:
         if (!apiKey) throw new Error("API Key missing");
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel(
-            { model: getModelName() }
-        );
 
+        // The timeline prompt asks for 10-16 events with tasks.
+        // Without an explicit limit the JSON can be truncated
+        // mid-array and JSON.parse fails, so request full output.
+        const config: any = { maxOutputTokens: 8192 };
+        if (requireJson) {
+            config.responseMimeType = "application/json";
+        }
+
+        const req: any = {
+            contents: [{ role: 'user', parts: [{ text: systemInstruction ? `SYSTEM: ${systemInstruction}\n\nUSER: ${prompt}` : prompt }] }],
+            generationConfig: config
+        };
+
+        const primaryModel = getModelName();
         try {
-            // The timeline prompt asks for 10-16 events with tasks.
-            // Without an explicit limit the JSON can be truncated
-            // mid-array and JSON.parse fails, so request full output.
-            const config: any = { maxOutputTokens: 8192 };
-            if (requireJson) {
-                config.responseMimeType = "application/json";
-            }
-            
-            const req: any = {
-                contents: [{ role: 'user', parts: [{ text: systemInstruction ? `SYSTEM: ${systemInstruction}\n\nUSER: ${prompt}` : prompt }] }],
-                generationConfig: config
-            };
+            const model = genAI.getGenerativeModel({ model: primaryModel });
             const result = await model.generateContent(req);
             return result.response.text();
-        } catch (error) {
+        } catch (error: any) {
+            // If the configured model was retired or is not available
+            // to this API key (404), retry once with the fallback
+            // model Google currently directs new users to.
+            const message = String(error?.message || error || '');
+            const isModelUnavailable = message.includes('404') || message.toLowerCase().includes('not found') || message.includes('no longer available');
+            if (isModelUnavailable && primaryModel !== FALLBACK_MODEL) {
+                console.warn(`Gemini model ${primaryModel} unavailable, retrying with ${FALLBACK_MODEL}`);
+                const fallback = genAI.getGenerativeModel({ model: FALLBACK_MODEL });
+                const result = await fallback.generateContent(req);
+                return result.response.text();
+            }
             console.error("Gemini Generation Error:", error);
             throw error;
         }
