@@ -107,12 +107,13 @@ export function LifeTimeline() {
 
     return (
         <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
-            {/* Header: two tidy rows instead of one crowded row.
-                Row 1 is the scenario switch (bordered toggles,
-                full width, equal halves). Row 2 is the action row:
-                add (sub button) and the AI icon button, right-aligned. */}
+            {/* Header: row 1 is the scenario switch as connected
+                underline tabs (one shared baseline, active tab gets
+                a deep-green underline). Row 2 is the action row:
+                add (filled main button) and the AI icon button,
+                right-aligned. */}
             <div className="mb-6 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="flex border-b border-[#d7e2c7] dark:border-slate-800" role="tablist" aria-label="シナリオ切替">
                     {([
                         { value: 'current', label: '現状の未来' },
                         { value: 'ideal', label: '理想の未来' },
@@ -120,16 +121,22 @@ export function LifeTimeline() {
                         <button
                             key={option.value}
                             type="button"
+                            role="tab"
                             onClick={() => setScenario(option.value)}
-                            aria-pressed={scenario === option.value}
-                            className={cn("btn-toggle", scenario === option.value && "btn-toggle-active")}
+                            aria-selected={scenario === option.value}
+                            className={cn(
+                                "-mb-px flex-1 border-b-2 py-2.5 text-sm font-semibold transition-colors",
+                                scenario === option.value
+                                    ? "border-[#08482d] text-[#08482d] dark:border-emerald-400 dark:text-emerald-300"
+                                    : "border-transparent text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100"
+                            )}
                         >
                             {option.label}
                         </button>
                     ))}
                 </div>
                 <div className="flex items-center justify-end gap-2">
-                    <button type="button" onClick={handleOpenAdd} className="btn-sub shrink-0">
+                    <button type="button" onClick={handleOpenAdd} className="btn-main shrink-0">
                         <Plus className="w-4 h-4" />
                         追加
                     </button>
