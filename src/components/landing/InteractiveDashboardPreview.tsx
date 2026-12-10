@@ -343,7 +343,7 @@ export const InteractiveDashboardPreview: React.FC<InteractiveDashboardPreviewPr
                 LifeBridge Workspace — {scenario.label}
               </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dae7c7] text-[#08482d] text-xs font-semibold">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dae7c7] text-[#08482d] text-xs font-semibold whitespace-nowrap shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-[#08482d]" />
               AI ロードマップ同期中
             </span>

@@ -294,9 +294,9 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
               {/* Embedded Micro UI: Vertical Timeline */}
               <div className="rounded-2xl bg-[#f5f8ef] border border-[#08482d]/12 p-5 space-y-3.5">
                 {[
-                  { badge: '14日前', text: 'オンライン転出届・ライフライン手配', done: true },
-                  { badge: '当日', text: '婚姻届 / 出生届の提出', done: true },
-                  { badge: '+14日以内', text: '住民票・健康保険・児童手当を一括申請', done: false },
+                  { badge: '14日前', chunks: ['オンライン転出届・', 'ライフライン手配'], done: true },
+                  { badge: '当日', chunks: ['婚姻届 / ', '出生届の提出'], done: true },
+                  { badge: '+14日以内', chunks: ['住民票・健康保険・', '児童手当を一括申請'], done: false },
                 ].map((node, i) => (
                   <div key={node.badge} className="flex items-start gap-3">
                     <div className="flex flex-col items-center">
@@ -316,7 +316,11 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                         {node.badge}
                       </span>
                       <span className="text-xs sm:text-[13px] font-medium text-[#101410]">
-                        {node.text}
+                        {node.chunks.map((chunk) => (
+                          <span key={chunk} className="inline-block">
+                            {chunk}
+                          </span>
+                        ))}
                       </span>
                     </div>
                   </div>
@@ -479,7 +483,8 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 LifeBridge 導入後
               </span>
               <h3 className="lb-font-headline text-xl sm:text-2xl font-bold text-[#101410] mb-6">
-                30秒で全体像が整い、迷わず最短で完了
+                <span className="inline-block">30秒で全体像が整い、</span>
+                <span className="inline-block">迷わず最短で完了</span>
               </h3>
               <ul className="space-y-4">
                 {[
