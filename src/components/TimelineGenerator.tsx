@@ -14,7 +14,7 @@ import { NumericInput } from '@/components/ui/numeric-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { timelineService, UserInputForAI } from '@/services/TimelineService';
-import { Loader2, Sparkles } from 'lucide-react';
+import { ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface TimelineGeneratorProps {
@@ -52,9 +52,17 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" className="h-8 px-3.5 text-xs rounded-full border-[#e7d5b0] text-[#9a631d] bg-[#f6ecd8] hover:bg-[#efe1c2] hover:text-[#7c4e15] transition-colors font-semibold">
-                    <Sparkles className="w-3.5 h-3.5 mr-1.5" />
-                    AIで未来を描く
+                {/* AI entry as a gradient banner card, the pattern
+                    popular apps use for their headline AI feature. */}
+                <Button className="flex h-auto w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#08482d] to-[#0d6e42] px-4 py-3.5 text-left text-white shadow-sm transition-opacity hover:opacity-95">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/20">
+                        <Sparkles className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold leading-tight">AIで未来を描く</span>
+                        <span className="mt-0.5 block text-[11px] leading-tight text-white/80">3つの質問に答えるだけで、未来のイベントを自動作成</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-white/70" />
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">

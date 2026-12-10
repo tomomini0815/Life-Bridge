@@ -107,106 +107,145 @@ export function LifeTimeline() {
     };
 
     return (
-        <div className="relative py-2 sm:py-3 px-1 sm:px-6">
-            {/* Header Actions: one slim row — scenario switch + actions */}
-            <div className="mb-6 flex flex-wrap justify-between items-center gap-2">
-                <Tabs value={scenario} onValueChange={(v) => setScenario(v as TimelineScenario)} className="w-auto">
-                    <TabsList className="inline-flex gap-0.5 h-auto p-0.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
-                        <TabsTrigger value="current" className="rounded-full border-b-0 h-7 px-3 text-xs font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">現状の未来</TabsTrigger>
-                        <TabsTrigger value="ideal" className="rounded-full border-b-0 h-7 px-3 text-xs font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">理想の未来</TabsTrigger>
+        <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
+            {/* Header: iOS-style segmented control + round add button,
+                like popular schedule apps. AI generation is the banner
+                card below it. */}
+            <div className="mb-3 flex items-center gap-2">
+                <Tabs value={scenario} onValueChange={(v) => setScenario(v as TimelineScenario)} className="flex-1 min-w-0">
+                    <TabsList className="grid w-full grid-cols-2 gap-1 h-9 p-1 rounded-full bg-[#e8ecdd] dark:bg-slate-800 border-0">
+                        <TabsTrigger value="current" className="rounded-full border-b-0 h-7 text-[13px] font-semibold text-[#5e5e61] dark:text-slate-400 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 data-[state=active]:shadow-sm">現状の未来</TabsTrigger>
+                        <TabsTrigger value="ideal" className="rounded-full border-b-0 h-7 text-[13px] font-semibold text-[#5e5e61] dark:text-slate-400 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-900 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 data-[state=active]:shadow-sm">理想の未来</TabsTrigger>
                     </TabsList>
                 </Tabs>
-
-                <div className="flex items-center gap-1.5">
-                    <TimelineGenerator onGenerate={loadEvents} />
-                    <Button onClick={handleOpenAdd} className="rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] font-semibold h-8 px-3.5 text-xs shadow-none">
-                        <Plus className="w-3.5 h-3.5 mr-1" />
-                        追加
-                    </Button>
-                </div>
+                <Button
+                    onClick={handleOpenAdd}
+                    variant="outline"
+                    aria-label="イベントを追加"
+                    className="h-9 w-9 shrink-0 rounded-full border-[#d7e2c7] dark:border-slate-700 bg-white dark:bg-slate-900 p-0 text-[#08482d] dark:text-emerald-300 hover:bg-[#f2f6ea] shadow-none"
+                >
+                    <Plus className="w-4 h-4" />
+                </Button>
             </div>
 
-            {/* Central Line */}
-            <div className="absolute left-[29px] md:left-1/2 top-16 bottom-0 w-0.5 bg-gradient-to-b from-[#e7d5b0] via-[#b87a2b]/60 to-[#f6ecd8] dark:from-amber-900 dark:via-amber-700 dark:to-amber-900" />
+            <div className="mb-6">
+                <TimelineGenerator onGenerate={loadEvents} />
+            </div>
 
-            <div className="space-y-10 min-h-[300px]">
+            {/* Event feed: single left rail with a date column and
+                full-width cards — the schedule-view pattern used by
+                popular calendar / life-log apps. Replaces the old
+                center-line zigzag, which was hard to scan. */}
+            <div className="min-h-[300px]">
                 {events.length === 0 ? (
-                    <div className="text-center py-12 text-muted-foreground animate-fade-in">
-                        <p>イベントが登録されていません。</p>
-                        <p className="text-sm mt-2">「AIで未来を描く」から、あなたの未来をシミュレーションしてみましょう。</p>
+                    <div className="text-center py-14 animate-fade-in">
+                        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#eef4e2] dark:bg-slate-800">
+                            <Calendar className="h-6 w-6 text-[#08482d] dark:text-emerald-300" />
+                        </div>
+                        <p className="text-sm font-semibold text-[#101410] dark:text-slate-100">まだイベントがありません</p>
+                        <p className="mx-auto mt-1 max-w-[280px] text-xs leading-relaxed text-muted-foreground">
+                            上の「AIで未来を描く」から、あなたの未来をシミュレーションしてみましょう。
+                        </p>
                     </div>
                 ) : (
-                    events.map((event, index) => {
-                        const isLeft = index % 2 === 0;
+                    events.map((event) => {
                         const IconComponent = ICON_MAP[event.iconName] || Star;
+                        const totalTasks = event.tasks?.length ?? 0;
+                        const doneTasks = event.tasks?.filter((t) => t.completed).length ?? 0;
+                        const taskPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
                         return (
-                            <div
-                                key={event.id}
-                                className={cn(
-                                    "relative flex items-start md:items-center group min-h-[120px]",
-                                )}
-                            >
-                                {/* Dot on Line */}
-                                <div className={cn(
-                                    "absolute left-[20px] md:left-1/2 -translate-x-1/2 w-5 h-5 rounded-full border-4 z-10 transition-all duration-500",
-                                    event.status === 'completed' ? "bg-[#b87a2b] border-[#f6ecd8]" :
-                                        event.status === 'active' ? "bg-yellow-400 border-yellow-200 scale-125 shadow-[0_0_15px_rgba(250,204,21,0.6)] animate-pulse-soft" :
-                                            "bg-slate-200 border-slate-100 dark:bg-slate-700 dark:border-slate-600"
-                                )} />
-
-                                {/* Content Card */}
-                                <div className={cn(
-                                    "ml-16 md:ml-0 w-full md:w-[45%] bg-white/60 dark:bg-black/40 backdrop-blur-md p-5 rounded-2xl border border-white/40 dark:border-white/10 shadow-sm hover:shadow-lg transition-all duration-300 group/card",
-                                    isLeft ? "md:mr-auto md:pr-8" : "md:ml-auto md:pl-8",
-                                    event.status === 'active' && "border-yellow-400/50 bg-yellow-50/30 dark:bg-yellow-900/10 ring-1 ring-yellow-400/30"
-                                )}>
-                                    <div className="absolute top-3 right-3 flex gap-1.5 opacity-100 md:opacity-0 md:group-hover/card:opacity-100 transition-opacity">
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
-                                            className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
-                                        >
-                                            <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-                                        </button>
-                                        <button
-                                            onClick={(e) => { e.stopPropagation(); handleDelete(event.id); }}
-                                            className="p-1.5 rounded-full bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors"
-                                        >
-                                            <Trash2 className="w-3.5 h-3.5 text-red-500" />
-                                        </button>
-                                    </div>
-
-                                    <div className="flex items-start justify-between mb-2">
-                                        <span className={cn(
-                                            "text-sm font-bold px-2 py-0.5 rounded-md",
-                                            event.status === 'future' ? "text-muted-foreground bg-[#edf3e3] dark:bg-slate-800" : "text-[#9a631d] bg-[#f6ecd8] dark:text-amber-300 dark:bg-amber-950/50"
-                                        )}>
-                                            {event.year}
-                                        </span>
-                                        {event.status === 'active' && (
-                                            <span className="flex items-center text-xs font-bold text-yellow-600 dark:text-yellow-400 animate-pulse mr-8">
-                                                <Star className="w-3 h-3 mr-1 fill-yellow-400" />
-                                                NOW
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <h3 className="text-lg font-bold flex items-center gap-2 mb-2 text-foreground pr-8">
-                                        <IconComponent className={cn(
-                                            "w-5 h-5",
-                                            event.status === 'future' ? "text-muted-foreground" : "text-[#9a631d]"
-                                        )} />
-                                        {event.title}
-                                    </h3>
-
-                                    <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                                        {event.description}
+                            <div key={event.id} className="flex gap-3">
+                                {/* Date column */}
+                                <div className="w-[52px] shrink-0 pt-4 text-right">
+                                    <p className="text-[15px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100">
+                                        {event.year}
                                     </p>
+                                </div>
+
+                                {/* Rail */}
+                                <div className="flex w-4 shrink-0 flex-col items-center">
+                                    <span className={cn(
+                                        "mt-[17px] h-2.5 w-2.5 shrink-0 rounded-full ring-4",
+                                        event.status === 'completed' && "bg-[#2f9e44] ring-[#e6f4ea] dark:ring-emerald-950",
+                                        event.status === 'active' && "bg-amber-400 ring-amber-100 dark:ring-amber-950",
+                                        event.status === 'future' && "bg-[#c3cdb2] ring-[#eef2e4] dark:bg-slate-600 dark:ring-slate-800"
+                                    )} />
+                                    <span className="mt-1.5 w-px flex-1 bg-[#dfe5d2] dark:bg-slate-700" />
+                                </div>
+
+                                {/* Card */}
+                                <div className={cn(
+                                    "mb-4 min-w-0 flex-1 rounded-2xl border bg-white p-4 shadow-[0_1px_2px_rgba(16,20,16,0.05)] dark:bg-slate-900",
+                                    event.status === 'active'
+                                        ? "border-amber-300/70 ring-1 ring-amber-200 dark:border-amber-800 dark:ring-amber-900"
+                                        : "border-[#e3e9d5] dark:border-slate-800",
+                                    event.status === 'completed' && "bg-[#fbfcf8] dark:bg-slate-900/60"
+                                )}>
+                                    <div className="flex items-start gap-3">
+                                        <span className={cn(
+                                            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+                                            event.status === 'completed' && "bg-[#e6f4ea] text-[#1e7a34] dark:bg-emerald-950 dark:text-emerald-300",
+                                            event.status === 'active' && "bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-300",
+                                            event.status === 'future' && "bg-[#eef2e4] text-[#6b7c4e] dark:bg-slate-800 dark:text-slate-300"
+                                        )}>
+                                            <IconComponent className="h-5 w-5" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2">
+                                                <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-foreground">
+                                                    {event.title}
+                                                </h3>
+                                                {event.status === 'completed' && (
+                                                    <span className="shrink-0 rounded-full bg-[#e6f4ea] px-2 py-0.5 text-[10px] font-bold text-[#1e7a34] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
+                                                )}
+                                                {event.status === 'active' && (
+                                                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                                                        現在
+                                                    </span>
+                                                )}
+                                                {event.status === 'future' && (
+                                                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">予定</span>
+                                                )}
+                                            </div>
+                                            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+                                                {event.description}
+                                            </p>
+                                        </div>
+                                        <div className="flex shrink-0 gap-0.5">
+                                            <button
+                                                onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
+                                                aria-label="イベントを編集"
+                                                className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                                            >
+                                                <Pencil className="h-3.5 w-3.5" />
+                                            </button>
+                                            <button
+                                                onClick={(e) => { e.stopPropagation(); handleDelete(event.id); }}
+                                                aria-label="イベントを削除"
+                                                className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950"
+                                            >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {/* Task progress */}
+                                    {totalTasks > 0 && (
+                                        <div className="mb-1 mt-3 flex items-center gap-2">
+                                            <span className="text-[11px] font-semibold text-muted-foreground">タスク</span>
+                                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#edf3e3] dark:bg-slate-800">
+                                                <div className="h-full rounded-full bg-[#2f9e44] transition-all duration-500" style={{ width: `${taskPct}%` }} />
+                                            </div>
+                                            <span className="text-[11px] tabular-nums text-muted-foreground">{doneTasks}/{totalTasks}</span>
+                                        </div>
+                                    )}
 
                                     {/* Tasks List */}
-                                    <div className="space-y-2">
+                                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
                                         {event.tasks && event.tasks.length > 0 && event.tasks.map((task) => (
-                                            <div key={task.id} className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-3 border border-slate-100 dark:border-slate-700/50">
+                                            <div key={task.id} className="py-2.5">
                                                 <div className="flex items-start gap-3">
                                                     <button
                                                         onClick={() => onToggleTask(event.id, task.id)}
