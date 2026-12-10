@@ -139,15 +139,16 @@ export function DashboardHome({
     allEvents[0];
 
   return (
-    <div className="space-y-4 animate-fade-in max-w-none mx-auto pb-6">
-      {/* Top Controls: Mobile-optimized 2-col pill tabs + 2-col quick actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="grid grid-cols-2 sm:inline-flex items-center p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 w-full sm:w-auto">
+    <div className="space-y-3 animate-fade-in max-w-none mx-auto pb-6">
+      {/* Top Controls: one slim row. Quick actions belong to the overview
+          tab, so they are hidden on the timeline tab to keep it compact. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center p-0.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
           <button
             type="button"
             onClick={() => setActiveTab('overview')}
             className={cn(
-              'h-8 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap',
+              'h-7 px-3 rounded-full text-xs font-semibold transition-colors whitespace-nowrap',
               activeTab === 'overview'
                 ? 'bg-[#08482d] text-[#f5f8ef]'
                 : 'text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100'
@@ -161,7 +162,7 @@ export function DashboardHome({
               type="button"
               onClick={() => setActiveTab('timeline')}
               className={cn(
-                'h-8 px-3 sm:px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap',
+                'h-7 px-3 rounded-full text-xs font-semibold transition-colors whitespace-nowrap',
                 activeTab === 'timeline'
                   ? 'bg-[#08482d] text-[#f5f8ef]'
                   : 'text-[#5e5e61] dark:text-slate-400 hover:text-[#101410] dark:hover:text-slate-100'
@@ -172,22 +173,24 @@ export function DashboardHome({
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => onNavigate('simulator')}
-            className="h-9 sm:h-8 px-3 sm:px-3.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs sm:text-[13px] font-semibold transition-colors truncate"
-          >
-            給付金試算
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('scheduler')}
-            className="h-9 sm:h-8 px-3 sm:px-3.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs sm:text-[13px] font-semibold transition-colors truncate"
-          >
-            逆算スケジュール
-          </button>
-        </div>
+        {activeTab === 'overview' && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('simulator')}
+              className="h-7 px-3 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs font-semibold transition-colors"
+            >
+              給付金試算
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('scheduler')}
+              className="h-7 px-3 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs font-semibold transition-colors"
+            >
+              逆算スケジュール
+            </button>
+          </div>
+        )}
       </div>
 
       {activeTab === 'overview' ? (
@@ -669,12 +672,14 @@ export function DashboardHome({
           </section>
         </>
       ) : (
-        <div className="min-h-[500px]">
-          <div className="text-center mb-8 animate-fade-in">
-            <h2 className="text-2xl font-bold text-[#101410] dark:text-slate-100 tracking-[-0.025em]">
+        <div className="min-h-[400px]">
+          {/* Slim heading: the tab above already names this view, so
+              keep this to a single quiet line instead of a hero block. */}
+          <div className="flex items-baseline gap-2 mb-2 animate-fade-in">
+            <h2 className="text-base font-bold text-[#101410] dark:text-slate-100">
               人生のタイムライン
             </h2>
-            <p className="text-sm text-[#5e5e61] dark:text-slate-400 mt-1">
+            <p className="text-xs text-[#5e5e61] dark:text-slate-400">
               あなたとLifeBridgeが歩んだ軌跡
             </p>
           </div>

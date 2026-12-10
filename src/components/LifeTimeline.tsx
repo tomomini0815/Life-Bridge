@@ -107,31 +107,31 @@ export function LifeTimeline() {
     };
 
     return (
-        <div className="relative py-4 sm:py-8 px-1 sm:px-6">
-            {/* Header Actions */}
-            <div className="mb-8 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
-                <Tabs value={scenario} onValueChange={(v) => setScenario(v as TimelineScenario)} className="w-full sm:w-auto">
-                    <TabsList className="grid w-full sm:inline-grid grid-cols-2 gap-1 h-auto p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
-                        <TabsTrigger value="current" className="rounded-full border-b-0 h-8 py-1.5 px-3 sm:px-4 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">現状の未来</TabsTrigger>
-                        <TabsTrigger value="ideal" className="rounded-full border-b-0 h-8 py-1.5 px-3 sm:px-4 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">理想の未来</TabsTrigger>
+        <div className="relative py-2 sm:py-3 px-1 sm:px-6">
+            {/* Header Actions: one slim row — scenario switch + actions */}
+            <div className="mb-6 flex flex-wrap justify-between items-center gap-2">
+                <Tabs value={scenario} onValueChange={(v) => setScenario(v as TimelineScenario)} className="w-auto">
+                    <TabsList className="inline-flex gap-0.5 h-auto p-0.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                        <TabsTrigger value="current" className="rounded-full border-b-0 h-7 px-3 text-xs font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">現状の未来</TabsTrigger>
+                        <TabsTrigger value="ideal" className="rounded-full border-b-0 h-7 px-3 text-xs font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]">理想の未来</TabsTrigger>
                     </TabsList>
                 </Tabs>
 
-                <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                <div className="flex items-center gap-1.5">
                     <TimelineGenerator onGenerate={loadEvents} />
-                    <Button onClick={handleOpenAdd} className="w-full sm:w-auto rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] font-semibold h-10 px-5 shadow-none">
-                        <Plus className="w-4 h-4 mr-1.5" />
+                    <Button onClick={handleOpenAdd} className="rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] font-semibold h-8 px-3.5 text-xs shadow-none">
+                        <Plus className="w-3.5 h-3.5 mr-1" />
                         追加
                     </Button>
                 </div>
             </div>
 
             {/* Central Line */}
-            <div className="absolute left-[29px] md:left-1/2 top-32 bottom-0 w-0.5 bg-gradient-to-b from-[#e7d5b0] via-[#b87a2b]/60 to-[#f6ecd8] dark:from-amber-900 dark:via-amber-700 dark:to-amber-900" />
+            <div className="absolute left-[29px] md:left-1/2 top-16 bottom-0 w-0.5 bg-gradient-to-b from-[#e7d5b0] via-[#b87a2b]/60 to-[#f6ecd8] dark:from-amber-900 dark:via-amber-700 dark:to-amber-900" />
 
-            <div className="space-y-16 min-h-[400px]">
+            <div className="space-y-10 min-h-[300px]">
                 {events.length === 0 ? (
-                    <div className="text-center py-20 text-muted-foreground animate-fade-in">
+                    <div className="text-center py-12 text-muted-foreground animate-fade-in">
                         <p>イベントが登録されていません。</p>
                         <p className="text-sm mt-2">「AIで未来を描く」から、あなたの未来をシミュレーションしてみましょう。</p>
                     </div>
@@ -325,7 +325,7 @@ export function LifeTimeline() {
             </div>
 
             {/* Footer */}
-            <div className="text-center mt-12 animate-fade-in">
+            <div className="text-center mt-8 animate-fade-in">
                 <p className="text-sm text-muted-foreground italic font-medium">
                     To be continued... and LifeBridge is always with you.
                 </p>

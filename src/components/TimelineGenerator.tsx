@@ -52,8 +52,8 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" className="rounded-full border-[#e7d5b0] text-[#9a631d] bg-[#f6ecd8] hover:bg-[#efe1c2] hover:text-[#7c4e15] transition-colors font-semibold">
-                    <Sparkles className="w-4 h-4 mr-2" />
+                <Button variant="outline" className="h-8 px-3.5 text-xs rounded-full border-[#e7d5b0] text-[#9a631d] bg-[#f6ecd8] hover:bg-[#efe1c2] hover:text-[#7c4e15] transition-colors font-semibold">
+                    <Sparkles className="w-3.5 h-3.5 mr-1.5" />
                     AIで未来を描く
                 </Button>
             </DialogTrigger>
