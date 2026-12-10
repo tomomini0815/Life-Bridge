@@ -1,4 +1,4 @@
-import{r as a}from"./react-vendor-D8RT7qe2.js";
+import{r as a}from"./react-vendor-DveazGXQ.js";
 /**
  * @license lucide-react v0.462.0 - ISC
  *
