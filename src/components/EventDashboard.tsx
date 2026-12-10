@@ -77,10 +77,10 @@ export function EventDashboard({
   );
 
   const filters: { value: FilterType; label: string }[] = [
-    { value: 'all', label: `すべて (${filteredTasksByGroup.length})` },
-    { value: 'government', label: `行政 (${categoryCounts.government})` },
-    { value: 'benefit', label: `給付金 (${categoryCounts.benefit})` },
-    { value: 'private', label: `民間 (${categoryCounts.private})` },
+    { value: 'all', label: 'すべて' },
+    { value: 'government', label: '行政' },
+    { value: 'benefit', label: '給付金' },
+    { value: 'private', label: '民間' },
   ];
 
   return (
@@ -170,77 +170,115 @@ export function EventDashboard({
         </div>
       </div>
 
-      {/* Group Tabs + Filter & View Switcher (Mobile-optimized) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          {event.taskGroups && (
-            <div className="grid grid-cols-2 sm:inline-flex p-1 bg-white dark:bg-slate-900 rounded-full border border-[#d7e2c7] dark:border-slate-800 w-full sm:w-auto">
-              {event.taskGroups.map((group) => (
+      {/*
+        Controls hierarchy (one form per role, per docs/button-system.md):
+        1. Group switch （購入/売却） = primary content switch -> underline tabs
+        2. Category filter = selection chips (soft-mint fill when active)
+        3. View toggle （一覧/時系列） = display mode -> compact segmented
+      */}
+      <div className="space-y-3">
+        {event.taskGroups && (
+          <div
+            role="tablist"
+            aria-label="グループ切替"
+            className="flex items-stretch border-b border-[#d7e2c7] dark:border-slate-800"
+          >
+            {event.taskGroups.map((group) => {
+              const active = activeGroupId === group.id;
+              return (
                 <button
                   key={group.id}
                   type="button"
+                  role="tab"
+                  aria-selected={active}
                   onClick={() => setActiveGroupId(group.id)}
                   className={cn(
-                    'px-3 sm:px-4 py-1.5 rounded-full text-xs font-semibold transition-colors',
-                    activeGroupId === group.id
-                      ? 'bg-[#08482d] text-[#f5f8ef]'
-                      : 'text-[#5e5e61] hover:text-[#101410]'
+                    'relative flex-1 sm:flex-none sm:px-6 h-11 text-[15px] font-bold tracking-[-0.01em] transition-colors',
+                    active
+                      ? 'text-[#08482d] dark:text-emerald-300'
+                      : 'text-[#8a9186] hover:text-[#101410] dark:hover:text-slate-100'
                   )}
                 >
                   {group.title}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute left-0 right-0 -bottom-px h-[2.5px] rounded-full bg-[#08482d] dark:bg-emerald-400 transition-opacity',
+                      active ? 'opacity-100' : 'opacity-0'
+                    )}
+                  />
                 </button>
-              ))}
-            </div>
-          )}
-
-          <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 bg-white dark:bg-slate-900 p-1 rounded-full border border-[#d7e2c7] dark:border-slate-800 w-full sm:w-auto">
-            {filters.map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                onClick={() => setFilter(f.value)}
-                className={cn(
-                  'px-2 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap text-center truncate',
-                  filter === f.value
-                    ? 'bg-[#08482d] text-[#f5f8ef]'
-                    : 'text-[#5e5e61] hover:bg-[#edf3e3] hover:text-[#101410]'
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
+              );
+            })}
           </div>
-        </div>
+        )}
 
-        <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 rounded-full border border-[#d7e2c7] dark:border-slate-800 w-full sm:w-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => setView('list')}
-            className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors',
-              view === 'list'
-                ? 'bg-[#08482d] text-[#f5f8ef]'
-                : 'text-[#5e5e61] hover:text-[#101410]'
-            )}
-            title="2カラム一覧表示"
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="カテゴリで絞り込み">
+            {filters.map((f) => {
+              const active = filter === f.value;
+              const count = f.value === 'all'
+                ? filteredTasksByGroup.length
+                : categoryCounts[f.value as keyof typeof categoryCounts];
+              return (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(f.value)}
+                  className={cn(
+                    'h-9 px-3 rounded-full border text-[12.5px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors',
+                    active
+                      ? 'bg-[#dae7c7] border-[#b9d19b] text-[#08482d]'
+                      : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 text-[#5e5e61] hover:border-[#b9d19b] hover:text-[#101410] dark:hover:text-slate-100',
+                    count === 0 && !active && 'opacity-55'
+                  )}
+                >
+                  {f.label}
+                  <span className={cn('text-[11px] tabular-nums', active ? 'text-[#08482d]/60' : 'text-[#9aa79a]')}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className="ml-auto inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[#edf3e3] dark:bg-slate-800 shrink-0"
+            role="group"
+            aria-label="表示切替"
           >
-            <ListTodo className="w-3.5 h-3.5" />
-            一覧
-          </button>
-          <button
-            type="button"
-            onClick={() => setView('timeline')}
-            className={cn(
-              'px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors',
-              view === 'timeline'
-                ? 'bg-[#08482d] text-[#f5f8ef]'
-                : 'text-[#5e5e61] hover:text-[#101410]'
-            )}
-            title="タイムライン表示"
-          >
-            <Clock className="w-3.5 h-3.5" />
-            時系列
-          </button>
+            <button
+              type="button"
+              aria-pressed={view === 'list'}
+              onClick={() => setView('list')}
+              className={cn(
+                'h-8 px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-all',
+                view === 'list'
+                  ? 'bg-white dark:bg-slate-900 text-[#08482d] dark:text-emerald-300 shadow-[0_1px_4px_rgba(8,72,45,0.14)]'
+                  : 'text-[#7c8578] hover:text-[#101410] dark:hover:text-slate-100'
+              )}
+              title="2カラム一覧表示"
+            >
+              <ListTodo className="w-3.5 h-3.5" />
+              一覧
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === 'timeline'}
+              onClick={() => setView('timeline')}
+              className={cn(
+                'h-8 px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-all',
+                view === 'timeline'
+                  ? 'bg-white dark:bg-slate-900 text-[#08482d] dark:text-emerald-300 shadow-[0_1px_4px_rgba(8,72,45,0.14)]'
+                  : 'text-[#7c8578] hover:text-[#101410] dark:hover:text-slate-100'
+              )}
+              title="タイムライン表示"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              時系列
+            </button>
+          </div>
         </div>
       </div>
 
