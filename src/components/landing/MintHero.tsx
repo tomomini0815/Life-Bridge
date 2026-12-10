@@ -306,11 +306,9 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
 
         {/* Subline */}
         <p ref={sublineRef} className="lb-subline">
-          結婚・出産・引越し・転職・起業などの複雑な行政手続きを、
-          <br />
-          AIがあなた専用のロードマップに瞬時に整理。
-          <br />
-          受け取れる給付金も、大切な期限も、もう見落としません。
+          <span className="lb-subline-line">結婚・出産・引越し・転職・起業などの複雑な行政手続きを、</span>
+          <span className="lb-subline-line">AIがあなた専用のロードマップに瞬時に整理。</span>
+          <span className="lb-subline-line">受け取れる給付金も、大切な期限も、もう見落としません。</span>
         </p>
 
         {/* "//" doodle at (263, 377) */}
