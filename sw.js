@@ -67,6 +67,13 @@ self.addEventListener('push', (event) => {
     data: { url: data.url || '/dashboard' },
   };
 
+  // Merge key matching the in-app local log entry for the same
+  // delivery (tag + local day; see notificationDedupe.ts), so
+  // the bell inbox shows one entry per event even when both the
+  // local reminder and this push fired.
+  const now = new Date();
+  const mergeKey = `${options.tag}:${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
   event.waitUntil(
     self.registration.showNotification(title, options).then(
       () => recordPushLog({
@@ -76,6 +83,7 @@ self.addEventListener('push', (event) => {
         title,
         body: options.body,
         status: 'shown',
+        mergeKey,
       }),
       (err) => recordPushLog({
         id: `push-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -85,6 +93,7 @@ self.addEventListener('push', (event) => {
         body: options.body,
         status: 'failed',
         reason: '端末に通知を表示できませんでした',
+        mergeKey,
       }).then(() => { throw err; })
     )
   );
