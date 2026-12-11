@@ -428,12 +428,25 @@ export function ReminderSettings() {
                                     <span className="whitespace-nowrap">使えるようになります。</span>
                                 </>
                             ) : flowState === 'unsupported' ? (
-                                <>
-                                    <span className="whitespace-nowrap">この開き方では</span>
-                                    <span className="whitespace-nowrap">通知が使えません。</span>
-                                    <span className="whitespace-nowrap">下の手順で</span>
-                                    <span className="whitespace-nowrap">開き直してください。</span>
-                                </>
+                                env.isIOS && !env.isStandalone ? (
+                                    <>
+                                        <span className="whitespace-nowrap">iPhoneでは、</span>
+                                        <span className="whitespace-nowrap">ホーム画面のアイコンから</span>
+                                        <span className="whitespace-nowrap">開かないと</span>
+                                        <span className="whitespace-nowrap">通知が届きません。</span>
+                                        <span className="whitespace-nowrap">下の手順で</span>
+                                        <span className="whitespace-nowrap">ホーム画面に</span>
+                                        <span className="whitespace-nowrap">追加してください。</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="whitespace-nowrap">このブラウザでは</span>
+                                        <span className="whitespace-nowrap">通知を</span>
+                                        <span className="whitespace-nowrap">受け取れません。</span>
+                                        <span className="whitespace-nowrap">下の案内で</span>
+                                        <span className="whitespace-nowrap">開き直してください。</span>
+                                    </>
+                                )
                             ) : (
                                 <>
                                     <span className="whitespace-nowrap">下のボタン1つで完了します。</span>
@@ -485,7 +498,7 @@ export function ReminderSettings() {
                                     {deniedSteps.map((text, i) => (
                                         <li key={i} className="flex gap-2.5 text-sm text-[#101410] dark:text-slate-100">
                                             <span className="w-5 h-5 rounded-full bg-[#08482d] text-[#f5f8ef] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
-                                            <span className="min-w-0">{text}</span>
+                                            <span className="min-w-0 flex-1 break-words">{text}</span>
                                         </li>
                                     ))}
                                 </ol>
@@ -509,10 +522,12 @@ export function ReminderSettings() {
                                             <span className="whitespace-nowrap">ホーム画面に追加が必要です</span>
                                         </h3>
                                         <p className="text-sm text-[#5e5e61] dark:text-slate-400 mb-3">
-                                            <span className="whitespace-nowrap">iPhoneでは、ブラウザのままでは</span>
-                                            <span className="whitespace-nowrap">通知を受け取れません。</span>
-                                            <span className="whitespace-nowrap">ホーム画面に追加したアプリから</span>
-                                            <span className="whitespace-nowrap">開くと使えるようになります。</span>
+                                            <span className="whitespace-nowrap">Safariのままでは</span>
+                                            <span className="whitespace-nowrap">通知を</span>
+                                            <span className="whitespace-nowrap">受け取れません。</span>
+                                            <span className="whitespace-nowrap">ホーム画面に追加して、</span>
+                                            <span className="whitespace-nowrap">そのアイコンから開くと</span>
+                                            <span className="whitespace-nowrap">使えるようになります。</span>
                                         </p>
                                         <ol className="space-y-2">
                                             {[
@@ -523,8 +538,8 @@ export function ReminderSettings() {
                                             ].map((text, i) => (
                                                 <li key={i} className="flex gap-2.5 text-sm text-[#101410] dark:text-slate-100">
                                                     <span className="w-5 h-5 rounded-full bg-[#08482d] text-[#f5f8ef] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
-                                                    <span className="min-w-0 flex items-center gap-1.5">
-                                                        {i === 0 && <Share className="w-4 h-4 text-[#08482d] dark:text-emerald-300 shrink-0" />}
+                                                    <span className="min-w-0 flex-1 break-words">
+                                                        {i === 0 && <Share className="w-4 h-4 text-[#08482d] dark:text-emerald-300 inline-block align-[-2px] mr-1.5" />}
                                                         {text}
                                                     </span>
                                                 </li>
@@ -796,9 +811,9 @@ export function ReminderSettings() {
                                             <p className="text-sm font-bold text-[#101410] dark:text-slate-100 break-words">
                                                 {event?.title}
                                             </p>
-                                            <p className="text-[11px] text-[#5e5e61] dark:text-slate-400">
-                                                <span className="whitespace-nowrap">{anchorLabel}・</span>
-                                                <span className="whitespace-nowrap">期限のある手続き{count}件</span>
+                                            <p className="text-[11px] text-[#5e5e61] dark:text-slate-400 break-words">
+                                                {anchorLabel}
+                                                <span className="block whitespace-nowrap">期限のある手続き{count}件</span>
                                             </p>
                                         </div>
                                         <input
@@ -806,7 +821,7 @@ export function ReminderSettings() {
                                             aria-label={`${event?.title}の${anchorLabel}`}
                                             value={anchors[eventId] ?? ''}
                                             onChange={(e) => handleAnchorChange(eventId, e.target.value)}
-                                            className="shrink-0 h-10 px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-[#d7e2c7] dark:border-slate-700 text-sm text-[#101410] dark:text-slate-100 focus:outline-none focus:border-[#08482d] focus:ring-2 focus:ring-[#08482d]/20"
+                                            className="shrink-0 w-[136px] max-w-[44vw] min-w-0 h-10 px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-[#d7e2c7] dark:border-slate-700 text-sm text-[#101410] dark:text-slate-100 focus:outline-none focus:border-[#08482d] focus:ring-2 focus:ring-[#08482d]/20"
                                         />
                                     </div>
                                 );
@@ -944,12 +959,12 @@ export function ReminderSettings() {
                                         key={group.id}
                                         className="p-4 rounded-xl bg-muted/30 border border-border/50"
                                     >
-                                        <div className="flex items-start justify-between">
-                                            <div className="flex-1">
-                                                <h3 className="font-bold text-foreground mb-1">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="flex-1 min-w-0">
+                                                <h3 className="font-bold text-foreground mb-1 break-words">
                                                     {group.title}
                                                 </h3>
-                                                <p className="text-sm text-muted-foreground mb-2">
+                                                <p className="text-sm text-muted-foreground mb-2 break-words">
                                                     {group.type === 'task' && group.deadlineDate
                                                         ? `手続きの期限: ${new Date(`${group.deadlineDate}T00:00:00`).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })}（${group.deadline}）`
                                                         : `期限: ${group.deadline}`}
