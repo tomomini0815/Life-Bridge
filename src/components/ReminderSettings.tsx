@@ -327,18 +327,20 @@ export function ReminderSettings() {
 
     // Where OS notifications actually appear on this device —
     // the question Era asked when she only heard a sound.
-    const whereText = env.isIOS || env.isAndroid
-        ? '画面の上から下にスワイプした通知欄'
+    // Chunked at phrase units so no single nowrap span can
+    // overflow the box on narrow phones.
+    const whereChunks = env.isIOS || env.isAndroid
+        ? ['画面の上から下に', 'スワイプした通知欄に']
         : env.isMac
-            ? '画面の右上'
+            ? ['画面の右上に']
             : env.isWindows
-                ? '画面の右下'
-                : '端末の通知欄';
-    const whereHint = env.isMac
-        ? '見逃したら右上の日時をクリック。'
+                ? ['画面の右下に']
+                : ['端末の通知欄に'];
+    const whereHintChunks = env.isMac
+        ? ['見逃したら', '右上の日時をクリック。']
         : env.isWindows
-            ? '見逃したら時計の横のベルをクリック。'
-            : '';
+            ? ['見逃したら', '時計の横のベルをクリック。']
+            : [];
 
     // Plain-language recovery steps for the blocked state,
     // specific to the detected browser/OS.
@@ -408,25 +410,37 @@ export function ReminderSettings() {
                         banners + dead toggle + separate test row,
                         which left the user to guess the order and
                         where notification text appears. */}
+                    {/* Shown only while setup is incomplete; once
+                        done it disappears and the test button moves
+                        to the 通知設定 card header. */}
+                    {flowState !== 'done' && (
                     <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
                         <div className="flex items-center gap-2 mb-1.5">
                             <Bell className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0" />
                             <h2 className="text-lg sm:text-xl font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">通知のセットアップ</h2>
-                            {flowState === 'done' && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#dae7c7] text-[#08482d] dark:bg-emerald-950/50 dark:text-emerald-300 text-[11px] font-bold whitespace-nowrap">
-                                    <Check className="w-3 h-3" />
-                                    設定完了
-                                </span>
-                            )}
                         </div>
-                        <p className="text-sm text-[#5e5e61] dark:text-slate-400 break-keep mb-4">
-                            {flowState === 'done'
-                                ? '通知はONです。支払日が近づくとこの端末にお知らせします。履歴は右上のベルでも確認できます。'
-                                : flowState === 'denied'
-                                    ? '通知がブロックされているため、今は届きません。下の手順で許可すると使えるようになります。'
-                                    : flowState === 'unsupported'
-                                        ? 'この開き方では通知が使えません。下の手順で開き直してください。'
-                                        : '下のボタン1つで完了します。許可の確認が出たら「許可」を選んでください。'}
+                        <p className="text-sm text-[#5e5e61] dark:text-slate-400 mb-4">
+                            {flowState === 'denied' ? (
+                                <>
+                                    <span className="whitespace-nowrap">通知がブロックされているため、</span>
+                                    <span className="whitespace-nowrap">今は届きません。</span>
+                                    <span className="whitespace-nowrap">下の手順で許可すると</span>
+                                    <span className="whitespace-nowrap">使えるようになります。</span>
+                                </>
+                            ) : flowState === 'unsupported' ? (
+                                <>
+                                    <span className="whitespace-nowrap">この開き方では</span>
+                                    <span className="whitespace-nowrap">通知が使えません。</span>
+                                    <span className="whitespace-nowrap">下の手順で</span>
+                                    <span className="whitespace-nowrap">開き直してください。</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span className="whitespace-nowrap">下のボタン1つで完了します。</span>
+                                    <span className="whitespace-nowrap">許可の確認が出たら</span>
+                                    <span className="whitespace-nowrap">「許可」を選んでください。</span>
+                                </>
+                            )}
                         </p>
 
                         {/* State-specific next action */}
@@ -451,27 +465,12 @@ export function ReminderSettings() {
                                                 ? 'リマインダーをONにして設定を完了する'
                                                 : 'この端末を登録して設定を完了する'}
                                 </button>
-                                <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 break-keep mt-2.5">
-                                    押すと、通知の許可・この端末の登録・テスト通知まで自動で進みます。途中で許可の確認画面が出たら「許可」を選んでください。
-                                </p>
-                            </div>
-                        )}
-
-                        {flowState === 'done' && (
-                            <div className="mb-5">
-                                <button
-                                    type="button"
-                                    onClick={handleTestNotification}
-                                    disabled={busy !== ''}
-                                    className="btn-main w-full sm:w-auto !h-12 !px-7 !text-[15px]"
-                                >
-                                    <Send className="w-4 h-4" />
-                                    {busy === 'test' ? '送信しています…' : 'テスト通知を送る'}
-                                </button>
-                                <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 break-keep mt-2.5">
-                                    {testConfirmed
-                                        ? 'テスト通知の表示も確認済みです。もう一度送って確かめることもできます。'
-                                        : '最後に、実際に通知が表示されるかテストで確認しましょう。'}
+                                <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mt-2.5">
+                                    <span className="whitespace-nowrap">押すと、通知の許可・</span>
+                                    <span className="whitespace-nowrap">この端末の登録・テスト通知まで</span>
+                                    <span className="whitespace-nowrap">自動で進みます。</span>
+                                    <span className="whitespace-nowrap">途中で許可の確認画面が出たら</span>
+                                    <span className="whitespace-nowrap">「許可」を選んでください。</span>
                                 </p>
                             </div>
                         )}
@@ -486,7 +485,7 @@ export function ReminderSettings() {
                                     {deniedSteps.map((text, i) => (
                                         <li key={i} className="flex gap-2.5 text-sm text-[#101410] dark:text-slate-100">
                                             <span className="w-5 h-5 rounded-full bg-[#08482d] text-[#f5f8ef] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
-                                            <span className="break-keep">{text}</span>
+                                            <span className="min-w-0">{text}</span>
                                         </li>
                                     ))}
                                 </ol>
@@ -509,8 +508,11 @@ export function ReminderSettings() {
                                             <Smartphone className="w-4 h-4 text-[#9a631d] shrink-0" />
                                             <span className="whitespace-nowrap">ホーム画面に追加が必要です</span>
                                         </h3>
-                                        <p className="text-sm text-[#5e5e61] dark:text-slate-400 break-keep mb-3">
-                                            iPhoneでは、ブラウザのままでは通知を受け取れません。ホーム画面に追加したアプリから開くと使えるようになります。
+                                        <p className="text-sm text-[#5e5e61] dark:text-slate-400 mb-3">
+                                            <span className="whitespace-nowrap">iPhoneでは、ブラウザのままでは</span>
+                                            <span className="whitespace-nowrap">通知を受け取れません。</span>
+                                            <span className="whitespace-nowrap">ホーム画面に追加したアプリから</span>
+                                            <span className="whitespace-nowrap">開くと使えるようになります。</span>
                                         </p>
                                         <ol className="space-y-2">
                                             {[
@@ -521,7 +523,7 @@ export function ReminderSettings() {
                                             ].map((text, i) => (
                                                 <li key={i} className="flex gap-2.5 text-sm text-[#101410] dark:text-slate-100">
                                                     <span className="w-5 h-5 rounded-full bg-[#08482d] text-[#f5f8ef] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
-                                                    <span className="break-keep flex items-center gap-1.5">
+                                                    <span className="min-w-0 flex items-center gap-1.5">
                                                         {i === 0 && <Share className="w-4 h-4 text-[#08482d] dark:text-emerald-300 shrink-0" />}
                                                         {text}
                                                     </span>
@@ -530,8 +532,13 @@ export function ReminderSettings() {
                                         </ol>
                                     </>
                                 ) : (
-                                    <p className="text-sm text-[#101410] dark:text-slate-100 break-keep">
-                                        このブラウザ・環境では通知が使えません。ChromeやSafariの最新版で開き直してください。通知の履歴は下の通知ログで確認できます。
+                                    <p className="text-sm text-[#101410] dark:text-slate-100">
+                                        <span className="whitespace-nowrap">このブラウザ・環境では</span>
+                                        <span className="whitespace-nowrap">通知が使えません。</span>
+                                        <span className="whitespace-nowrap">ChromeやSafariの最新版で</span>
+                                        <span className="whitespace-nowrap">開き直してください。</span>
+                                        <span className="whitespace-nowrap">通知の履歴は</span>
+                                        <span className="whitespace-nowrap">下の通知ログで確認できます。</span>
                                     </p>
                                 )}
                             </div>
@@ -578,9 +585,21 @@ export function ReminderSettings() {
                             {env.isIOS || env.isAndroid
                                 ? <Smartphone className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0 mt-0.5" />
                                 : <Monitor className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0 mt-0.5" />}
-                            <p className="text-sm text-[#101410] dark:text-slate-100 break-keep">
+                            <p className="text-sm text-[#101410] dark:text-slate-100 min-w-0 flex-1">
                                 <span className="font-bold whitespace-nowrap">通知はどこに出る？</span>
-                                {' '}アプリの中ではなく、{whereText}に表示されます。{whereHint}見逃しても、下の「通知ログ」に履歴が残るので確認できます。
+                                {' '}
+                                <span className="whitespace-nowrap">アプリの中ではなく、</span>
+                                {whereChunks.map((chunk) => (
+                                    <span key={chunk} className="whitespace-nowrap">{chunk}</span>
+                                ))}
+                                <span className="whitespace-nowrap">表示されます。</span>
+                                {whereHintChunks.map((chunk) => (
+                                    <span key={chunk} className="whitespace-nowrap">{chunk}</span>
+                                ))}
+                                <span className="whitespace-nowrap">見逃しても、</span>
+                                <span className="whitespace-nowrap">下の「通知ログ」に</span>
+                                <span className="whitespace-nowrap">履歴が残るので</span>
+                                <span className="whitespace-nowrap">確認できます。</span>
                             </p>
                         </div>
 
@@ -608,7 +627,8 @@ export function ReminderSettings() {
                             </div>
                             <div className="p-3 sm:p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
                                 <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">
-                                    閉じている間の通知（プッシュ）
+                                    <span className="whitespace-nowrap">閉じている間の</span>
+                                    <span className="whitespace-nowrap">通知（プッシュ）</span>
                                 </p>
                                 <p className="text-[13px] sm:text-sm font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">
                                     {pushStatus === null
@@ -626,10 +646,24 @@ export function ReminderSettings() {
                             </div>
                         </details>
                     </div>
+                    )}
 
                     {/* Settings */}
                     <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
-                        <h2 className="text-lg sm:text-xl font-bold mb-5 text-[#101410] dark:text-slate-100">通知設定</h2>
+                        <div className="flex items-center justify-between gap-3 mb-5">
+                            <h2 className="text-lg sm:text-xl font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">通知設定</h2>
+                            {flowState === 'done' && (
+                                <button
+                                    type="button"
+                                    onClick={handleTestNotification}
+                                    disabled={busy !== ''}
+                                    className="btn-sub shrink-0 !h-9 !px-3.5 !text-xs"
+                                >
+                                    <Send className="w-3.5 h-3.5" />
+                                    {busy === 'test' ? '送信しています…' : 'テスト通知を送る'}
+                                </button>
+                            )}
+                        </div>
 
                         <div className="space-y-6">
                             {/* Enable/Disable */}
