@@ -18,7 +18,7 @@ import {
 } from '@/services/ProcedureReminderService';
 import { lifeEvents } from '@/data/lifeEvents';
 import { cn } from '@/lib/utils';
-import { Bell, BellOff, Clock, Check, ChevronDown, X, History, Trash2, Monitor, Smartphone, RefreshCw, Send, Share, ListChecks } from 'lucide-react';
+import { Bell, BellOff, Clock, Check, ChevronDown, X, History, Trash2, Monitor, Smartphone, RefreshCw, Send, Share, ListChecks, CalendarPlus, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SubscriptionManager } from './SubscriptionManager';
@@ -54,6 +54,25 @@ function detectEnv(): NotificationEnv {
     };
 }
 
+// Anchor dates read as Japanese dates, not raw yyyy-mm-dd, so a
+// set row is recognisable at a glance （出生日：2026年12月1日）.
+function formatAnchorDate(dateStr: string): string {
+    const d = new Date(`${dateStr}T00:00:00`);
+    if (isNaN(d.getTime())) return dateStr;
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+function formatDeadlineDate(d: Date): string {
+    return `${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+// Shorter anchor labels for the hint sentence; the full label
+// stays in the aria-label. 「収入があった年（その年の日付）を
+// 入れると」does not read as an instruction.
+const ANCHOR_SHORT_LABELS: Record<string, string> = {
+    finance: '収入があった年の日付',
+};
+
 export function ReminderSettings() {
     const [enabled, setEnabled] = useState(false);
     const [hasPermission, setHasPermission] = useState(false);
@@ -71,6 +90,7 @@ export function ReminderSettings() {
     const [procedureEnabled, setProcedureEnabled] = useState(true);
     const [anchors, setAnchors] = useState<Record<string, string>>({});
     const [procedureCount, setProcedureCount] = useState(0);
+    const [showAllProcedureEvents, setShowAllProcedureEvents] = useState(false);
 
     useEffect(() => {
         loadSettings();
@@ -292,6 +312,8 @@ export function ReminderSettings() {
             toast.success(count > 0
                 ? `未完了の手続き${count}件の期限を計算して、リマインダーを予約しました`
                 : '基準日を設定しました。期限のある未完了の手続きはありません');
+        } else {
+            toast.success('基準日を消去しました');
         }
     };
 
@@ -324,6 +346,40 @@ export function ReminderSettings() {
         { label: 'この端末を登録', done: enabled && (!pushUsable || registered) },
         { label: 'テストで確認', done: testConfirmed },
     ];
+
+    // --- Procedure anchor rows ---
+    // Set events first (they are the ones doing something); unset
+    // events collapse behind one toggle once anything is set, so
+    // the card stays short. With nothing set, every event shows —
+    // hiding all of them behind a toggle would hide the feature.
+    const procedureTargets = procedureReminderService.getTargets();
+    const procedureRows = PROCEDURE_EVENTS.map(({ eventId, anchorLabel }) => {
+        const event = lifeEvents.find((e) => e.id === eventId);
+        const tasks = computableTasks(eventId);
+        const targets = procedureTargets.filter((t) => t.eventId === eventId);
+        return {
+            eventId,
+            anchorLabel,
+            shortLabel: ANCHOR_SHORT_LABELS[eventId] ?? anchorLabel,
+            event,
+            count: tasks.length,
+            firstTitle: tasks[0]?.title ?? '',
+            anchor: anchors[eventId] ?? '',
+            targets,
+            // "Next" means the earliest deadline still ahead; past
+            // ones are reported as overdue, not as upcoming.
+            nextTarget: targets.find(
+                (t) => t.deadlineDate.getTime() >= new Date().setHours(0, 0, 0, 0)
+            ) ?? null,
+        };
+    });
+    const setProcedureRows = procedureRows.filter((r) => r.anchor);
+    const unsetProcedureRows = procedureRows.filter((r) => !r.anchor);
+    const visibleProcedureRows = setProcedureRows.length === 0
+        ? procedureRows
+        : showAllProcedureEvents
+            ? [...setProcedureRows, ...unsetProcedureRows]
+            : setProcedureRows;
 
     // Where OS notifications actually appear on this device —
     // the question Era asked when she only heard a sound.
@@ -787,50 +843,161 @@ export function ReminderSettings() {
                                 />
                             </button>
                         </div>
-                        <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mb-4">
-                            <span className="whitespace-nowrap">基準日を入れるだけで、</span>
-                            <span className="whitespace-nowrap">未完了の手続きの期限を計算して、</span>
+                        <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mb-3">
+                            <span className="whitespace-nowrap">行事の日付を1つ入れるだけで、</span>
+                            <span className="whitespace-nowrap">手続きの期限を計算して、</span>
                             <span className="whitespace-nowrap">上の通知タイミングでお知らせします。</span>
                             <span className="whitespace-nowrap">完了した手続きは自動で止まります。</span>
                         </p>
                         {procedureEnabled && procedureCount > 0 && (
-                            <p className="text-xs sm:text-sm font-semibold text-[#08482d] dark:text-emerald-300 mb-3">
-                                現在、未完了の手続き{procedureCount}件にリマインダーを予約しています
+                            <p className="mb-3">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#dae7c7] dark:bg-emerald-900/50 text-xs font-bold text-[#08482d] dark:text-emerald-200">
+                                    <Check className="w-3.5 h-3.5 shrink-0" />
+                                    <span className="whitespace-nowrap">未完了の手続き{procedureCount}件を予約中</span>
+                                </span>
                             </p>
                         )}
                         <div className={cn("space-y-2.5", !procedureEnabled && "opacity-50 pointer-events-none")}>
-                            {PROCEDURE_EVENTS.map(({ eventId, anchorLabel }) => {
-                                const event = lifeEvents.find((e) => e.id === eventId);
-                                const count = computableTasks(eventId).length;
+                            {visibleProcedureRows.map((row) => {
+                                const isSet = !!row.anchor;
                                 return (
                                     <div
-                                        key={eventId}
-                                        className="flex items-center gap-3 p-3.5 rounded-xl bg-[#fafcf7] dark:bg-slate-800/40 border border-[#d7e2c7] dark:border-slate-700 min-w-0"
+                                        key={row.eventId}
+                                        className={cn(
+                                            "relative p-3.5 rounded-2xl border min-w-0 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#08482d]/25",
+                                            isSet
+                                                ? "bg-[#f2f7e8] dark:bg-emerald-950/30 border-[#b9d19b] dark:border-emerald-800 hover:border-[#08482d]/60"
+                                                : "bg-[#fafcf7] dark:bg-slate-800/40 border-dashed border-[#c4d6ab] dark:border-slate-600 hover:border-[#08482d]/60"
+                                        )}
                                     >
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-bold text-[#101410] dark:text-slate-100 break-words">
-                                                {event?.title}
-                                            </p>
-                                            <p className="text-[11px] text-[#5e5e61] dark:text-slate-400 break-words">
-                                                {anchorLabel}
-                                                <span className="block whitespace-nowrap">期限のある手続き{count}件</span>
-                                            </p>
-                                        </div>
+                                        {/* Whole row is the tap target: the native
+                                            date input covers it invisibly, so iOS
+                                            opens its date wheel and desktop
+                                            Chrome opens its calendar via
+                                            showPicker. */}
                                         <input
                                             type="date"
-                                            aria-label={`${event?.title}の${anchorLabel}`}
-                                            value={anchors[eventId] ?? ''}
-                                            onChange={(e) => handleAnchorChange(eventId, e.target.value)}
-                                            className="shrink-0 w-[136px] max-w-[44vw] min-w-0 h-10 px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-[#d7e2c7] dark:border-slate-700 text-sm text-[#101410] dark:text-slate-100 focus:outline-none focus:border-[#08482d] focus:ring-2 focus:ring-[#08482d]/20"
+                                            aria-label={`${row.event?.title}の${row.anchorLabel}`}
+                                            value={row.anchor}
+                                            onChange={(e) => handleAnchorChange(row.eventId, e.target.value)}
+                                            onClick={(e) => {
+                                                try { e.currentTarget.showPicker(); } catch { /* already open */ }
+                                            }}
+                                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                         />
+                                        <div className="flex items-center gap-2.5 min-w-0 pointer-events-none">
+                                            <span
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    "w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0",
+                                                    isSet ? "bg-[#dae7c7] dark:bg-emerald-900/60" : "bg-[#edf3e3] dark:bg-slate-700/60"
+                                                )}
+                                            >
+                                                {row.event?.icon}
+                                            </span>
+                                            <p className="flex-1 min-w-0 text-sm font-bold text-[#101410] dark:text-slate-100">
+                                                {(row.event?.title ?? '').split('・').map((chunk, i, arr) => (
+                                                    <span key={i} className="whitespace-nowrap">
+                                                        {chunk}{i < arr.length - 1 ? '・' : ''}
+                                                    </span>
+                                                ))}
+                                            </p>
+                                            {isSet ? (
+                                                <>
+                                                    <span className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-600 text-xs font-bold text-[#5e5e61] dark:text-slate-300 shrink-0">
+                                                        <Pencil className="w-3 h-3 shrink-0" />
+                                                        変更
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`${row.event?.title}の${row.anchorLabel}を消去`}
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            e.stopPropagation();
+                                                            handleAnchorChange(row.eventId, '');
+                                                        }}
+                                                        className="relative z-10 pointer-events-auto w-8 h-8 rounded-full flex items-center justify-center text-[#5e5e61] dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800 shrink-0"
+                                                    >
+                                                        <X className="w-4 h-4" />
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white dark:bg-slate-900 border border-[#08482d]/40 dark:border-emerald-700 text-xs font-bold text-[#08482d] dark:text-emerald-300 shrink-0">
+                                                    <CalendarPlus className="w-3.5 h-3.5 shrink-0" />
+                                                    日付を設定
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="pl-[46px] mt-1.5 min-w-0 pointer-events-none">
+                                            {isSet ? (
+                                                <>
+                                                    <p className="text-sm font-semibold text-[#08482d] dark:text-emerald-300">
+                                                        <span className="whitespace-nowrap">{row.shortLabel}：</span>
+                                                        <span className="whitespace-nowrap">{formatAnchorDate(row.anchor)}</span>
+                                                    </p>
+                                                    {procedureEnabled && (
+                                                        row.targets.length > 0 ? (
+                                                            <p className="text-xs text-[#5e5e61] dark:text-slate-400 mt-0.5">
+                                                                <span className="whitespace-nowrap">未完了{row.targets.length}件を予約済み・</span>
+                                                                {row.nextTarget ? (
+                                                                    <>
+                                                                        <span className="whitespace-nowrap">次の期限は{formatDeadlineDate(row.nextTarget.deadlineDate)}</span>
+                                                                        <span className="whitespace-nowrap">「{row.nextTarget.task.title}」</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <span className="whitespace-nowrap">期限を過ぎた手続きがあります</span>
+                                                                )}
+                                                            </p>
+                                                        ) : (
+                                                            <p className="text-xs text-[#5e5e61] dark:text-slate-400 mt-0.5">
+                                                                <span className="whitespace-nowrap">期限のある未完了の手続きは</span>
+                                                                <span className="whitespace-nowrap">ありません</span>
+                                                            </p>
+                                                        )
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <p className="text-xs text-[#5e5e61] dark:text-slate-400">
+                                                    <span className="whitespace-nowrap">{row.shortLabel}を入れると、</span>
+                                                    {/* Long task titles （確定申告（医療費控除・
+                                                        ふるさと納税）) break at ・/（ boundaries,
+                                                        never mid-phrase or past the frame. */}
+                                                    {row.firstTitle.split(/(?<=・)|(?=（)/).map((chunk, i) => (
+                                                        <span key={i} className="whitespace-nowrap">
+                                                            {i === 0 ? `「${chunk}` : chunk}
+                                                        </span>
+                                                    ))}
+                                                    {row.count > 1 ? (
+                                                        <>
+                                                            <span className="whitespace-nowrap">」など</span>
+                                                            <span className="whitespace-nowrap">{row.count}件の期限を計算します</span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="whitespace-nowrap">」の期限を計算します</span>
+                                                    )}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 );
                             })}
+                            {setProcedureRows.length > 0 && unsetProcedureRows.length > 0 && (
+                                <button
+                                    type="button"
+                                    aria-expanded={showAllProcedureEvents}
+                                    onClick={() => setShowAllProcedureEvents(!showAllProcedureEvents)}
+                                    className="btn-sub w-full !h-11 text-sm"
+                                >
+                                    {showAllProcedureEvents
+                                        ? '他の行事を閉じる'
+                                        : `他の行事も設定する（あと${unsetProcedureRows.length}件）`}
+                                    <ChevronDown className={cn("w-4 h-4 shrink-0 transition-transform", showAllProcedureEvents && "rotate-180")} />
+                                </button>
+                            )}
                         </div>
                         <p className="text-[11px] text-[#5e5e61] dark:text-slate-400 mt-3">
                             <span className="whitespace-nowrap">受験・マイホーム売買は</span>
-                            <span className="whitespace-nowrap">日付で決まる期限がないため、</span>
-                            <span className="whitespace-nowrap">リマインダーの対象外です。</span>
+                            <span className="whitespace-nowrap">期限が日付で決まらないため対象外です。</span>
                         </p>
                     </div>
 
