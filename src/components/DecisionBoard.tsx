@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -26,6 +26,14 @@ export function DecisionBoard() {
   const [optionB, setOptionB] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<DecisionResult | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+
+  // Bring the analysis result into view as soon as it appears
+  useEffect(() => {
+    if (result) {
+      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [result]);
 
   const handleAnalyze = async () => {
     if (!situation || !optionA || !optionB) {
@@ -159,7 +167,7 @@ export function DecisionBoard() {
 
       {/* Analysis Result */}
       {result && (
-        <div className="space-y-5 animate-fade-in">
+        <div ref={resultRef} className="space-y-5 animate-fade-in scroll-mt-20">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {[
               { key: 'A', label: '選択肢 A', title: optionA, data: result.optionA },
