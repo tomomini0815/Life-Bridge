@@ -25,6 +25,10 @@ export class SubscriptionService {
     private subscriptions: Subscription[] = [];
     private currentUserId: string | null = null;
     private loadedForUserId: string | null = null;
+    // In-flight add, keyed by payload: a double-tap on 登録する
+    // (or tap + Enter) fired handleSubmit twice while the first
+    // insert was still in flight, creating two identical rows.
+    private pendingAdd: { key: string; promise: Promise<Subscription | null> } | null = null;
 
     private constructor() {
         // When the reminder time/settings change in the settings
@@ -165,6 +169,18 @@ export class SubscriptionService {
     async addSubscription(subscription: Omit<Subscription, 'id'>): Promise<Subscription | null> {
         if (!this.currentUserId) return null;
 
+        const key = JSON.stringify([this.currentUserId, subscription]);
+        if (this.pendingAdd?.key === key) return this.pendingAdd.promise;
+        const promise = this.insertSubscription(subscription);
+        this.pendingAdd = { key, promise };
+        try {
+            return await promise;
+        } finally {
+            if (this.pendingAdd?.promise === promise) this.pendingAdd = null;
+        }
+    }
+
+    private async insertSubscription(subscription: Omit<Subscription, 'id'>): Promise<Subscription | null> {
         try {
             const { data, error } = await supabase
                 .from('subscriptions')
@@ -185,7 +201,9 @@ export class SubscriptionService {
             if (error) throw error;
 
             const newSub = this.rowToSubscription(data as unknown as SubscriptionRow);
-            this.subscriptions.push(newSub);
+            if (!this.subscriptions.some(s => s.id === newSub.id)) {
+                this.subscriptions.push(newSub);
+            }
             this.notifyChange();
             this.scheduleReminder(newSub);
             return newSub;

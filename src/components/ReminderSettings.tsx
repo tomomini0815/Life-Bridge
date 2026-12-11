@@ -864,7 +864,7 @@ export function ReminderSettings() {
                                     <div
                                         key={row.eventId}
                                         className={cn(
-                                            "relative p-3.5 rounded-2xl border min-w-0 cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#08482d]/25",
+                                            "relative p-3.5 rounded-2xl border min-w-0 cursor-pointer transition-colors text-left focus-within:ring-2 focus-within:ring-[#08482d]/25",
                                             isSet
                                                 ? "bg-[#f2f7e8] dark:bg-emerald-950/30 border-[#b9d19b] dark:border-emerald-800 hover:border-[#08482d]/60"
                                                 : "bg-[#fafcf7] dark:bg-slate-800/40 border-dashed border-[#c4d6ab] dark:border-slate-600 hover:border-[#08482d]/60"
@@ -886,7 +886,7 @@ export function ReminderSettings() {
                                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                         />
                                         <div className="flex items-center gap-2.5 min-w-0 pointer-events-none">
-                                            <p className="flex-1 min-w-0 text-sm font-bold text-[#101410] dark:text-slate-100">
+                                            <p className="flex-1 min-w-0 text-left text-sm font-bold text-[#101410] dark:text-slate-100">
                                                 {(row.event?.title ?? '').split('・').map((chunk, i, arr) => (
                                                     <span key={i} className="whitespace-nowrap">
                                                         {chunk}{i < arr.length - 1 ? '・' : ''}
@@ -919,7 +919,7 @@ export function ReminderSettings() {
                                                 </span>
                                             )}
                                         </div>
-                                        <div className="pl-[46px] mt-1.5 min-w-0 pointer-events-none">
+                                        <div className="mt-1.5 min-w-0 pointer-events-none text-left">
                                             {isSet ? (
                                                 <>
                                                     <p className="text-sm font-semibold text-[#08482d] dark:text-emerald-300">

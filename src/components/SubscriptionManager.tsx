@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Subscription, SUBSCRIPTION_CATEGORIES, SubscriptionCategory } from '@/types/subscription';
 import { Plus, Trash2, Edit2, AlertTriangle, TrendingUp, PieChart, ExternalLink, Calendar as CalendarIcon, Wallet, Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -77,6 +77,8 @@ export function SubscriptionManager() {
     const [editingSubscription, setEditingSubscription] = useState<Subscription | null>(null);
     const [reminderSettings, setReminderSettings] = useState<number[]>([0, 1, 3]); // Default: Today, Yesterday, 3 days before
     const [filterReview, setFilterReview] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const submittingRef = useRef(false);
 
     // Reset reminders when modal opens/closes or editing changes
     useEffect(() => {
@@ -163,6 +165,13 @@ export function SubscriptionManager() {
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        // The dialog stays open while the insert is in flight, so a
+        // double-tap (or tap + Enter) submitted twice and created
+        // two identical subscriptions. Ignore re-entry until done.
+        if (submittingRef.current) return;
+        submittingRef.current = true;
+        setIsSubmitting(true);
+        try {
         const formData = new FormData(e.currentTarget);
 
         const subData = {
@@ -186,6 +195,10 @@ export function SubscriptionManager() {
 
         setIsModalOpen(false);
         setEditingSubscription(null);
+        } finally {
+            submittingRef.current = false;
+            setIsSubmitting(false);
+        }
     };
 
     const openAddModal = () => {
@@ -389,8 +402,8 @@ export function SubscriptionManager() {
                                     <span className="text-sm">必須サービスとしてマーク（生活に不可欠）</span>
                                 </label>
                                 <DialogFooter className="pt-2">
-                                    <Button type="submit" className="w-full h-11 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] font-semibold">
-                                        {editingSubscription ? '更新する' : '登録する'}
+                                    <Button type="submit" disabled={isSubmitting} className="w-full h-11 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] font-semibold">
+                                        {isSubmitting ? '保存しています…' : editingSubscription ? '更新する' : '登録する'}
                                     </Button>
                                 </DialogFooter>
                             </form>
@@ -400,12 +413,12 @@ export function SubscriptionManager() {
             </div>
 
             {/* Subscription List */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 {subscriptions.filter(sub => !filterReview || !sub.isEssential).map((sub) => (
-                    <div key={sub.id} className="group relative bg-white/60 dark:bg-card/40 backdrop-blur-sm border border-border/50 rounded-2xl p-5 hover:border-primary/30 transition-all duration-300 hover:shadow-md">
-                        <div className="flex items-start justify-between mb-4">
+                    <div key={sub.id} className="group relative bg-white/60 dark:bg-card/40 backdrop-blur-sm border border-border/50 rounded-2xl p-3.5 sm:p-5 hover:border-primary/30 transition-all duration-300 hover:shadow-md">
+                        <div className="flex items-start justify-between mb-3 sm:mb-4">
                             <div className={cn(
-                                "w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold shadow-sm overflow-hidden",
+                                "w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-lg sm:text-xl font-bold shadow-sm overflow-hidden shrink-0",
                                 SUBSCRIPTION_CATEGORIES[sub.category].color,
                                 getBrandIconUrl(sub.name) ? "bg-white p-2" : ""
                             )}>
@@ -424,7 +437,7 @@ export function SubscriptionManager() {
                                     sub.name.charAt(0)
                                 )}
                             </div>
-                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="flex gap-0.5 sm:gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0">
                                 <Button
                                     variant="ghost"
                                     size="icon"
@@ -465,10 +478,10 @@ export function SubscriptionManager() {
                             </div>
                         </div>
 
-                        <div className="mb-4">
-                            <h3 className="font-bold text-lg mb-1 line-clamp-2 leading-tight" title={sub.name}>{sub.name}</h3>
+                        <div className="mb-3 sm:mb-4 min-w-0">
+                            <h3 className="font-bold text-[15px] sm:text-lg mb-1 line-clamp-2 leading-tight break-words" title={sub.name}>{sub.name}</h3>
                             <div className="flex items-baseline gap-1">
-                                <span className="text-xl font-bold font-mono">
+                                <span className="text-lg sm:text-xl font-bold font-mono tabular-nums whitespace-nowrap">
                                     {sub.currency === 'JPY' ? '¥' : '$'}{sub.amount.toLocaleString()}
                                 </span>
                                 <span className="text-xs text-muted-foreground">
@@ -477,12 +490,12 @@ export function SubscriptionManager() {
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between text-xs text-muted-foreground pt-3 border-t border-border/30">
+                        <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between text-xs text-muted-foreground pt-3 border-t border-border/30">
                             <div className="flex items-center gap-1.5">
                                 <CalendarIcon className="w-3.5 h-3.5" />
-                                <span>次回: {sub.nextPaymentDate}</span>
+                                <span className="whitespace-nowrap tabular-nums">次回: {sub.nextPaymentDate}</span>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                                 <Button
                                     variant="ghost"
                                     size="sm"
