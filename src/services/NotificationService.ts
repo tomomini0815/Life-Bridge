@@ -271,14 +271,52 @@ export class NotificationService {
     );
   }
 
-  // Send a test notification with sound
-  sendTestNotification(): void {
-    if (!this.isNotificationEnabled()) return;
+  // Show a notification while the app is open.
+  //
+  // Mobile browsers (iOS Safari / installed PWA, Android Chrome)
+  // reject the `new Notification()` constructor — it throws after
+  // any in-app sound has already played, so the user hears a ding
+  // but never sees any text. The supported route there is
+  // ServiceWorkerRegistration.showNotification(), using the same
+  // /sw.js worker that receives Web Push. Fall back to the
+  // constructor only where service workers are unavailable.
+  private async showLocalNotification(
+    title: string,
+    options: NotificationOptions
+  ): Promise<boolean> {
+    if ('serviceWorker' in navigator) {
+      try {
+        await navigator.serviceWorker.register('/sw.js');
+        const registration = await navigator.serviceWorker.ready;
+        await registration.showNotification(title, options);
+        return true;
+      } catch (e) {
+        console.warn('Service worker notification failed:', e);
+      }
+    }
+
+    try {
+      new Notification(title, options);
+      return true;
+    } catch (e) {
+      console.error('Failed to show notification:', e);
+      return false;
+    }
+  }
+
+  // Send a test notification with sound. Returns whether the
+  // notification was actually shown, so the caller can report
+  // honestly instead of always claiming success.
+  async sendTestNotification(): Promise<boolean> {
+    if (!this.isNotificationEnabled()) return false;
 
     this.playAlertSound();
-    new Notification('LifeBridge - 通知テスト', {
+    return this.showLocalNotification('LifeBridge - 通知テスト', {
       body: 'これはサブスクリプションリマインダーのテスト通知です。',
       icon: '/lb-logo.png',
+      badge: '/lb-logo.png',
+      tag: 'lifebridge-test',
+      data: { url: '/dashboard' },
     });
   }
 
@@ -332,42 +370,23 @@ export class NotificationService {
       tag = reminder.id;
     }
 
-    const notification = new Notification(title, {
+    // Clicks are handled by the service worker's
+    // notificationclick listener, which focuses/opens data.url.
+    void this.showLocalNotification(title, {
       body: body,
       icon: '/lb-logo.png', // Ideally replace with category icon
       badge: '/lb-logo.png',
       tag: tag,
-      requireInteraction: false,
       data: {
         type: reminder.type,
         id: reminder.targetId,
         eventId: reminder.eventId,
+        url: '/dashboard',
       },
     });
 
-    notification.onclick = () => {
-      window.focus();
-
-      if (reminder.type === 'subscription') {
-        window.dispatchEvent(
-          new CustomEvent('navigate-to-subscription', {
-            detail: { subscriptionId: reminder.targetId }
-          })
-        );
-      } else {
-        window.dispatchEvent(
-          new CustomEvent('navigate-to-task', {
-            detail: {
-              eventId: reminder.eventId,
-              taskId: reminder.targetId,
-            },
-          })
-        );
-      }
-      notification.close();
-    };
-
-    // Mark as sent
+    // Mark as sent even if showing failed: leaving it unsent
+    // would re-play the alert sound on every minute's check.
     const index = this.scheduledReminders.findIndex((r) => r.id === reminder.id);
     if (index !== -1) {
       this.scheduledReminders[index].sent = true;

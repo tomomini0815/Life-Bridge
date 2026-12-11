@@ -81,7 +81,7 @@ export function ReminderSettings() {
         }
     };
 
-    const handleTestNotification = () => {
+    const handleTestNotification = async () => {
         if (!('Notification' in window)) {
             toast.error('このブラウザ・環境では通知が使えません（iPhoneはホーム画面に追加したアプリから開いてください）');
             return;
@@ -94,8 +94,12 @@ export function ReminderSettings() {
             toast.error('リマインダーがOFFになっています');
             return;
         }
-        notificationService.sendTestNotification();
-        toast.success('テスト通知を送信しました');
+        const shown = await notificationService.sendTestNotification();
+        if (shown) {
+            toast.success('テスト通知を送信しました。画面上部または通知センターを確認してください');
+        } else {
+            toast.error('通知を表示できませんでした。端末の通知設定を確認してください');
+        }
     };
 
     const handleToggleEnabled = (value: boolean) => {
