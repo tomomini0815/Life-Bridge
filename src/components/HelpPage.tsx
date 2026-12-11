@@ -593,7 +593,7 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
 
                     {/* FAQ Tabs */}
                     <Tabs defaultValue="基本的な使い方" className="w-full">
-                        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5 h-auto gap-1 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
+                        <TabsList className="flex w-full h-auto gap-0 p-0 rounded-none bg-transparent border-0 border-b border-[#d7e2c7] dark:border-slate-800">
                             {[
                                 { v: '基本的な使い方', l: '基本' },
                                 { v: 'アカウント・設定', l: '設定' },
@@ -604,7 +604,7 @@ export function HelpPage({ isStandalone = false }: HelpPageProps) {
                                 <TabsTrigger
                                     key={t.v}
                                     value={t.v}
-                                    className="rounded-xl border-b-0 h-9 px-2 text-xs sm:text-sm font-semibold min-w-0 truncate data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef]"
+                                    className="relative flex-1 sm:px-4 h-11 px-2 py-0 rounded-none border-b-[2.5px] -mb-px border-transparent bg-transparent text-sm sm:text-[15px] font-bold tracking-[-0.01em] text-[#8a9186] hover:bg-transparent hover:text-[#101410] dark:hover:text-slate-100 data-[state=active]:bg-transparent data-[state=active]:border-[#08482d] dark:data-[state=active]:border-emerald-400 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 min-w-0 truncate"
                                 >
                                     {t.l}
                                 </TabsTrigger>

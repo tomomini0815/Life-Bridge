@@ -140,11 +140,11 @@ export function ReminderSettings() {
             </div>
 
             <Tabs defaultValue="subscriptions" className="space-y-4">
-                <TabsList className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto h-auto gap-1 p-1 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800">
-                    <TabsTrigger value="subscriptions" className="rounded-full border-b-0 h-8 py-1.5 px-3 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">
+                <TabsList className="flex w-full h-auto gap-0 p-0 rounded-none bg-transparent border-0 border-b border-[#d7e2c7] dark:border-slate-800">
+                    <TabsTrigger value="subscriptions" className="relative flex-1 sm:flex-none sm:px-6 h-11 px-2 py-0 rounded-none border-b-[2.5px] -mb-px border-transparent bg-transparent text-[15px] font-bold tracking-[-0.01em] text-[#8a9186] hover:bg-transparent hover:text-[#101410] dark:hover:text-slate-100 data-[state=active]:bg-transparent data-[state=active]:border-[#08482d] dark:data-[state=active]:border-emerald-400 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 min-w-0 truncate">
                         サブスク管理
                     </TabsTrigger>
-                    <TabsTrigger value="reminders" className="rounded-full border-b-0 h-8 py-1.5 px-3 sm:px-5 text-xs sm:text-sm font-semibold data-[state=active]:bg-[#08482d] data-[state=active]:text-[#f5f8ef] min-w-0 truncate">
+                    <TabsTrigger value="reminders" className="relative flex-1 sm:flex-none sm:px-6 h-11 px-2 py-0 rounded-none border-b-[2.5px] -mb-px border-transparent bg-transparent text-[15px] font-bold tracking-[-0.01em] text-[#8a9186] hover:bg-transparent hover:text-[#101410] dark:hover:text-slate-100 data-[state=active]:bg-transparent data-[state=active]:border-[#08482d] dark:data-[state=active]:border-emerald-400 data-[state=active]:text-[#08482d] dark:data-[state=active]:text-emerald-300 min-w-0 truncate">
                         リマインダー設定
                     </TabsTrigger>
                 </TabsList>
