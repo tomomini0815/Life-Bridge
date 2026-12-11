@@ -1,10 +1,16 @@
-// LifeBridge — scheduled Web Push sender for subscription reminders.
+// LifeBridge — scheduled Web Push sender for subscription and
+// procedure （手続き） reminders.
 //
 // Runs every 15 minutes (pg_cron + pg_net, see
 // supabase/migrations/create_push_notifications.sql). For each user
 // with reminders enabled, when the current time in Asia/Tokyo has
 // reached their notification time, it sends a push for every
-// subscription whose payment date minus its reminder days is today.
+// subscription whose payment date minus its reminder days is today,
+// and for every mirrored procedure target (procedure_reminder_targets,
+// computed client-side from anchor dates — see
+// supabase/migrations/create_procedure_reminders.sql) whose deadline
+// minus its reminder days is today. If that table does not exist yet,
+// procedure push is skipped and subscription push is unaffected.
 //
 // Required secrets (supabase secrets set ...):
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...),
@@ -95,16 +101,23 @@ Deno.serve(async (req: Request) => {
       continue;
     }
 
-    const [{ data: subs }, { data: devices }] = await Promise.all([
-      supabase
-        .from("subscriptions")
-        .select("id, name, amount, currency, next_payment_date, reminder_days")
-        .eq("user_id", settings.user_id),
-      supabase
-        .from("push_subscriptions")
-        .select("id, endpoint, p256dh, auth")
-        .eq("user_id", settings.user_id),
-    ]);
+    const [{ data: subs }, { data: devices }, { data: targets }] =
+      await Promise.all([
+        supabase
+          .from("subscriptions")
+          .select("id, name, amount, currency, next_payment_date, reminder_days")
+          .eq("user_id", settings.user_id),
+        supabase
+          .from("push_subscriptions")
+          .select("id, endpoint, p256dh, auth")
+          .eq("user_id", settings.user_id),
+        // Error (e.g. table not migrated yet) => data is null =>
+        // procedure push skipped, subscriptions unaffected.
+        supabase
+          .from("procedure_reminder_targets")
+          .select("event_id, event_title, task_id, title, deadline_date, reminder_days")
+          .eq("user_id", settings.user_id),
+      ]);
 
     if (!devices || devices.length === 0) {
       skipped++;
@@ -162,6 +175,59 @@ Deno.serve(async (req: Request) => {
               await supabase.from("push_subscriptions").delete().eq("id", device.id);
             } else {
               errors.push(`${sub.id}/${device.id}: ${e?.message ?? e}`);
+            }
+          }
+        }
+      }
+    }
+
+    for (const target of targets ?? []) {
+      const daysList: number[] = target.reminder_days ?? [1, 3, 7];
+      for (const daysBefore of daysList) {
+        if (addDays(today, daysBefore) !== target.deadline_date) continue;
+
+        const { error: logError } = await supabase
+          .from("procedure_push_send_log")
+          .insert({
+            user_id: settings.user_id,
+            event_id: target.event_id,
+            task_id: target.task_id,
+            deadline_date: target.deadline_date,
+            days_before: daysBefore,
+          });
+        if (logError) {
+          skipped++; // already sent (or log conflict)
+          continue;
+        }
+
+        const when =
+          daysBefore === 0 ? "本日が期限です" : `あと${daysBefore}日です`;
+        const payload = JSON.stringify({
+          title: "手続きの期限リマインダー",
+          body: `「${target.title}」の期限は${target.deadline_date}です（${when}）${
+            target.event_title ? `\n${target.event_title}の手続き` : ""
+          }`,
+          // Same tag as the in-app local notification, so the OS
+          // replaces rather than duplicates while the app is open.
+          tag: `${target.task_id}-${daysBefore}d`,
+          url: "/dashboard",
+        });
+
+        for (const device of devices) {
+          try {
+            await webpush.sendNotification(
+              {
+                endpoint: device.endpoint,
+                keys: { p256dh: device.p256dh, auth: device.auth },
+              },
+              payload
+            );
+            sent++;
+          } catch (e: any) {
+            if (e?.statusCode === 404 || e?.statusCode === 410) {
+              await supabase.from("push_subscriptions").delete().eq("id", device.id);
+            } else {
+              errors.push(`${target.task_id}/${device.id}: ${e?.message ?? e}`);
             }
           }
         }

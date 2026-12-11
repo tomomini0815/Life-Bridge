@@ -20,7 +20,7 @@
 //   what actually arrived on this device, which is what matters
 //   for "did I miss something".
 
-export type NotificationLogKind = 'test' | 'reminder' | 'push';
+export type NotificationLogKind = 'test' | 'reminder' | 'push' | 'procedure';
 export type NotificationLogStatus = 'shown' | 'failed';
 
 export interface NotificationLogEntry {

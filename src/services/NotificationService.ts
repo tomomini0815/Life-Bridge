@@ -7,6 +7,8 @@ export interface ReminderSettings {
   enabled: boolean;
   daysBeforeDeadline: number[]; // e.g., [1, 3, 7] for 1 day, 3 days, 7 days before
   notificationTime: string; // e.g., "09:00" for 9 AM
+  /** 手続き (procedure task) reminders; undefined = ON (default) */
+  procedureEnabled?: boolean;
 }
 
 export interface ScheduledReminder {
@@ -17,6 +19,10 @@ export interface ScheduledReminder {
   deadline: string;
   reminderDate: Date;
   eventId?: string;
+  /** Life-event title for procedure reminders, e.g. 子どもが生まれた */
+  eventTitle?: string;
+  /** Concrete deadline (ISO date) for procedure reminders */
+  deadlineDate?: string;
   sent: boolean;
   amount?: number;
   currency?: string;
@@ -117,34 +123,6 @@ export class NotificationService {
     })();
   }
 
-  // Calculate deadline date from task deadline string
-  private parseDeadline(deadlineStr: string, eventDate?: Date): Date | null {
-    const now = eventDate || new Date();
-
-    // Handle relative deadlines like "出生から14日以内", "引越し後14日以内"
-    const daysMatch = deadlineStr.match(/(\d+)日/);
-    if (daysMatch) {
-      const days = parseInt(daysMatch[1]);
-      const deadline = new Date(now);
-      deadline.setDate(deadline.getDate() + days);
-      return deadline;
-    }
-
-    // Handle specific date string (YYYY-MM-DD)
-    const dateMatch = deadlineStr.match(/^\d{4}-\d{2}-\d{2}$/);
-    if (dateMatch) {
-      return new Date(deadlineStr);
-    }
-
-    // Try parsing as standard date
-    const date = new Date(deadlineStr);
-    if (!isNaN(date.getTime())) {
-      return date;
-    }
-
-    return null;
-  }
-
   // Schedule reminders for a subscription
   scheduleSubscriptionReminder(
     subscription: { id: string; name: string; nextPaymentDate: string; amount: number; currency: string; reminderDays?: number[] }
@@ -212,49 +190,95 @@ export class NotificationService {
     this.saveReminders();
   }
 
-  // Schedule reminders for a task
+  // Schedule reminders for a procedure task with a concrete
+  // deadline date (computed from the event anchor date by
+  // ProcedureReminderService). Uses the user's 通知タイミング
+  // (daysBeforeDeadline) and 通知時刻 settings.
   scheduleRemindersForTask(
     task: Task,
     eventId: string,
-    eventDate?: Date
+    deadlineDate: Date,
+    eventTitle?: string
   ): void {
-    if (!task.deadline) return;
+    if (!task.deadline || isNaN(deadlineDate.getTime())) return;
 
-    const deadlineDate = this.parseDeadline(task.deadline, eventDate);
-    if (!deadlineDate) return;
-
-    // Remove existing reminders for this task
+    // Preserve already-sent reminders: re-syncing (anchor edit,
+    // settings change, another task toggled) must never re-fire
+    // a reminder the user already received.
+    const sentIds = new Set(
+      this.scheduledReminders
+        .filter((r) => r.type === 'task' && r.targetId === task.id && r.sent)
+        .map((r) => r.id)
+    );
     this.scheduledReminders = this.scheduledReminders.filter(
       (r) => !(r.type === 'task' && r.targetId === task.id)
     );
 
-    // Create reminders based on settings
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // Deadline already passed: do not nag about stale procedures.
+    if (deadlineDate < todayStart) {
+      this.saveReminders();
+      return;
+    }
+
+    let scheduledAny = false;
     this.settings.daysBeforeDeadline.forEach((daysBefore) => {
       const reminderDate = new Date(deadlineDate);
       reminderDate.setDate(reminderDate.getDate() - daysBefore);
-
-      // Set specific time if configured
-      if (this.settings.notificationTime && this.settings.notificationTime.includes(':')) {
+      if (this.settings.notificationTime?.includes(':')) {
         const [hours, minutes] = this.settings.notificationTime.split(':');
         reminderDate.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+      } else {
+        reminderDate.setHours(9, 0, 0, 0);
       }
 
-      // Only schedule if reminder is in the future
-      if (reminderDate > new Date()) {
-        const reminder: ScheduledReminder = {
-          id: `${task.id}-${daysBefore}d`,
-          type: 'task',
-          targetId: task.id,
-          title: task.title,
-          deadline: task.deadline,
-          reminderDate,
-          eventId,
-          sent: false,
-        };
-
-        this.scheduledReminders.push(reminder);
+      let fireTime = reminderDate.getTime();
+      if (fireTime <= now.getTime()) {
+        // Reminder day is today but the time has passed: still
+        // deliver shortly after opening the app (same as
+        // subscriptions), instead of silently dropping it.
+        if (reminderDate.toDateString() === now.toDateString()) {
+          fireTime = now.getTime() + 5000;
+        } else {
+          return;
+        }
       }
+
+      const id = `${task.id}-${daysBefore}d`;
+      this.scheduledReminders.push({
+        id,
+        type: 'task',
+        targetId: task.id,
+        title: task.title,
+        deadline: task.deadline!,
+        deadlineDate: deadlineDate.toISOString().slice(0, 10),
+        reminderDate: new Date(fireTime),
+        eventId,
+        eventTitle,
+        sent: sentIds.has(id),
+      });
+      scheduledAny = true;
     });
+
+    // Anchor was set after every 通知タイミング point but before
+    // the deadline (e.g. birth 10 days ago, deadline in 4 days):
+    // deliver one catch-up reminder now rather than none at all.
+    if (!scheduledAny && sentIds.size === 0) {
+      const id = `${task.id}-catchup`;
+      this.scheduledReminders.push({
+        id,
+        type: 'task',
+        targetId: task.id,
+        title: task.title,
+        deadline: task.deadline,
+        deadlineDate: deadlineDate.toISOString().slice(0, 10),
+        reminderDate: new Date(now.getTime() + 5000),
+        eventId,
+        eventTitle,
+        sent: false,
+      });
+    }
 
     this.saveReminders();
   }
@@ -410,8 +434,25 @@ export class NotificationService {
       body = `「${reminder.title}」の支払日が近づいています\n金額: ${amountStr}\n更新日: ${reminder.deadline}`;
       tag = `sub-${reminder.targetId}`;
     } else {
-      title = 'LifeBridge - 期限リマインダー';
-      body = `「${reminder.title}」の期限が近づいています\n期限: ${reminder.deadline}`;
+      title = '手続きの期限リマインダー';
+      const dateLabel = reminder.deadlineDate
+        ? new Date(`${reminder.deadlineDate}T00:00:00`).toLocaleDateString('ja-JP', {
+            month: 'long',
+            day: 'numeric',
+          })
+        : reminder.deadline;
+      const daysLeft = reminder.deadlineDate
+        ? Math.round(
+            (new Date(`${reminder.deadlineDate}T00:00:00`).getTime() -
+              new Date(new Date().toDateString()).getTime()) /
+              86400000
+          )
+        : null;
+      const when =
+        daysLeft === null ? '' : daysLeft <= 0 ? '（本日が期限です）' : `（あと${daysLeft}日）`;
+      body = `「${reminder.title}」の期限は${dateLabel}です${when}${
+        reminder.eventTitle ? `\n${reminder.eventTitle}の手続き` : ''
+      }`;
       tag = reminder.id;
     }
 
@@ -420,7 +461,7 @@ export class NotificationService {
     // The sound only ever accompanies this visible toast.
     toast(title, { description: body });
     this.playAlertSound();
-    addNotificationLog({ kind: 'reminder', title, body, status: 'shown' });
+    addNotificationLog({ kind: reminder.type === 'task' ? 'procedure' : 'reminder', title, body, status: 'shown' });
 
     // OS notification on top, when permitted. Clicks are
     // handled by the service worker's notificationclick
@@ -466,10 +507,10 @@ export class NotificationService {
       stale.forEach((reminder) => {
         reminder.sent = true;
         addNotificationLog({
-          kind: 'reminder',
+          kind: reminder.type === 'task' ? 'procedure' : 'reminder',
           title: reminder.type === 'subscription'
             ? 'サブスクリプションの更新通知'
-            : 'LifeBridge - 期限リマインダー',
+            : '手続きの期限リマインダー',
           body: `「${reminder.title}」の通知予定時刻を過ぎていました`,
           status: 'failed',
           reason: '通知時刻を過ぎたため表示しませんでした',
@@ -541,6 +582,14 @@ export class NotificationService {
   syncSubscriptionReminders(activeSubscriptionIds: string[]): void {
     this.scheduledReminders = this.scheduledReminders.filter(
       (r) => r.type !== 'subscription' || activeSubscriptionIds.includes(r.targetId)
+    );
+    this.saveReminders();
+  }
+
+  // Sync procedure reminders (remove completed/unanchored tasks)
+  syncTaskReminders(activeTaskIds: string[]): void {
+    this.scheduledReminders = this.scheduledReminders.filter(
+      (r) => r.type !== 'task' || activeTaskIds.includes(r.targetId)
     );
     this.saveReminders();
   }

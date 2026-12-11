@@ -164,6 +164,15 @@ export function NotificationInbox({ onNavigate, variant = 'mobile' }: Notificati
                           {entry.status === 'shown' && <Check className="w-3 h-3" />}
                           {entry.status === 'shown' ? '表示済み' : '届きませんでした'}
                         </span>
+                        <span className="text-[10px] font-semibold text-[#5e5e61] dark:text-slate-400 whitespace-nowrap">
+                          {entry.kind === 'procedure'
+                            ? '手続き'
+                            : entry.kind === 'test'
+                              ? 'テスト通知'
+                              : entry.kind === 'push'
+                                ? 'プッシュ通知'
+                                : 'サブスク'}
+                        </span>
                         <span className="text-[11px] text-[#5e5e61] dark:text-slate-400 whitespace-nowrap ml-auto">
                           {formatWhen(entry.at)}
                         </span>

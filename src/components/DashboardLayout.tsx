@@ -31,6 +31,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { notificationService } from '@/services/NotificationService';
 import { syncPushSubscription } from '@/services/PushService';
+import { procedureReminderService } from '@/services/ProcedureReminderService';
 import { profileService } from '@/services/ProfileService';
 
 export function DashboardLayout() {
@@ -79,6 +80,9 @@ export function DashboardLayout() {
     // when the user changed a setting on the reminder screen.
     notificationService.syncSettingsToServer();
     subscriptionService.setUser(user?.id || null);
+    // Procedure （手続き） reminders: (re)compute from anchor dates
+    // + completion state every session.
+    procedureReminderService.setUser(user?.id || null);
     // If notifications are permitted and reminders are on, make
     // sure this device has a Web Push subscription registered
     // so reminders also arrive while the app is closed.
@@ -133,6 +137,9 @@ export function DashboardLayout() {
       localStorage.setItem(`lifebridge_completed_tasks_${user.id}`, JSON.stringify(completedTasks));
       localStorage.setItem(`lifebridge_urgent_tasks_${user.id}`, JSON.stringify(userUrgentTasks));
       localStorage.setItem(`lifebridge_priority_events_${user.id}`, JSON.stringify(priorityEvents));
+      // Completing a procedure cancels its reminders (and
+      // un-completing brings them back).
+      procedureReminderService.sync();
     }
   }, [completedTasks, userUrgentTasks, priorityEvents, user]);
 

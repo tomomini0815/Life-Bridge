@@ -10,8 +10,15 @@ import {
 } from '@/services/NotificationLog';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { enableNotificationsOneTap } from '@/services/NotificationSetup';
+import {
+    procedureReminderService,
+    PROCEDURE_EVENTS,
+    computableTasks,
+    PROCEDURE_CHANGED_EVENT,
+} from '@/services/ProcedureReminderService';
+import { lifeEvents } from '@/data/lifeEvents';
 import { cn } from '@/lib/utils';
-import { Bell, BellOff, Clock, Check, ChevronDown, X, History, Trash2, Monitor, Smartphone, RefreshCw, Send, Share } from 'lucide-react';
+import { Bell, BellOff, Clock, Check, ChevronDown, X, History, Trash2, Monitor, Smartphone, RefreshCw, Send, Share, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SubscriptionManager } from './SubscriptionManager';
@@ -61,6 +68,9 @@ export function ReminderSettings() {
     const [busy, setBusy] = useState<'' | 'setup' | 'test'>('');
     const [highlightLog, setHighlightLog] = useState(false);
     const logSectionRef = useRef<HTMLDivElement>(null);
+    const [procedureEnabled, setProcedureEnabled] = useState(true);
+    const [anchors, setAnchors] = useState<Record<string, string>>({});
+    const [procedureCount, setProcedureCount] = useState(0);
 
     useEffect(() => {
         loadSettings();
@@ -75,11 +85,19 @@ export function ReminderSettings() {
         // service worker) and when returning to the tab.
         const unsubscribeLog = subscribeNotificationLog(loadNotificationLog);
         const handleFocus = () => { checkPermission(); loadNotificationLog(); };
+        const loadProcedure = () => {
+            setAnchors(procedureReminderService.getAnchors());
+            setProcedureCount(procedureReminderService.getTargets().length);
+            loadReminders();
+        };
+        loadProcedure();
+        window.addEventListener(PROCEDURE_CHANGED_EVENT, loadProcedure);
         window.addEventListener('focus', handleFocus);
         return () => {
             window.removeEventListener('subscriptionsChanged', handleSubsChange);
             unsubscribeLog();
             window.removeEventListener('focus', handleFocus);
+            window.removeEventListener(PROCEDURE_CHANGED_EVENT, loadProcedure);
         };
     }, []);
 
@@ -118,6 +136,7 @@ export function ReminderSettings() {
     const loadSettings = () => {
         const settings = notificationService.getSettings();
         setEnabled(settings.enabled);
+        setProcedureEnabled(settings.procedureEnabled !== false);
         setDaysBeforeDeadline(settings.daysBeforeDeadline);
         setNotificationTime(settings.notificationTime);
     };
@@ -254,6 +273,26 @@ export function ReminderSettings() {
     const handleTimeChange = (time: string) => {
         setNotificationTime(time);
         notificationService.updateSettings({ notificationTime: time });
+    };
+
+    const handleToggleProcedure = (value: boolean) => {
+        setProcedureEnabled(value);
+        notificationService.updateSettings({ procedureEnabled: value });
+        toast.success(value ? '手続きリマインダーをONにしました' : '手続きリマインダーをOFFにしました');
+    };
+
+    const handleAnchorChange = (eventId: string, dateStr: string) => {
+        procedureReminderService.setAnchor(eventId as any, dateStr);
+        setAnchors(procedureReminderService.getAnchors());
+        setProcedureCount(procedureReminderService.getTargets().length);
+        loadReminders();
+        if (dateStr) {
+            const count = procedureReminderService.getTargets()
+                .filter((t) => t.eventId === eventId).length;
+            toast.success(count > 0
+                ? `未完了の手続き${count}件の期限を計算して、リマインダーを予約しました`
+                : '基準日を設定しました。期限のある未完了の手続きはありません');
+        }
     };
 
     // --- Notification setup flow state ---
@@ -622,10 +661,10 @@ export function ReminderSettings() {
                             <div>
                                 <h3 className="font-bold text-[#101410] dark:text-slate-100 mb-1.5">通知タイミング</h3>
                                 <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mb-3">
-                                    期限の何日前に通知するか選択してください
+                                    手続きの期限の何日前に通知するか選択してください（サブスクは各項目の設定を使います）
                                 </p>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                                    {[1, 3, 7, 14].map((day) => (
+                                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-3">
+                                    {[0, 1, 3, 7, 14].map((day) => (
                                         <label
                                             key={day}
                                             className={cn(
@@ -641,7 +680,7 @@ export function ReminderSettings() {
                                                 onChange={(e) => handleDaysChange(day, e.target.checked)}
                                                 className="w-4 h-4 rounded border-[#d7e2c7] text-[#08482d] focus:ring-[#08482d]/30"
                                             />
-                                            <span className="text-sm font-medium">{day}日前</span>
+                                            <span className="text-sm font-medium">{day === 0 ? '当日' : `${day}日前`}</span>
                                         </label>
                                     ))}
                                 </div>
@@ -668,6 +707,83 @@ export function ReminderSettings() {
                     </div>
 
 
+
+
+                    {/* Procedure reminders: deadlines in the catalog are
+                        relative text （出生から14日以内…), so one anchor
+                        date per event is all we ask for; concrete
+                        deadlines and reminders are computed from it. */}
+                    <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
+                        <div className="flex items-center justify-between gap-3 mb-1.5">
+                            <h2 className="text-lg sm:text-xl font-bold text-[#101410] dark:text-slate-100 flex items-center gap-2 min-w-0">
+                                <ListChecks className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0" />
+                                <span className="whitespace-nowrap">手続きリマインダー</span>
+                            </h2>
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={procedureEnabled}
+                                aria-label="手続きリマインダー"
+                                onClick={() => handleToggleProcedure(!procedureEnabled)}
+                                className={cn(
+                                    "relative w-14 h-8 rounded-full transition-colors shrink-0",
+                                    procedureEnabled ? "bg-[#08482d]" : "bg-[#d7e2c7] dark:bg-slate-700"
+                                )}
+                            >
+                                <div
+                                    className={cn(
+                                        "absolute top-1 w-6 h-6 bg-white rounded-full shadow-md transition-transform",
+                                        procedureEnabled ? "translate-x-7" : "translate-x-1"
+                                    )}
+                                />
+                            </button>
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mb-4">
+                            <span className="whitespace-nowrap">基準日を入れるだけで、</span>
+                            <span className="whitespace-nowrap">未完了の手続きの期限を計算して、</span>
+                            <span className="whitespace-nowrap">上の通知タイミングでお知らせします。</span>
+                            <span className="whitespace-nowrap">完了した手続きは自動で止まります。</span>
+                        </p>
+                        {procedureEnabled && procedureCount > 0 && (
+                            <p className="text-xs sm:text-sm font-semibold text-[#08482d] dark:text-emerald-300 mb-3">
+                                現在、未完了の手続き{procedureCount}件にリマインダーを予約しています
+                            </p>
+                        )}
+                        <div className={cn("space-y-2.5", !procedureEnabled && "opacity-50 pointer-events-none")}>
+                            {PROCEDURE_EVENTS.map(({ eventId, anchorLabel }) => {
+                                const event = lifeEvents.find((e) => e.id === eventId);
+                                const count = computableTasks(eventId).length;
+                                return (
+                                    <div
+                                        key={eventId}
+                                        className="flex items-center gap-3 p-3.5 rounded-xl bg-[#fafcf7] dark:bg-slate-800/40 border border-[#d7e2c7] dark:border-slate-700 min-w-0"
+                                    >
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-bold text-[#101410] dark:text-slate-100 break-words">
+                                                {event?.title}
+                                            </p>
+                                            <p className="text-[11px] text-[#5e5e61] dark:text-slate-400">
+                                                <span className="whitespace-nowrap">{anchorLabel}・</span>
+                                                <span className="whitespace-nowrap">期限のある手続き{count}件</span>
+                                            </p>
+                                        </div>
+                                        <input
+                                            type="date"
+                                            aria-label={`${event?.title}の${anchorLabel}`}
+                                            value={anchors[eventId] ?? ''}
+                                            onChange={(e) => handleAnchorChange(eventId, e.target.value)}
+                                            className="shrink-0 h-10 px-2.5 rounded-xl bg-white dark:bg-slate-950 border border-[#d7e2c7] dark:border-slate-700 text-sm text-[#101410] dark:text-slate-100 focus:outline-none focus:border-[#08482d] focus:ring-2 focus:ring-[#08482d]/20"
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <p className="text-[11px] text-[#5e5e61] dark:text-slate-400 mt-3">
+                            <span className="whitespace-nowrap">受験・マイホーム売買は</span>
+                            <span className="whitespace-nowrap">日付で決まる期限がないため、</span>
+                            <span className="whitespace-nowrap">リマインダーの対象外です。</span>
+                        </p>
+                    </div>
 
                     {/* Notification status + log: OS banners are easy
                         to miss, so what was sent (and what failed)
@@ -730,7 +846,9 @@ export function ReminderSettings() {
                                                     ? 'テスト通知'
                                                     : entry.kind === 'push'
                                                         ? 'プッシュ通知'
-                                                        : 'リマインダー'}
+                                                        : entry.kind === 'procedure'
+                                                            ? '手続き'
+                                                            : 'サブスク'}
                                             </span>
                                             <span className="text-[11px] text-[#5e5e61] dark:text-slate-400 whitespace-nowrap ml-auto">
                                                 {new Date(entry.at).toLocaleString('ja-JP', {
@@ -798,7 +916,9 @@ export function ReminderSettings() {
                                                     {group.title}
                                                 </h3>
                                                 <p className="text-sm text-muted-foreground mb-2">
-                                                    期限: {group.deadline}
+                                                    {group.type === 'task' && group.deadlineDate
+                                                        ? `手続きの期限: ${new Date(`${group.deadlineDate}T00:00:00`).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' })}（${group.deadline}）`
+                                                        : `期限: ${group.deadline}`}
                                                 </p>
                                                 <div className="flex flex-col gap-1">
                                                     {group.allReminders.sort((a: any, b: any) => new Date(a.reminderDate).getTime() - new Date(b.reminderDate).getTime()).map((r: any) => (

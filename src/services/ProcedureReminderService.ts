@@ -1,0 +1,271 @@
+import { lifeEvents } from '@/data/lifeEvents';
+import { LifeEventType, Task } from '@/types/lifeEvent';
+import { supabase } from '@/lib/supabase';
+import { notificationService } from './NotificationService';
+
+// Procedure （手続き） reminders.
+//
+// Data reality (investigated 2026-12-11): procedure tasks are a
+// static catalog (src/data/lifeEvents.ts) whose deadlines are
+// relative text like 「出生から14日以内」; completion state lives
+// in localStorage only; no anchor date （入籍日・出生日…) is stored
+// anywhere, and there is no Supabase task table. So a concrete
+// deadline can only be computed once the user tells us the
+// anchor date for an event. That is the one input this service
+// asks for (in the reminder page); everything after is automatic:
+// incomplete tasks of anchored events get reminders at the
+// user's 通知タイミング before their computed deadline, delivered
+// through the same stack as subscriptions (toast + bell inbox +
+// log + OS notification while the app is open).
+//
+// Closed-app push additionally needs the computed targets on the
+// server, because the Edge Function cannot read localStorage.
+// syncTargetsToServer() mirrors them to procedure_reminder_targets
+// (see supabase/migrations/create_procedure_reminders.sql). Until
+// that migration + the updated Edge Function are deployed, the
+// upsert simply fails and is ignored — client reminders keep
+// working; nothing breaks.
+
+export interface ProcedureEventConfig {
+  eventId: LifeEventType;
+  /** Label for the anchor date input, e.g. 入籍日 */
+  anchorLabel: string;
+}
+
+/** Events that have at least one deadline computable from an anchor. */
+export const PROCEDURE_EVENTS: ProcedureEventConfig[] = [
+  { eventId: 'marriage', anchorLabel: '入籍日' },
+  { eventId: 'birth', anchorLabel: '出生日' },
+  { eventId: 'job', anchorLabel: '退職日' },
+  { eventId: 'moving', anchorLabel: '引越し日' },
+  { eventId: 'startup', anchorLabel: '開業日・設立日' },
+  { eventId: 'divorce', anchorLabel: '離婚日' },
+  { eventId: 'care', anchorLabel: '介護休業の開始日' },
+  { eventId: 'inheritance', anchorLabel: '相続が発生した日' },
+  { eventId: 'finance', anchorLabel: '収入があった年（その年の日付）' },
+];
+
+const ANCHOR_KEY_PREFIX = 'lifebridge_event_anchor_dates_';
+export const PROCEDURE_CHANGED_EVENT = 'procedure-reminders-changed';
+
+export interface ProcedureTarget {
+  eventId: LifeEventType;
+  eventTitle: string;
+  task: Task;
+  deadlineDate: Date;
+}
+
+function addDays(date: Date, days: number): Date {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function addMonths(date: Date, months: number): Date {
+  const d = new Date(date);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
+
+/**
+ * Compute a concrete deadline from the catalog's relative text.
+ * Returns null for text with no computable date （速やかに, 物件決定後,
+ * 出願期間内…) — those tasks simply get no reminder.
+ */
+export function computeDeadline(deadlineText: string, anchor: Date): Date | null {
+  const text = deadlineText.trim();
+
+  // 確定申告: 翌年2月16日〜3月15日 → deadline is Mar 15 of the
+  // year after the anchor (income) year.
+  if (text.includes('翌年') && text.includes('3月15日')) {
+    return new Date(anchor.getFullYear() + 1, 2, 15);
+  }
+
+  // Ranges ending at the anchor: 引越し14日前〜当日
+  if (/日前〜当日/.test(text)) return new Date(anchor);
+
+  // N〜M週間前 (e.g. 引越し2〜3週間前): deadline is the later end.
+  const weeksRange = text.match(/(\d+)〜(\d+)週間前/);
+  if (weeksRange) return addDays(anchor, -7 * parseInt(weeksRange[1]));
+
+  // N週間前 / N日前 / Nヶ月前 (before the anchor)
+  const weeksBefore = text.match(/(\d+)週間前/);
+  if (weeksBefore) return addDays(anchor, -7 * parseInt(weeksBefore[1]));
+  const monthsBefore = text.match(/(\d+)ヶ月前/);
+  if (monthsBefore && !text.includes('数ヶ月')) {
+    return addMonths(anchor, -parseInt(monthsBefore[1]));
+  }
+  const daysBefore = text.match(/(\d+)日前/);
+  if (daysBefore) return addDays(anchor, -parseInt(daysBefore[1]));
+
+  // Vague lead times are not computable.
+  if (text.includes('数ヶ月前') || text.includes('半年前')) return null;
+
+  // 引越し前 → by the moving day itself.
+  if (text.endsWith('前')) return new Date(anchor);
+
+  // After the anchor: N日以内 / Nヶ月以内 / N年以内. This also
+  // covers 「死亡を知った日の翌日から10ヶ月以内」 (the 翌日 offset is
+  // approximated by +1 day) and approximate anchors like
+  // 育休開始から4ヶ月以内 anchored on the birth date.
+  const base = text.includes('翌日から') ? addDays(anchor, 1) : anchor;
+  const daysAfter = text.match(/(\d+)日以内/);
+  if (daysAfter) return addDays(base, parseInt(daysAfter[1]));
+  const monthsAfter = text.match(/(\d+)ヶ月以内/);
+  if (monthsAfter) return addMonths(base, parseInt(monthsAfter[1]));
+  const yearsAfter = text.match(/(\d+)年以内/);
+  if (yearsAfter) return addMonths(base, 12 * parseInt(yearsAfter[1]));
+
+  return null;
+}
+
+/** Tasks of an event whose deadline text is computable at all. */
+export function computableTasks(eventId: LifeEventType): Task[] {
+  const event = lifeEvents.find((e) => e.id === eventId);
+  if (!event) return [];
+  const probe = new Date(2026, 0, 15);
+  return event.tasks.filter(
+    (t) => t.deadline && computeDeadline(t.deadline, probe) !== null
+  );
+}
+
+class ProcedureReminderService {
+  private userId: string | null = null;
+  private listening = false;
+
+  setUser(userId: string | null): void {
+    this.userId = userId;
+    if (!this.listening && typeof window !== 'undefined') {
+      this.listening = true;
+      // 通知タイミング / 通知時刻 / ON-OFF changes re-schedule.
+      window.addEventListener('reminder-settings-changed', () => this.sync());
+    }
+    this.sync();
+  }
+
+  private anchorKey(): string {
+    return `${ANCHOR_KEY_PREFIX}${this.userId ?? 'guest'}`;
+  }
+
+  getAnchors(): Partial<Record<LifeEventType, string>> {
+    try {
+      const stored = localStorage.getItem(this.anchorKey());
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  setAnchor(eventId: LifeEventType, dateStr: string): void {
+    const anchors = this.getAnchors();
+    if (dateStr) anchors[eventId] = dateStr;
+    else delete anchors[eventId];
+    try {
+      localStorage.setItem(this.anchorKey(), JSON.stringify(anchors));
+    } catch (e) {
+      console.warn('Failed to save anchor dates:', e);
+    }
+    this.sync();
+  }
+
+  private getCompletedTaskIds(): Record<string, string[]> {
+    if (!this.userId) return {};
+    try {
+      const stored = localStorage.getItem(
+        `lifebridge_completed_tasks_${this.userId}`
+      );
+      return stored ? JSON.parse(stored) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  /** Incomplete, anchored, computable procedure tasks with deadlines. */
+  getTargets(): ProcedureTarget[] {
+    const anchors = this.getAnchors();
+    const completed = this.getCompletedTaskIds();
+    const targets: ProcedureTarget[] = [];
+    for (const { eventId } of PROCEDURE_EVENTS) {
+      const anchorStr = anchors[eventId];
+      if (!anchorStr) continue;
+      const anchor = new Date(`${anchorStr}T00:00:00`);
+      if (isNaN(anchor.getTime())) continue;
+      const event = lifeEvents.find((e) => e.id === eventId);
+      if (!event) continue;
+      const done = new Set(completed[eventId] ?? []);
+      for (const task of event.tasks) {
+        if (!task.deadline || done.has(task.id)) continue;
+        const deadlineDate = computeDeadline(task.deadline, anchor);
+        if (!deadlineDate) continue;
+        targets.push({ eventId, eventTitle: event.title, task, deadlineDate });
+      }
+    }
+    return targets.sort(
+      (a, b) => a.deadlineDate.getTime() - b.deadlineDate.getTime()
+    );
+  }
+
+  /**
+   * Recompute all procedure reminders from anchors + completion +
+   * settings. Called on startup, anchor change, task toggle, and
+   * reminder-settings change. Sent reminders are preserved inside
+   * NotificationService so re-syncing never re-fires them.
+   */
+  sync(): void {
+    const settings = notificationService.getSettings();
+    const targets =
+      settings.enabled && settings.procedureEnabled !== false
+        ? this.getTargets()
+        : [];
+
+    notificationService.syncTaskReminders(
+      targets.map((t) => t.task.id)
+    );
+    for (const target of targets) {
+      notificationService.scheduleRemindersForTask(
+        target.task,
+        target.eventId,
+        target.deadlineDate,
+        target.eventTitle
+      );
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(PROCEDURE_CHANGED_EVENT));
+    }
+    void this.syncTargetsToServer(targets);
+  }
+
+  // Mirror computed targets for the background push sender.
+  // Replace-all per user (the set is tiny). Silently no-ops until
+  // the procedure_reminder_targets migration is deployed.
+  private async syncTargetsToServer(targets: ProcedureTarget[]): Promise<void> {
+    if (!this.userId) return;
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user || data.user.id !== this.userId) return;
+      const settings = notificationService.getSettings();
+      const { error: deleteError } = await supabase
+        .from('procedure_reminder_targets')
+        .delete()
+        .eq('user_id', this.userId);
+      if (deleteError) return; // table not deployed yet
+      if (targets.length === 0) return;
+      await supabase.from('procedure_reminder_targets').insert(
+        targets.map((t) => ({
+          user_id: this.userId,
+          event_id: t.eventId,
+          event_title: t.eventTitle,
+          task_id: t.task.id,
+          title: t.task.title,
+          deadline_date: t.deadlineDate.toISOString().slice(0, 10),
+          reminder_days: settings.daysBeforeDeadline,
+          updated_at: new Date().toISOString(),
+        }))
+      );
+    } catch {
+      // Offline / table missing — client reminders are unaffected.
+    }
+  }
+}
+
+export const procedureReminderService = new ProcedureReminderService();
