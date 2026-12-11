@@ -95,16 +95,11 @@ export function NotificationPrompt() {
           <Bell className="w-5 h-5 text-[#f5f8ef]" />
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-sm sm:text-[15px] font-bold text-[#101410] dark:text-slate-100">
-            <span className="whitespace-nowrap">大切な期限を、</span>
-            <span className="whitespace-nowrap">見落とさないように</span>
-            <span className="whitespace-nowrap">しませんか？</span>
+          <p className="text-[13px] sm:text-[15px] font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">
+            大切な期限を見落とさないように
           </p>
-          <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mt-0.5">
-            <span className="whitespace-nowrap">サブスクの支払日や</span>
-            <span className="whitespace-nowrap">手続きの期限を、</span>
-            <span className="whitespace-nowrap">アプリを閉じていても</span>
-            <span className="whitespace-nowrap">通知でお知らせします。</span>
+          <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mt-0.5 whitespace-nowrap">
+            支払日や手続きの期限を通知します
           </p>
           <div className="flex items-center gap-2 mt-3">
             <button
