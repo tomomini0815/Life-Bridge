@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -369,7 +370,64 @@ export function DashboardHome({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {/* Mobile collapsed: compact rows (same rhythm as 期限一覧)
+                  instead of tall cards; full cards return on expand. */}
+              {!showAllRecommendations && visibleRecommendations.length > 2 && (
+                <div className="md:hidden rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 divide-y divide-[#edf3e3] dark:divide-slate-800 overflow-hidden">
+                  {visibleRecommendations.slice(0, 3).map((rec) => (
+                    <button
+                      key={rec.id}
+                      type="button"
+                      onClick={() => {
+                        if (rec.link === '/settings') {
+                          onNavigate('settings');
+                        } else if (rec.link?.includes('benefits')) {
+                          onNavigate('simulator');
+                        } else if (rec.link) {
+                          window.open(rec.link, '_blank');
+                        }
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-3 text-left hover:bg-[#fafcf7] dark:hover:bg-slate-800/60"
+                    >
+                      <span
+                        className={cn(
+                          'text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap',
+                          rec.type === 'benefit'
+                            ? 'bg-[#f6ecd8] text-[#9a631d] dark:bg-amber-950/50 dark:text-amber-300'
+                            : 'bg-[#edf3e3] text-[#08482d] dark:bg-slate-800 dark:text-emerald-300'
+                        )}
+                      >
+                        {rec.type === 'benefit' ? '給付金' : rec.type === 'procedure' ? '手続き' : 'タスク'}
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span className="text-sm font-bold text-[#101410] dark:text-slate-100 truncate">
+                            {rec.title}
+                          </span>
+                          {rec.urgency === 'high' && (
+                            <span className="text-[11px] font-semibold text-[#9f2c2c] dark:text-rose-400 shrink-0 whitespace-nowrap">
+                              要確認
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-xs text-[#5e5e61] dark:text-slate-400 truncate mt-0.5">
+                          {rec.description}
+                        </span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-[#5e5e61] dark:text-slate-400 shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div
+                className={cn(
+                  'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4',
+                  !showAllRecommendations && visibleRecommendations.length > 2
+                    ? 'hidden md:grid'
+                    : 'grid'
+                )}
+              >
                 {(showAllRecommendations ? visibleRecommendations : visibleRecommendations.slice(0, 6)).map((rec, recIndex) => (
                   <div
                     key={rec.id}
