@@ -33,6 +33,13 @@ export interface NotificationLogEntry {
   status: NotificationLogStatus;
   /** Why it failed, in user-facing Japanese. Only for status=failed. */
   reason?: string;
+  /**
+   * Same-delivery merge key (OS tag + local day). The local
+   * reminder and the server push for one event both get logged
+   * (localStorage vs service-worker IndexedDB); entries sharing
+   * a mergeKey are one notification, shown once in the inbox.
+   */
+  mergeKey?: string;
 }
 
 const STORAGE_KEY = 'lifebridge_notification_log';
@@ -120,9 +127,21 @@ export async function getPushNotificationLog(): Promise<NotificationLogEntry[]> 
 /** Local + push entries merged, newest first. */
 export async function getNotificationLog(): Promise<NotificationLogEntry[]> {
   const [pushEntries] = await Promise.all([getPushNotificationLog()]);
-  return [...getLocalNotificationLog(), ...pushEntries]
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, MAX_ENTRIES);
+  const sorted = [...getLocalNotificationLog(), ...pushEntries].sort((a, b) =>
+    b.at.localeCompare(a.at)
+  );
+  // One event, one inbox entry: drop later entries whose
+  // mergeKey was already seen (local + push double-logging).
+  const seen = new Set<string>();
+  const merged: NotificationLogEntry[] = [];
+  for (const entry of sorted) {
+    if (entry.mergeKey) {
+      if (seen.has(entry.mergeKey)) continue;
+      seen.add(entry.mergeKey);
+    }
+    merged.push(entry);
+  }
+  return merged.slice(0, MAX_ENTRIES);
 }
 
 // --- In-app inbox read state ---

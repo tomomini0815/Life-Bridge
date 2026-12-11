@@ -1,6 +1,14 @@
 import { Task } from '@/types/lifeEvent';
 import { supabase } from '@/lib/supabase';
 import { addNotificationLog } from './NotificationLog';
+import {
+  claimNotificationKey,
+  hasNotificationKey,
+  logMergeKey,
+  procedureDedupeKey,
+  seedNotificationKeys,
+  subscriptionDedupeKey,
+} from './notificationDedupe';
 import { toast } from 'sonner';
 
 export interface ReminderSettings {
@@ -24,6 +32,10 @@ export interface ScheduledReminder {
   /** Concrete deadline (ISO date) for procedure reminders */
   deadlineDate?: string;
   sent: boolean;
+  /** Days before the deadline/payment date this reminder is for */
+  daysBefore?: number;
+  /** Once-only delivery key (see notificationDedupe.ts) */
+  dedupeKey?: string;
   amount?: number;
   currency?: string;
 }
@@ -36,11 +48,69 @@ export class NotificationService {
   private settings: ReminderSettings;
   private scheduledReminders: ScheduledReminder[] = [];
   private checkInterval: number | null = null;
+  private checking = false;
+  private lastTestShownAt = 0;
+  private testInFlight = false;
+  /** Cached: this device has a Web Push subscription, so the
+   *  server push will banner even while the app is open. */
+  private pushSubscriptionActive = false;
 
   private constructor() {
     this.settings = this.loadSettings();
     this.scheduledReminders = this.loadReminders();
+    this.seedSentKeysFromReminders();
+    // Other tabs share localStorage: pick up their sent flags /
+    // settings instead of firing from a stale in-memory copy.
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', (e) => {
+        if (e.key === REMINDERS_KEY) this.scheduledReminders = this.loadReminders();
+        if (e.key === STORAGE_KEY) this.settings = this.loadSettings();
+      });
+    }
+    void this.refreshPushSubscriptionState();
     this.startReminderCheck();
+  }
+
+  // Reminders delivered before the dedupe registry existed only
+  // have sent=true in storage; seed their keys so the first
+  // reschedule after this update cannot re-fire them.
+  private seedSentKeysFromReminders(): void {
+    const keys: string[] = [];
+    for (const r of this.scheduledReminders) {
+      if (!r.sent) continue;
+      const key = r.dedupeKey ?? this.deriveDedupeKey(r);
+      if (key) keys.push(key);
+    }
+    seedNotificationKeys(localStorage, keys);
+  }
+
+  private deriveDedupeKey(r: ScheduledReminder): string | null {
+    if (r.dedupeKey) return r.dedupeKey;
+    if (r.type === 'subscription') {
+      const m = /-(\d+)d$/.exec(r.id);
+      const daysBefore = r.daysBefore ?? (m ? parseInt(m[1]) : null);
+      if (daysBefore === null || !r.deadline) return null;
+      return subscriptionDedupeKey(r.targetId, r.deadline, daysBefore);
+    }
+    if (!r.deadlineDate) return null;
+    if (r.id.endsWith('-catchup')) {
+      return procedureDedupeKey(r.eventId, r.targetId, r.deadlineDate, 'catchup');
+    }
+    const m = /-(\d+)d$/.exec(r.id);
+    const daysBefore = r.daysBefore ?? (m ? parseInt(m[1]) : null);
+    if (daysBefore === null) return null;
+    return procedureDedupeKey(r.eventId, r.targetId, r.deadlineDate, daysBefore);
+  }
+
+  private async refreshPushSubscriptionState(): Promise<void> {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      const registration = await navigator.serviceWorker.getRegistration('/sw.js');
+      const subscription = await registration?.pushManager.getSubscription();
+      this.pushSubscriptionActive = !!subscription;
+    } catch {
+      // Unknown: keep local OS notifications enabled.
+    }
   }
 
   static getInstance(): NotificationService {
@@ -85,7 +155,19 @@ export class NotificationService {
 
   // Update settings
   updateSettings(newSettings: Partial<ReminderSettings>): void {
+    // The setup chain / guide set enabled=true even when it is
+    // already on; a no-op change must not broadcast
+    // 'reminder-settings-changed', which reschedules everything.
+    const changed = Object.entries(newSettings).some(
+      ([key, value]) =>
+        JSON.stringify(this.settings[key as keyof ReminderSettings]) !==
+        JSON.stringify(value)
+    );
     this.settings = { ...this.settings, ...newSettings };
+    if (!changed) {
+      this.saveSettings();
+      return;
+    }
     this.saveSettings();
     // Let schedulers (e.g. SubscriptionService) re-schedule with
     // the new settings — otherwise a changed notification time
@@ -172,6 +254,11 @@ export class NotificationService {
         }
       }
 
+      const dedupeKey = subscriptionDedupeKey(
+        subscription.id,
+        subscription.nextPaymentDate,
+        daysBefore
+      );
       const reminder: ScheduledReminder = {
         id: `sub-${subscription.id}-${daysBefore}d`,
         type: 'subscription',
@@ -179,7 +266,12 @@ export class NotificationService {
         title: subscription.name,
         deadline: subscription.nextPaymentDate,
         reminderDate: new Date(finalReminderTime), // Use the potentially adjusted time
-        sent: false,
+        // Rescheduling (every startup / settings change) must
+        // never reset an already-delivered reminder to unsent —
+        // that re-fired today's reminder on every app visit.
+        sent: hasNotificationKey(localStorage, dedupeKey),
+        daysBefore,
+        dedupeKey,
         amount: subscription.amount,
         currency: subscription.currency
       };
@@ -203,13 +295,17 @@ export class NotificationService {
     if (!task.deadline || isNaN(deadlineDate.getTime())) return;
 
     // Preserve already-sent reminders: re-syncing (anchor edit,
-    // settings change, another task toggled) must never re-fire
-    // a reminder the user already received.
-    const sentIds = new Set(
-      this.scheduledReminders
-        .filter((r) => r.type === 'task' && r.targetId === task.id && r.sent)
-        .map((r) => r.id)
-    );
+    // settings change, another task toggled, complete →
+    // un-complete) must never re-fire a reminder the user
+    // already received. The persisted dedupe registry is the
+    // source of truth, not the in-memory list (which sync
+    // removes/recreates).
+    const deadlineDateStr = deadlineDate.toISOString().slice(0, 10);
+    const alreadySent = (daysBefore: number | 'catchup') =>
+      hasNotificationKey(
+        localStorage,
+        procedureDedupeKey(eventId, task.id, deadlineDateStr, daysBefore)
+      );
     this.scheduledReminders = this.scheduledReminders.filter(
       (r) => !(r.type === 'task' && r.targetId === task.id)
     );
@@ -252,11 +348,13 @@ export class NotificationService {
         targetId: task.id,
         title: task.title,
         deadline: task.deadline!,
-        deadlineDate: deadlineDate.toISOString().slice(0, 10),
+        deadlineDate: deadlineDateStr,
         reminderDate: new Date(fireTime),
         eventId,
         eventTitle,
-        sent: sentIds.has(id),
+        sent: alreadySent(daysBefore),
+        daysBefore,
+        dedupeKey: procedureDedupeKey(eventId, task.id, deadlineDateStr, daysBefore),
       });
       scheduledAny = true;
     });
@@ -264,7 +362,7 @@ export class NotificationService {
     // Anchor was set after every 通知タイミング point but before
     // the deadline (e.g. birth 10 days ago, deadline in 4 days):
     // deliver one catch-up reminder now rather than none at all.
-    if (!scheduledAny && sentIds.size === 0) {
+    if (!scheduledAny && !alreadySent('catchup')) {
       const id = `${task.id}-catchup`;
       this.scheduledReminders.push({
         id,
@@ -272,11 +370,12 @@ export class NotificationService {
         targetId: task.id,
         title: task.title,
         deadline: task.deadline,
-        deadlineDate: deadlineDate.toISOString().slice(0, 10),
+        deadlineDate: deadlineDateStr,
         reminderDate: new Date(now.getTime() + 5000),
         eventId,
         eventTitle,
         sent: false,
+        dedupeKey: procedureDedupeKey(eventId, task.id, deadlineDateStr, 'catchup'),
       });
     }
 
@@ -344,6 +443,20 @@ export class NotificationService {
   // notification was actually shown, so the caller can report
   // honestly instead of always claiming success.
   async sendTestNotification(): Promise<boolean> {
+    // The setup chain, dashboard prompt and guide button can all
+    // trigger a test within seconds of each other (and double
+    // taps happen); one visible test per 15s is enough.
+    if (this.testInFlight) return true;
+    if (Date.now() - this.lastTestShownAt < 15000) return true;
+    this.testInFlight = true;
+    try {
+      return await this.sendTestNotificationOnce();
+    } finally {
+      this.testInFlight = false;
+    }
+  }
+
+  private async sendTestNotificationOnce(): Promise<boolean> {
     const title = 'LifeBridge - 通知テスト';
     const body = 'これはサブスクリプションリマインダーのテスト通知です。';
 
@@ -383,7 +496,10 @@ export class NotificationService {
     });
     // Sound only ever accompanies a visible notification —
     // never a ding with no text anywhere.
-    if (result.shown) this.playAlertSound();
+    if (result.shown) {
+      this.lastTestShownAt = Date.now();
+      this.playAlertSound();
+    }
     addNotificationLog({
       kind: 'test', title, body,
       status: result.shown ? 'shown' : 'failed',
@@ -420,9 +536,20 @@ export class NotificationService {
     }
   }
 
-  // Send a notification
-  private sendNotification(reminder: ScheduledReminder): void {
-    if (!this.settings.enabled) return;
+  // Send a notification. Returns true if this call delivered it
+  // (won the dedupe claim), false if it was already delivered
+  // by another tab / reschedule / earlier session.
+  private sendNotification(
+    reminder: ScheduledReminder,
+    options: { sound?: boolean } = {}
+  ): boolean {
+    if (!this.settings.enabled) return false;
+
+    const dedupeKey = this.deriveDedupeKey(reminder);
+    if (dedupeKey && !claimNotificationKey(localStorage, dedupeKey)) {
+      reminder.sent = true;
+      return false;
+    }
 
     let title, body, tag;
 
@@ -458,15 +585,29 @@ export class NotificationService {
 
     // In-app delivery first: a visible toast + the bell inbox
     // entry work with zero OS permission, like a native app.
-    // The sound only ever accompanies this visible toast.
+    // The sound only ever accompanies this visible toast, and
+    // only once per batch (see checkReminders).
     toast(title, { description: body });
-    this.playAlertSound();
-    addNotificationLog({ kind: reminder.type === 'task' ? 'procedure' : 'reminder', title, body, status: 'shown' });
+    if (options.sound !== false) this.playAlertSound();
+    addNotificationLog({
+      kind: reminder.type === 'task' ? 'procedure' : 'reminder',
+      title, body, status: 'shown',
+      mergeKey: logMergeKey(tag),
+    });
 
-    // OS notification on top, when permitted. Clicks are
+    // OS notification on top, when permitted — unless this
+    // device has a Web Push subscription: the server push then
+    // banners for the same event (same tag), and showing a
+    // local banner too re-alerts (sound/vibration) for what is
+    // one reminder. The toast + inbox above already cover the
+    // app-open case; push covers closed/hidden. Clicks are
     // handled by the service worker's notificationclick
     // listener, which focuses/opens data.url.
-    if ('Notification' in window && Notification.permission === 'granted') {
+    if (
+      'Notification' in window &&
+      Notification.permission === 'granted' &&
+      !this.pushSubscriptionActive
+    ) {
       void this.showLocalNotification(title, {
         body: body,
         icon: '/lb-logo.png',
@@ -488,10 +629,46 @@ export class NotificationService {
       this.scheduledReminders[index].sent = true;
       this.saveReminders();
     }
+    return true;
   }
 
-  // Check for due reminders (called periodically)
+  // Check for due reminders (called periodically). Serialized
+  // across tabs with navigator.locks when available so two open
+  // tabs cannot both pass the dedupe claim for the same reminder.
   private checkReminders(): void {
+    if (this.checking) return;
+    this.checking = true;
+    // Know whether server push will banner before deciding on
+    // a local OS banner (avoids local+push double-alert).
+    void this.refreshPushSubscriptionState().then(() => this.checkRemindersLocked());
+  }
+
+  private checkRemindersLocked(): void {
+    const run = () => {
+      try {
+        this.checkRemindersOnce();
+      } finally {
+        this.checking = false;
+      }
+    };
+    const locks = (navigator as any).locks;
+    if (locks?.request) {
+      // ifAvailable: another tab is checking right now — it will
+      // deliver; this tab's next minute check sees the claims.
+      void locks
+        .request('lifebridge-notification-check', { ifAvailable: true }, (lock: any) => {
+          if (lock) run();
+          else this.checking = false;
+        })
+        .catch(() => {
+          if (this.checking) run();
+        });
+    } else {
+      run();
+    }
+  }
+
+  private checkRemindersOnce(): void {
     const now = new Date();
 
     // Reminders that came due more than a day ago while
@@ -499,13 +676,17 @@ export class NotificationService {
     // must not suddenly fire whenever permission is granted
     // later — that reads as a random ding with stale text.
     // Mark them handled and leave a log entry explaining why
-    // nothing was shown.
+    // nothing was shown. Claiming the dedupe key first keeps
+    // reschedules/other tabs from logging the same stale
+    // reminder again on every startup.
     const stale = this.scheduledReminders.filter(
       (r) => !r.sent && now.getTime() - r.reminderDate.getTime() > 86400000
     );
     if (stale.length > 0) {
       stale.forEach((reminder) => {
         reminder.sent = true;
+        const key = this.deriveDedupeKey(reminder);
+        if (key && !claimNotificationKey(localStorage, key)) return;
         addNotificationLog({
           kind: reminder.type === 'task' ? 'procedure' : 'reminder',
           title: reminder.type === 'subscription'
@@ -528,8 +709,13 @@ export class NotificationService {
       (r) => !r.sent && r.reminderDate <= now
     );
 
+    // One sound per batch: first-time setup (anchor date set,
+    // several subscriptions due today) can make many reminders
+    // due at once — that is one moment, not N dings.
+    let sounded = false;
     dueReminders.forEach((reminder) => {
-      this.sendNotification(reminder);
+      const delivered = this.sendNotification(reminder, { sound: !sounded });
+      if (delivered) sounded = true;
     });
   }
 

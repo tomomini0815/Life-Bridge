@@ -24,6 +24,7 @@ export class SubscriptionService {
     private static instance: SubscriptionService;
     private subscriptions: Subscription[] = [];
     private currentUserId: string | null = null;
+    private loadedForUserId: string | null = null;
 
     private constructor() {
         // When the reminder time/settings change in the settings
@@ -48,12 +49,20 @@ export class SubscriptionService {
     }
 
     async setUser(userId: string | null): Promise<void> {
+        // DashboardLayout's effect re-runs whenever the auth user
+        // object identity changes; reloading (and rescheduling
+        // every reminder) for the same user is pure churn.
+        if (userId && userId === this.loadedForUserId) {
+            this.currentUserId = userId;
+            return;
+        }
         this.currentUserId = userId;
         if (userId) {
             await this.loadSubscriptions();
             // await this.migrateFromLocalStorage();
         } else {
             this.subscriptions = [];
+            this.loadedForUserId = null;
         }
     }
 
@@ -83,6 +92,7 @@ export class SubscriptionService {
             if (error) throw error;
 
             if (data) {
+                this.loadedForUserId = this.currentUserId;
                 this.subscriptions = data.map(row => this.rowToSubscription(row as unknown as SubscriptionRow));
                 this.notifyChange();
 
