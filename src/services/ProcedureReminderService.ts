@@ -2,6 +2,7 @@ import { lifeEvents } from '@/data/lifeEvents';
 import { LifeEventType, Task } from '@/types/lifeEvent';
 import { supabase } from '@/lib/supabase';
 import { notificationService } from './NotificationService';
+import { profileService } from './ProfileService';
 
 // Procedure （手続き） reminders.
 //
@@ -154,6 +155,37 @@ class ProcedureReminderService {
     } catch {
       return {};
     }
+  }
+
+  /**
+   * Anchor dates we can propose from data the user already
+   * entered elsewhere, for one-tap apply (never set silently).
+   * Reality check (2026-12-11): the only precise date stored
+   * anywhere is profile.businessStartDate （開業日・設立日 in
+   * Settings). Timeline events store a year string only and
+   * childrenAges are ages, not dates — too imprecise to compute
+   * deadlines from, so they are not proposed.
+   */
+  getAnchorSuggestions(): { eventId: LifeEventType; dateStr: string; sourceLabel: string }[] {
+    const anchors = this.getAnchors();
+    const suggestions: { eventId: LifeEventType; dateStr: string; sourceLabel: string }[] = [];
+    try {
+      const businessStartDate = profileService.getProfile().businessStartDate;
+      if (
+        businessStartDate &&
+        /^\d{4}-\d{2}-\d{2}$/.test(businessStartDate) &&
+        anchors.startup !== businessStartDate
+      ) {
+        suggestions.push({
+          eventId: 'startup',
+          dateStr: businessStartDate,
+          sourceLabel: 'プロフィールの開業日・設立日',
+        });
+      }
+    } catch {
+      // Profile unavailable — no suggestions, manual entry still works.
+    }
+    return suggestions;
   }
 
   setAnchor(eventId: LifeEventType, dateStr: string): void {

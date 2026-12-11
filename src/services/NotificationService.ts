@@ -10,6 +10,7 @@ import {
   subscriptionDedupeKey,
 } from './notificationDedupe';
 import { toast } from 'sonner';
+import { openProcedureTask, procedureTaskUrl } from './procedureDeepLink';
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -587,12 +588,26 @@ export class NotificationService {
     // entry work with zero OS permission, like a native app.
     // The sound only ever accompanies this visible toast, and
     // only once per batch (see checkReminders).
-    toast(title, { description: body });
+    const isProcedure = reminder.type === 'task' && !!reminder.eventId;
+    toast(title, {
+      description: body,
+      ...(isProcedure
+        ? {
+            action: {
+              label: '手続きを見る',
+              onClick: () => openProcedureTask(reminder.eventId!, reminder.targetId),
+            },
+          }
+        : {}),
+    });
     if (options.sound !== false) this.playAlertSound();
     addNotificationLog({
       kind: reminder.type === 'task' ? 'procedure' : 'reminder',
       title, body, status: 'shown',
       mergeKey: logMergeKey(tag),
+      ...(isProcedure
+        ? { eventId: reminder.eventId, taskId: reminder.targetId }
+        : {}),
     });
 
     // OS notification on top, when permitted — unless this
@@ -617,7 +632,11 @@ export class NotificationService {
           type: reminder.type,
           id: reminder.targetId,
           eventId: reminder.eventId,
-          url: '/dashboard',
+          // Procedure taps land on the task itself, not the
+          // dashboard top; subscriptions keep current behavior.
+          url: isProcedure
+            ? procedureTaskUrl(reminder.eventId!, reminder.targetId)
+            : '/dashboard',
         },
       });
     }

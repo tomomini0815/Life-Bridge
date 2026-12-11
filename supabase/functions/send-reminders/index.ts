@@ -210,7 +210,10 @@ Deno.serve(async (req: Request) => {
           // Same tag as the in-app local notification, so the OS
           // replaces rather than duplicates while the app is open.
           tag: `${target.task_id}-${daysBefore}d`,
-          url: "/dashboard",
+          // Deep link: tapping opens this task's checklist.
+          // (sw.js also derives it from the tag, so older
+          // deployments of this function still deep-link.)
+          url: `/dashboard?event=${encodeURIComponent(target.event_id)}&task=${encodeURIComponent(target.task_id)}`,
         });
 
         for (const device of devices) {

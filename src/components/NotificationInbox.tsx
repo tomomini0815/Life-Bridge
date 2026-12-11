@@ -8,6 +8,7 @@ import {
   markNotificationLogRead,
   NotificationLogEntry,
 } from '@/services/NotificationLog';
+import { eventIdForTask, openProcedureTask } from '@/services/procedureDeepLink';
 
 // In-app notification inbox behind the header bell — the part
 // that makes this feel like a native app. It works with zero OS
@@ -99,6 +100,18 @@ export function NotificationInbox({ onNavigate, variant = 'mobile' }: Notificati
     onNavigate('reminders');
   };
 
+  // Procedure entries open the task itself; everything else
+  // keeps going to the reminder page.
+  const openEntry = (entry: NotificationLogEntry) => {
+    const eventId = entry.eventId ?? (entry.taskId ? eventIdForTask(entry.taskId) : null);
+    if (entry.taskId && eventId) {
+      setOpen(false);
+      openProcedureTask(eventId, entry.taskId);
+    } else {
+      goToReminders();
+    }
+  };
+
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -149,7 +162,7 @@ export function NotificationInbox({ onNavigate, variant = 'mobile' }: Notificati
                   <li key={entry.id}>
                     <button
                       type="button"
-                      onClick={goToReminders}
+                      onClick={() => openEntry(entry)}
                       className="w-full text-left px-4 py-3 hover:bg-[#f5f8ef] dark:hover:bg-slate-800/70 transition-colors"
                     >
                       <span className="flex items-center gap-2 mb-0.5">

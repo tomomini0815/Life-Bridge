@@ -59,12 +59,27 @@ self.addEventListener('push', (event) => {
   }
 
   const title = data.title || 'LifeBridge - リマインダー';
+  const tag = data.tag || 'lifebridge-reminder';
+  // Procedure pushes carry tag `<taskId>-<days>d`; derive the
+  // deep link from it so tapping opens that task's checklist
+  // even for payloads sent before the sender included params.
+  // (Keep in sync with taskIdFromNotificationTag in
+  // src/services/procedureDeepLink.ts.)
+  let taskId = null;
+  if (!tag.startsWith('sub-') && !tag.startsWith('lifebridge')) {
+    const m = /^(.+?)(?:-\d+d|-catchup)$/.exec(tag);
+    if (m) taskId = m[1];
+  }
+  let url = data.url || '/dashboard';
+  if (taskId && url === '/dashboard') {
+    url = `/dashboard?task=${encodeURIComponent(taskId)}`;
+  }
   const options = {
     body: data.body || '',
     icon: '/lb-logo.png',
     badge: '/lb-logo.png',
-    tag: data.tag || 'lifebridge-reminder',
-    data: { url: data.url || '/dashboard' },
+    tag,
+    data: { url },
   };
 
   // Merge key matching the in-app local log entry for the same
@@ -84,6 +99,7 @@ self.addEventListener('push', (event) => {
         body: options.body,
         status: 'shown',
         mergeKey,
+        ...(taskId ? { taskId } : {}),
       }),
       (err) => recordPushLog({
         id: `push-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -94,6 +110,7 @@ self.addEventListener('push', (event) => {
         status: 'failed',
         reason: '端末に通知を表示できませんでした',
         mergeKey,
+        ...(taskId ? { taskId } : {}),
       }).then(() => { throw err; })
     )
   );

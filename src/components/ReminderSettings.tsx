@@ -22,6 +22,8 @@ import { Bell, BellOff, Clock, Check, ChevronDown, X, History, Trash2, Monitor, 
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SubscriptionManager } from './SubscriptionManager';
+import { ProcedureDeadlineList } from './ProcedureDeadlines';
+import { eventIdForTask, openProcedureTask } from '@/services/procedureDeepLink';
 import { toast } from 'sonner';
 
 // Where the user is, so recovery steps and the "where do
@@ -91,6 +93,9 @@ export function ReminderSettings() {
     const [anchors, setAnchors] = useState<Record<string, string>>({});
     const [procedureCount, setProcedureCount] = useState(0);
     const [showAllProcedureEvents, setShowAllProcedureEvents] = useState(false);
+    const [anchorSuggestions, setAnchorSuggestions] = useState<
+        { eventId: string; dateStr: string; sourceLabel: string }[]
+    >([]);
 
     useEffect(() => {
         loadSettings();
@@ -107,6 +112,7 @@ export function ReminderSettings() {
         const handleFocus = () => { checkPermission(); loadNotificationLog(); };
         const loadProcedure = () => {
             setAnchors(procedureReminderService.getAnchors());
+            setAnchorSuggestions(procedureReminderService.getAnchorSuggestions());
             setProcedureCount(procedureReminderService.getTargets().length);
             loadReminders();
         };
@@ -848,6 +854,8 @@ export function ReminderSettings() {
                             <span className="whitespace-nowrap">手続きの期限を計算して、</span>
                             <span className="whitespace-nowrap">上の通知タイミングでお知らせします。</span>
                             <span className="whitespace-nowrap">完了した手続きは自動で止まります。</span>
+                            <span className="whitespace-nowrap">出産予定日・引越し予定日など、</span>
+                            <span className="whitespace-nowrap">未来の予定日でも大丈夫です。</span>
                         </p>
                         {procedureEnabled && procedureCount > 0 && (
                             <p className="mb-3">
@@ -857,6 +865,25 @@ export function ReminderSettings() {
                                 </span>
                             </p>
                         )}
+                        {procedureEnabled && anchorSuggestions.map((suggestion) => (
+                            <div
+                                key={suggestion.eventId}
+                                className="mb-2.5 flex flex-wrap items-center gap-2.5 p-3.5 rounded-2xl bg-[#f6ecd8] dark:bg-amber-950/30 border border-[#e7d5b0] dark:border-amber-900/50 min-w-0"
+                            >
+                                <p className="flex-1 min-w-[180px] text-left text-xs sm:text-sm text-[#101410] dark:text-slate-100">
+                                    <span className="whitespace-nowrap">{suggestion.sourceLabel}</span>
+                                    <span className="whitespace-nowrap">（{formatAnchorDate(suggestion.dateStr)}）を</span>
+                                    <span className="whitespace-nowrap">そのまま使えます。</span>
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() => handleAnchorChange(suggestion.eventId, suggestion.dateStr)}
+                                    className="btn-main !h-9 !px-4 !text-xs shrink-0"
+                                >
+                                    この日付を使う
+                                </button>
+                            </div>
+                        ))}
                         <div className={cn("space-y-2.5", !procedureEnabled && "opacity-50 pointer-events-none")}>
                             {visibleProcedureRows.map((row) => {
                                 const isSet = !!row.anchor;
@@ -986,6 +1013,7 @@ export function ReminderSettings() {
                                 </button>
                             )}
                         </div>
+                        {procedureEnabled && <ProcedureDeadlineList />}
                         <p className="text-[11px] text-[#5e5e61] dark:text-slate-400 mt-3">
                             <span className="whitespace-nowrap">受験・マイホーム売買は</span>
                             <span className="whitespace-nowrap">期限が日付で決まらないため対象外です。</span>
@@ -1078,6 +1106,18 @@ export function ReminderSettings() {
                                             <p className="text-xs sm:text-sm text-[#9a631d] dark:text-amber-300 break-words mt-1">
                                                 理由：{entry.reason}
                                             </p>
+                                        )}
+                                        {entry.taskId && (entry.eventId ?? eventIdForTask(entry.taskId)) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => openProcedureTask(
+                                                    entry.eventId ?? eventIdForTask(entry.taskId!)!,
+                                                    entry.taskId!
+                                                )}
+                                                className="btn-sub !h-8 !px-3 !text-xs mt-2"
+                                            >
+                                                この手続きを開く
+                                            </button>
                                         )}
                                     </div>
                                 ))}

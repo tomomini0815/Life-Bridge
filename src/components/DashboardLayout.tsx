@@ -33,11 +33,19 @@ import { notificationService } from '@/services/NotificationService';
 import { syncPushSubscription } from '@/services/PushService';
 import { procedureReminderService } from '@/services/ProcedureReminderService';
 import { profileService } from '@/services/ProfileService';
+import {
+  OPEN_TASK_EVENT,
+  OpenTaskDetail,
+  eventIdForTask,
+} from '@/services/procedureDeepLink';
 
 export function DashboardLayout() {
   const { user } = useAuth();
   const [activeEvent, setActiveEvent] = useState<LifeEventType | null>(null);
   const [activePage, setActivePage] = useState<string | null>(null);
+  // Task to scroll to + highlight after a procedure-notification
+  // deep link; cleared after a few seconds so it fades out.
+  const [highlightTaskId, setHighlightTaskId] = useState<string | null>(null);
   const [userName, setUserName] = useState('ゲスト');
   const [profile, setProfile] = useState<any>(null);
   const [completedTasks, setCompletedTasks] = useState<Record<string, string[]>>({
@@ -144,14 +152,66 @@ export function DashboardLayout() {
   }, [completedTasks, userUrgentTasks, priorityEvents, user]);
 
   // Scroll to top when navigating between events or pages
+  // (not on a deep link — the task scrolls itself into view).
   useEffect(() => {
+    if (highlightTaskId) return;
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeEvent, activePage]);
 
   const handleSelectEvent = useCallback((eventId: LifeEventType | null) => {
     setActiveEvent(eventId);
     setActivePage(null); // Clear page when selecting event
   }, []);
+
+  // Procedure deep link: open the task's event checklist with
+  // the task highlighted. Arrives either as an in-app event
+  // (bell inbox / log / deadline list / toast) or as URL params
+  // when a closed-app push notification is tapped.
+  const openTask = useCallback((eventId: LifeEventType | null, taskId: string) => {
+    const resolved = eventId ?? eventIdForTask(taskId);
+    if (!resolved) return;
+    setActivePage(null);
+    setActiveEvent(resolved);
+    setHighlightTaskId(taskId);
+  }, []);
+
+  useEffect(() => {
+    const onOpenTask = (e: Event) => {
+      const detail = (e as CustomEvent<OpenTaskDetail>).detail;
+      if (detail?.taskId) openTask(detail.eventId ?? null, detail.taskId);
+    };
+    window.addEventListener(OPEN_TASK_EVENT, onOpenTask);
+    return () => window.removeEventListener(OPEN_TASK_EVENT, onOpenTask);
+  }, [openTask]);
+
+  useEffect(() => {
+    let search = window.location.search;
+    if (!new URLSearchParams(search).get('task')) {
+      try {
+        search = sessionStorage.getItem('lifebridge_pending_task_link') ?? '';
+        sessionStorage.removeItem('lifebridge_pending_task_link');
+      } catch { /* ignore */ }
+    }
+    const params = new URLSearchParams(search);
+    const taskId = params.get('task');
+    if (!taskId) return;
+    const eventParam = params.get('event') as LifeEventType | null;
+    openTask(
+      eventParam && lifeEvents.some((e) => e.id === eventParam) ? eventParam : null,
+      taskId
+    );
+    // Drop the params so a reload doesn't re-highlight.
+    window.history.replaceState(null, '', window.location.pathname);
+    // Mount only: params are consumed once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!highlightTaskId) return;
+    const timer = window.setTimeout(() => setHighlightTaskId(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [highlightTaskId]);
 
   const handleSelectPage = useCallback((page: string) => {
     setActivePage(page);
@@ -236,6 +296,7 @@ export function DashboardLayout() {
             onToggleTask={(taskId) => handleToggleTask(selectedEvent.id, taskId)}
             onToggleUrgentTask={(taskId) => handleToggleUrgentTask(selectedEvent.id, taskId)}
             onTogglePriorityEvent={() => handleTogglePriorityEvent(selectedEvent.id)}
+            highlightTaskId={highlightTaskId}
           />
         );
       }
@@ -249,6 +310,7 @@ export function DashboardLayout() {
           onToggleTask={(taskId) => handleToggleTask(selectedEvent.id, taskId)}
           onToggleUrgentTask={(taskId) => handleToggleUrgentTask(selectedEvent.id, taskId)}
           onTogglePriorityEvent={() => handleTogglePriorityEvent(selectedEvent.id)}
+          highlightTaskId={highlightTaskId}
         />
       );
     }

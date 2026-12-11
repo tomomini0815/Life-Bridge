@@ -31,13 +31,14 @@ interface BusinessStartupProps {
     onToggleTask: (taskId: string) => void;
     onToggleUrgentTask: (taskId: string) => void;
     onTogglePriorityEvent?: () => void;
+    highlightTaskId?: string | null;
 }
 
 type FilterType = 'all' | 'government' | 'benefit' | 'private';
 type ViewType = 'list' | 'timeline';
 type BusinessType = 'individual' | 'corporate';
 
-export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, isPriorityEvent, onToggleTask, onToggleUrgentTask, onTogglePriorityEvent }: BusinessStartupProps) {
+export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, isPriorityEvent, onToggleTask, onToggleUrgentTask, onTogglePriorityEvent, highlightTaskId }: BusinessStartupProps) {
     const [filter, setFilter] = useState<FilterType>('all');
     const [view, setView] = useState<ViewType>('list');
     const [businessType, setBusinessType] = useState<BusinessType>(() => {
@@ -48,6 +49,27 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
         // If neither (or both?), default to individual unless explicit corporation.
         return profile.employmentStatus.includes('corporation') ? 'corporate' : 'individual';
     });
+
+    // Deep link from a procedure notification: switch to the
+    // tab containing the task, clear the filter, scroll to it.
+    useEffect(() => {
+        if (!highlightTaskId) return;
+        const taskNum = parseInt(highlightTaskId.split('-')[1]);
+        if (!isNaN(taskNum)) {
+            setBusinessType(
+                (taskNum >= 1 && taskNum <= 5) || (taskNum >= 13 && taskNum <= 15)
+                    ? 'individual'
+                    : 'corporate'
+            );
+        }
+        setFilter('all');
+        const timer = window.setTimeout(() => {
+            document
+                .getElementById(`task-${highlightTaskId}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 200);
+        return () => window.clearTimeout(timer);
+    }, [highlightTaskId]);
 
     // Individual business tasks: startup-1 to startup-5 (basic tasks) + startup-13 to startup-15 (subsidies)
     // Corporate business tasks: startup-6 to startup-12 (basic tasks) + startup-16 to startup-20 (subsidies)
@@ -294,6 +316,7 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                                     onToggleUrgent={onToggleUrgentTask}
                                     isUserUrgent={userUrgentTaskIds.includes(task.id)}
                                     eventColor={event.color}
+                                    highlighted={task.id === highlightTaskId}
                                 />
                             </div>
                         ))}
@@ -330,6 +353,7 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                                     onToggleUrgent={onToggleUrgentTask}
                                     isUserUrgent={userUrgentTaskIds.includes(task.id)}
                                     eventColor={event.color}
+                                    highlighted={task.id === highlightTaskId}
                                 />
                             </div>
                         ))}

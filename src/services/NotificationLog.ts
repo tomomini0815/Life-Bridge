@@ -40,6 +40,9 @@ export interface NotificationLogEntry {
    * a mergeKey are one notification, shown once in the inbox.
    */
   mergeKey?: string;
+  /** Procedure deep link: tapping the entry opens this task. */
+  eventId?: string;
+  taskId?: string;
 }
 
 const STORAGE_KEY = 'lifebridge_notification_log';

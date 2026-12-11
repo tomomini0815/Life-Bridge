@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { LifeEvent } from '@/types/lifeEvent';
 import { TaskItem } from './TaskItem';
 import { ProgressRing } from './ProgressRing';
@@ -13,6 +13,7 @@ interface EventDashboardProps {
   onToggleTask: (taskId: string) => void;
   onToggleUrgentTask: (taskId: string) => void;
   onTogglePriorityEvent?: () => void;
+  highlightTaskId?: string | null;
 }
 
 type FilterType = 'all' | 'government' | 'benefit' | 'private';
@@ -26,12 +27,29 @@ export function EventDashboard({
   onToggleTask,
   onToggleUrgentTask,
   onTogglePriorityEvent,
+  highlightTaskId,
 }: EventDashboardProps) {
   const [filter, setFilter] = useState<FilterType>('all');
   const [view, setView] = useState<ViewType>('list');
   const [activeGroupId, setActiveGroupId] = useState<string | null>(
     event.taskGroups?.[0]?.id || null
   );
+
+  // Deep link from a procedure notification: make sure the task
+  // is visible (right group, no category filter), then scroll.
+  useEffect(() => {
+    if (!highlightTaskId) return;
+    const task = event.tasks.find((t) => t.id === highlightTaskId);
+    if (!task) return;
+    setFilter('all');
+    if (task.groupId) setActiveGroupId(task.groupId);
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`task-${highlightTaskId}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [highlightTaskId, event.tasks]);
 
   const tasksWithStatus = useMemo(() => {
     return event.tasks.map((task) => ({
@@ -312,6 +330,7 @@ export function EventDashboard({
               onToggleUrgent={onToggleUrgentTask}
               isUserUrgent={userUrgentTaskIds.includes(task.id)}
               eventColor={event.color}
+              highlighted={task.id === highlightTaskId}
             />
           </div>
         ))}

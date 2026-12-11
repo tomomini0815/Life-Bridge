@@ -9,6 +9,8 @@ interface TaskItemProps {
   onToggleUrgent: (taskId: string) => void;
   isUserUrgent: boolean;
   eventColor: string;
+  /** Deep-linked from a procedure notification: ring highlight. */
+  highlighted?: boolean;
 }
 
 const categoryLabels = {
@@ -22,6 +24,7 @@ export function TaskItem({
   onToggle,
   onToggleUrgent,
   isUserUrgent,
+  highlighted,
 }: TaskItemProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -36,11 +39,14 @@ export function TaskItem({
 
   return (
     <div
+      id={`task-${task.id}`}
       className={cn(
-        'group rounded-[18px] border transition-all duration-200 overflow-hidden',
+        'group rounded-[18px] border transition-all duration-500 overflow-hidden scroll-mt-24',
         task.completed
           ? 'bg-[#edf3e3]/55 dark:bg-slate-900/50 border-[#e4ecd8] dark:border-slate-800/80'
-          : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/45 hover:shadow-[0_10px_26px_-16px_rgba(8,72,45,0.14)]'
+          : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/45 hover:shadow-[0_10px_26px_-16px_rgba(8,72,45,0.14)]',
+        highlighted &&
+          'border-[#b87a2b] ring-4 ring-[#f6ecd8] dark:ring-amber-900/60 shadow-[0_12px_30px_-14px_rgba(184,122,43,0.45)]'
       )}
     >
       <div className="p-3.5 sm:p-4 cursor-pointer" onClick={() => setIsExpanded(!isExpanded)}>

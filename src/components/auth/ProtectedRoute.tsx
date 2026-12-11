@@ -15,6 +15,15 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     }
 
     if (!user) {
+        // Preserve a procedure deep link (?task=…) across the
+        // login redirect so a push tap while logged out still
+        // lands on the task afterwards.
+        try {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('task')) {
+                sessionStorage.setItem('lifebridge_pending_task_link', window.location.search);
+            }
+        } catch { /* ignore */ }
         return <Navigate to="/login" replace />;
     }
 

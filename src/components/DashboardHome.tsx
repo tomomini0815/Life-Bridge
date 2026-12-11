@@ -14,6 +14,7 @@ import { recommendationService, RecommendationItem } from '@/services/Recommenda
 import { profileService } from '@/services/ProfileService';
 import { useAuth } from '@/contexts/AuthContext';
 import { NotificationPrompt } from './NotificationPrompt';
+import { WeeklyProcedureDeadlines } from './ProcedureDeadlines';
 
 interface DashboardHomeProps {
   onSelectEvent: (eventId: LifeEventType) => void;
@@ -224,6 +225,9 @@ export function DashboardHome({
               is something to notify about and permission has
               never been asked. */}
           <NotificationPrompt />
+
+          {/* 今週の期限: overdue + next 7 days, only when any. */}
+          <WeeklyProcedureDeadlines />
 
           {/* Tinted Soft-Mint & Warm-Ochre KPI Strip (Slim & High-Legibility) */}
           <section className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#c8d8b4] dark:border-slate-800 overflow-hidden">
