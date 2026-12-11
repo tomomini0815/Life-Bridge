@@ -90,43 +90,43 @@ export function NotificationPrompt() {
       aria-label="通知のおすすめ"
       className="relative rounded-[18px] bg-[#edf3e3] dark:bg-emerald-950/30 border border-[#b9d19b] dark:border-emerald-900/50 px-4 py-3.5 sm:px-5 animate-fade-in"
     >
-      <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-full bg-[#08482d] flex items-center justify-center shrink-0">
-          <Bell className="w-5 h-5 text-[#f5f8ef]" />
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label="閉じる"
+        className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full hover:bg-[#dae7c7]/70 dark:hover:bg-slate-800 flex items-center justify-center text-[#5e5e61] dark:text-slate-400 shrink-0"
+      >
+        <X className="w-4 h-4" />
+      </button>
+      <div className="flex items-center gap-2 pr-8">
+        <span className="w-7 h-7 rounded-full bg-[#08482d] flex items-center justify-center shrink-0">
+          <Bell className="w-4 h-4 text-[#f5f8ef]" />
         </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-[13px] sm:text-[15px] font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">
-            大切な期限を見落とさないように
-          </p>
-          <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mt-0.5 whitespace-nowrap">
-            支払日や手続きの期限を通知します
-          </p>
-          <div className="flex items-center gap-2 mt-3">
-            <button
-              type="button"
-              onClick={enable}
-              disabled={busy}
-              className="btn-main !h-10 !px-5 !text-sm"
-            >
-              {busy ? '設定しています…' : '通知をONにする'}
-            </button>
-            <button
-              type="button"
-              onClick={dismiss}
-              disabled={busy}
-              className="btn-sub !h-10 !px-4 !text-sm"
-            >
-              あとで
-            </button>
-          </div>
-        </div>
+        <p className="flex-1 min-w-0 font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap text-[clamp(12px,calc((100vw-132px)/19.6),15px)]">
+          大切な期限を見落とさないようにしませんか？
+        </p>
+      </div>
+      <p className="text-[#5e5e61] dark:text-slate-400 mt-2 text-[clamp(11.5px,calc((100vw-72px)/23),13.5px)]">
+        <span className="whitespace-nowrap">サブスクの支払日や手続きの期限を、</span>
+        <span className="whitespace-nowrap">アプリを閉じていても</span>
+        <span className="whitespace-nowrap">通知でお知らせします。</span>
+      </p>
+      <div className="flex items-center gap-2 mt-3">
+        <button
+          type="button"
+          onClick={enable}
+          disabled={busy}
+          className="btn-main !h-10 !px-5 !text-sm"
+        >
+          {busy ? '設定しています…' : '通知をONにする'}
+        </button>
         <button
           type="button"
           onClick={dismiss}
-          aria-label="閉じる"
-          className="w-8 h-8 -mr-1.5 -mt-1 rounded-full hover:bg-[#dae7c7]/70 dark:hover:bg-slate-800 flex items-center justify-center text-[#5e5e61] dark:text-slate-400 shrink-0"
+          disabled={busy}
+          className="btn-sub !h-10 !px-4 !text-sm"
         >
-          <X className="w-4 h-4" />
+          あとで
         </button>
       </div>
     </section>
