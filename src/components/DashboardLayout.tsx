@@ -72,6 +72,11 @@ export function DashboardLayout() {
     // subscription/reminder screen, so notifications silently
     // never fired in other sessions.
     void notificationService;
+    // Mirror reminder settings to the server on every session:
+    // the background push sender only reaches users who have a
+    // settings row, and previously that row was only written
+    // when the user changed a setting on the reminder screen.
+    notificationService.syncSettingsToServer();
     subscriptionService.setUser(user?.id || null);
     // If notifications are permitted and reminders are on, make
     // sure this device has a Web Push subscription registered

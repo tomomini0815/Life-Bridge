@@ -2,7 +2,12 @@
    Deliberately no fetch caching: the app is deployed frequently
    to GitHub Pages and a cache-first worker would serve stale
    builds. This worker exists so push notifications can arrive
-   while the app/browser is closed. */
+   while the app/browser is closed.
+
+   Received pushes are also recorded into IndexedDB so the
+   reminder page can show a notification log inside the app
+   (OS banners are easy to miss). Keep the db/store names and
+   entry shape in sync with src/services/NotificationLog.ts. */
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -11,6 +16,39 @@ self.addEventListener('install', () => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });
+
+function recordPushLog(entry) {
+  return new Promise((resolve) => {
+    try {
+      const request = indexedDB.open('lifebridge-notification-log', 1);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore('entries', { keyPath: 'id' });
+      };
+      request.onerror = () => resolve();
+      request.onsuccess = () => {
+        try {
+          const db = request.result;
+          const tx = db.transaction('entries', 'readwrite');
+          tx.objectStore('entries').put(entry);
+          tx.oncomplete = () => {
+            // Let any open app tab refresh its log immediately.
+            try {
+              const channel = new BroadcastChannel('lifebridge-notification-log');
+              channel.postMessage('changed');
+              channel.close();
+            } catch (e) { /* older browser: page reloads log on focus */ }
+            resolve();
+          };
+          tx.onerror = () => resolve();
+        } catch (e) {
+          resolve();
+        }
+      };
+    } catch (e) {
+      resolve();
+    }
+  });
+}
 
 self.addEventListener('push', (event) => {
   let data = {};
@@ -29,7 +67,27 @@ self.addEventListener('push', (event) => {
     data: { url: data.url || '/dashboard' },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    self.registration.showNotification(title, options).then(
+      () => recordPushLog({
+        id: `push-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        at: new Date().toISOString(),
+        kind: 'push',
+        title,
+        body: options.body,
+        status: 'shown',
+      }),
+      (err) => recordPushLog({
+        id: `push-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        at: new Date().toISOString(),
+        kind: 'push',
+        title,
+        body: options.body,
+        status: 'failed',
+        reason: '端末に通知を表示できませんでした',
+      }).then(() => { throw err; })
+    )
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {

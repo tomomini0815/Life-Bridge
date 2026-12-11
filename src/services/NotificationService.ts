@@ -1,5 +1,6 @@
 import { Task } from '@/types/lifeEvent';
 import { supabase } from '@/lib/supabase';
+import { addNotificationLog } from './NotificationLog';
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -90,18 +91,25 @@ export class NotificationService {
 
   // The background push sender (Supabase Edge Function) cannot
   // read localStorage, so mirror the settings to the user's
-  // server-side row whenever they change.
-  private syncSettingsToServer(): void {
+  // server-side row. Called on every settings change AND on
+  // dashboard startup: the sender only iterates users who have a
+  // user_reminder_settings row, so a user who never touched the
+  // settings screen (or switched devices) would silently never
+  // receive background push.
+  syncSettingsToServer(): void {
     (async () => {
       try {
         const { data } = await supabase.auth.getUser();
         if (!data.user) return;
-        await supabase.from('user_reminder_settings').upsert({
+        const { error } = await supabase.from('user_reminder_settings').upsert({
           user_id: data.user.id,
           enabled: this.settings.enabled,
           notification_time: this.settings.notificationTime,
           updated_at: new Date().toISOString(),
         });
+        if (error) {
+          console.warn('Failed to sync reminder settings to server:', error);
+        }
       } catch (e) {
         console.warn('Failed to sync reminder settings to server:', e);
       }
@@ -283,13 +291,13 @@ export class NotificationService {
   private async showLocalNotification(
     title: string,
     options: NotificationOptions
-  ): Promise<boolean> {
+  ): Promise<{ shown: boolean; reason?: string }> {
     if ('serviceWorker' in navigator) {
       try {
         await navigator.serviceWorker.register('/sw.js');
         const registration = await navigator.serviceWorker.ready;
         await registration.showNotification(title, options);
-        return true;
+        return { shown: true };
       } catch (e) {
         console.warn('Service worker notification failed:', e);
       }
@@ -297,10 +305,13 @@ export class NotificationService {
 
     try {
       new Notification(title, options);
-      return true;
+      return { shown: true };
     } catch (e) {
       console.error('Failed to show notification:', e);
-      return false;
+      return {
+        shown: false,
+        reason: 'このブラウザ・環境では通知を表示できませんでした（iPhoneはホーム画面に追加したアプリから開いてください）',
+      };
     }
   }
 
@@ -308,16 +319,50 @@ export class NotificationService {
   // notification was actually shown, so the caller can report
   // honestly instead of always claiming success.
   async sendTestNotification(): Promise<boolean> {
-    if (!this.isNotificationEnabled()) return false;
+    const title = 'LifeBridge - 通知テスト';
+    const body = 'これはサブスクリプションリマインダーのテスト通知です。';
+
+    // Record every attempt in the in-page log, including the
+    // failure paths — "sound only, no text anywhere" must be
+    // explainable from the reminder page afterwards.
+    if (!('Notification' in window)) {
+      addNotificationLog({
+        kind: 'test', title, body, status: 'failed',
+        reason: 'このブラウザ・環境では通知が使えません（iPhoneはホーム画面に追加したアプリから開いてください）',
+      });
+      return false;
+    }
+    if (Notification.permission !== 'granted') {
+      addNotificationLog({
+        kind: 'test', title, body, status: 'failed',
+        reason: Notification.permission === 'denied'
+          ? 'ブラウザで通知がブロックされています'
+          : '通知がまだ許可されていません',
+      });
+      return false;
+    }
+    if (!this.settings.enabled) {
+      addNotificationLog({
+        kind: 'test', title, body, status: 'failed',
+        reason: 'リマインダーがOFFになっています',
+      });
+      return false;
+    }
 
     this.playAlertSound();
-    return this.showLocalNotification('LifeBridge - 通知テスト', {
-      body: 'これはサブスクリプションリマインダーのテスト通知です。',
+    const result = await this.showLocalNotification(title, {
+      body,
       icon: '/lb-logo.png',
       badge: '/lb-logo.png',
       tag: 'lifebridge-test',
       data: { url: '/dashboard' },
     });
+    addNotificationLog({
+      kind: 'test', title, body,
+      status: result.shown ? 'shown' : 'failed',
+      reason: result.reason,
+    });
+    return result.shown;
   }
 
   // Play a pleasant notification sound using Web Audio API
@@ -383,6 +428,12 @@ export class NotificationService {
         eventId: reminder.eventId,
         url: '/dashboard',
       },
+    }).then((result) => {
+      addNotificationLog({
+        kind: 'reminder', title, body,
+        status: result.shown ? 'shown' : 'failed',
+        reason: result.reason,
+      });
     });
 
     // Mark as sent even if showing failed: leaving it unsent
@@ -396,9 +447,35 @@ export class NotificationService {
 
   // Check for due reminders (called periodically)
   private checkReminders(): void {
+    const now = new Date();
+
+    // Reminders that came due more than a day ago while
+    // notifications were off/blocked (or the app was closed)
+    // must not suddenly fire whenever permission is granted
+    // later — that reads as a random ding with stale text.
+    // Mark them handled and leave a log entry explaining why
+    // nothing was shown.
+    const stale = this.scheduledReminders.filter(
+      (r) => !r.sent && now.getTime() - r.reminderDate.getTime() > 86400000
+    );
+    if (stale.length > 0) {
+      stale.forEach((reminder) => {
+        reminder.sent = true;
+        addNotificationLog({
+          kind: 'reminder',
+          title: reminder.type === 'subscription'
+            ? 'サブスクリプションの更新通知'
+            : 'LifeBridge - 期限リマインダー',
+          body: `「${reminder.title}」の通知予定時刻を過ぎていました`,
+          status: 'failed',
+          reason: '通知時刻を過ぎたため表示しませんでした',
+        });
+      });
+      this.saveReminders();
+    }
+
     if (!this.isNotificationEnabled()) return;
 
-    const now = new Date();
     const dueReminders = this.scheduledReminders.filter(
       (r) => !r.sent && r.reminderDate <= now
     );

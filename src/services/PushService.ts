@@ -47,24 +47,60 @@ async function currentUserId(): Promise<string | null> {
   return data.user?.id ?? null;
 }
 
+export interface PushSubscribeResult {
+  ok: boolean;
+  /** User-facing reason when ok is false (for the notification log). */
+  reason?: string;
+}
+
 // Subscribe this device/browser and store the subscription in
-// Supabase so the scheduled sender can reach it.
-export async function subscribePush(): Promise<boolean> {
-  if (!isPushSupported() || !isPushConfigured()) return false;
-  if (Notification.permission !== 'granted') return false;
+// Supabase so the scheduled sender can reach it. Failures used to
+// be silent booleans, so the UI claimed reminders were on while
+// background delivery was never registered — always report why.
+export async function subscribePush(): Promise<PushSubscribeResult> {
+  if (!isPushSupported()) {
+    return { ok: false, reason: 'このブラウザ・環境ではプッシュ通知が使えません（iPhoneはホーム画面に追加したアプリから開いてください）' };
+  }
+  if (!isPushConfigured()) {
+    return { ok: false, reason: 'プッシュ通知の鍵が設定されていません' };
+  }
+  if (Notification.permission !== 'granted') {
+    return { ok: false, reason: '通知が許可されていないため、プッシュ通知を登録できませんでした' };
+  }
 
   const userId = await currentUserId();
-  if (!userId) return false;
+  if (!userId) {
+    return { ok: false, reason: 'ログインしていないため、プッシュ通知を登録できませんでした' };
+  }
 
   const registration = await getRegistration();
-  if (!registration) return false;
+  if (!registration) {
+    return { ok: false, reason: '通知の受け取り準備（Service Worker登録）に失敗しました' };
+  }
 
   try {
+    const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY!);
     let subscription = await registration.pushManager.getSubscription();
+    if (subscription) {
+      // A subscription created under a previous VAPID key can
+      // never receive pushes signed with the current key, and
+      // re-subscribing with a different key throws. Detect the
+      // mismatch and start over instead of failing silently.
+      const existingKey = subscription.options?.applicationServerKey;
+      const existing = existingKey ? new Uint8Array(existingKey as ArrayBuffer) : null;
+      const sameKey =
+        existing !== null &&
+        existing.length === applicationServerKey.length &&
+        existing.every((byte, i) => byte === applicationServerKey[i]);
+      if (!sameKey) {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
+    }
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY!) as BufferSource,
+        applicationServerKey: applicationServerKey as BufferSource,
       });
     }
 
@@ -80,13 +116,44 @@ export async function subscribePush(): Promise<boolean> {
     );
     if (error) {
       console.error('Failed to save push subscription:', error);
-      return false;
+      return { ok: false, reason: 'プッシュ通知の登録先への保存に失敗しました' };
     }
-    return true;
+    return { ok: true };
   } catch (e) {
     console.error('Push subscription failed:', e);
-    return false;
+    return { ok: false, reason: 'プッシュ通知の登録に失敗しました。端末の通知設定を確認してください' };
   }
+}
+
+export interface PushStatus {
+  supported: boolean;
+  configured: boolean;
+  permission: NotificationPermission | 'unsupported';
+  /** This device/browser currently has a push subscription. */
+  subscribed: boolean;
+}
+
+// Read-only status for the reminder page, so the user can see
+// whether background delivery is actually connected on this
+// device. Does not register the service worker as a side effect.
+export async function getPushStatus(): Promise<PushStatus> {
+  const supported = isPushSupported();
+  const status: PushStatus = {
+    supported,
+    configured: isPushConfigured(),
+    permission: 'Notification' in window ? Notification.permission : 'unsupported',
+    subscribed: false,
+  };
+  if (!supported) return status;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration('/sw.js');
+    if (registration) {
+      status.subscribed = !!(await registration.pushManager.getSubscription());
+    }
+  } catch (e) {
+    console.warn('Failed to read push status:', e);
+  }
+  return status;
 }
 
 // Unsubscribe this device and remove its stored subscription.
@@ -111,8 +178,13 @@ export async function unsubscribePush(): Promise<void> {
 // is subscribed (covers new devices and rotated endpoints).
 export async function syncPushSubscription(remindersEnabled: boolean): Promise<void> {
   if (!isPushSupported() || !isPushConfigured()) return;
-  if (Notification.permission !== 'granted') return;
   if (remindersEnabled) {
+    if (Notification.permission !== 'granted') return;
     await subscribePush();
+  } else {
+    // Reminders are off on this device: drop this device's
+    // subscription too, instead of leaving a stale registration
+    // the sender keeps trying to reach.
+    await unsubscribePush();
   }
 }

@@ -1,9 +1,16 @@
 import { useState, useEffect } from 'react';
 import { notificationService, ScheduledReminder } from '@/services/NotificationService';
-import { subscribePush, unsubscribePush } from '@/services/PushService';
+import { subscribePush, unsubscribePush, getPushStatus, PushStatus } from '@/services/PushService';
+import {
+    addNotificationLog,
+    getNotificationLog,
+    clearNotificationLog,
+    subscribeNotificationLog,
+    NotificationLogEntry,
+} from '@/services/NotificationLog';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { cn } from '@/lib/utils';
-import { Bell, BellOff, Clock, Check, X, AlertCircle, CreditCard } from 'lucide-react';
+import { Bell, BellOff, Clock, Check, X, AlertCircle, CreditCard, History, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SubscriptionManager } from './SubscriptionManager';
@@ -17,16 +24,40 @@ export function ReminderSettings() {
     const [upcomingReminders, setUpcomingReminders] = useState<ScheduledReminder[]>([]);
     const [showPermissionBanner, setShowPermissionBanner] = useState(false);
     const [permissionDenied, setPermissionDenied] = useState(false);
+    const [notificationLog, setNotificationLog] = useState<NotificationLogEntry[]>([]);
+    const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
 
     useEffect(() => {
         loadSettings();
         checkPermission();
         loadReminders();
+        loadNotificationLog();
 
         const handleSubsChange = () => loadReminders();
         window.addEventListener('subscriptionsChanged', handleSubsChange);
-        return () => window.removeEventListener('subscriptionsChanged', handleSubsChange);
+        // Refresh the log/status when a notification is recorded
+        // (test, local reminder, or a push received by the
+        // service worker) and when returning to the tab.
+        const unsubscribeLog = subscribeNotificationLog(loadNotificationLog);
+        const handleFocus = () => { checkPermission(); loadNotificationLog(); };
+        window.addEventListener('focus', handleFocus);
+        return () => {
+            window.removeEventListener('subscriptionsChanged', handleSubsChange);
+            unsubscribeLog();
+            window.removeEventListener('focus', handleFocus);
+        };
     }, []);
+
+    const loadNotificationLog = () => {
+        getNotificationLog().then(setNotificationLog).catch(() => setNotificationLog([]));
+        getPushStatus().then(setPushStatus).catch(() => setPushStatus(null));
+    };
+
+    const handleClearLog = async () => {
+        await clearNotificationLog();
+        setNotificationLog([]);
+        toast.success('通知ログを消去しました');
+    };
 
     // ... existing functions ...
 
@@ -75,43 +106,57 @@ export function ReminderSettings() {
     const handleRequestPermission = async () => {
         const granted = await notificationService.requestPermission();
         setHasPermission(granted);
-        setShowPermissionBanner(false);
+        // Reflect a refusal right away: previously the banner
+        // just vanished and the blocked state only appeared
+        // after a reload, leaving a dead toggle with no reason.
+        checkPermission();
+        loadNotificationLog();
         if (granted) {
             handleToggleEnabled(true);
         }
     };
 
     const handleTestNotification = async () => {
-        if (!('Notification' in window)) {
-            toast.error('このブラウザ・環境では通知が使えません（iPhoneはホーム画面に追加したアプリから開いてください）');
-            return;
-        }
-        if (Notification.permission !== 'granted') {
-            toast.error('通知が許可されていません');
-            return;
-        }
-        if (!enabled) {
-            toast.error('リマインダーがOFFになっています');
-            return;
-        }
+        // sendTestNotification records every outcome (including
+        // permission/OFF failures) in the notification log below.
         const shown = await notificationService.sendTestNotification();
+        checkPermission();
         if (shown) {
             toast.success('テスト通知を送信しました。画面上部または通知センターを確認してください');
+        } else if (!('Notification' in window)) {
+            toast.error('このブラウザ・環境では通知が使えません（iPhoneはホーム画面に追加したアプリから開いてください）');
+        } else if (Notification.permission !== 'granted') {
+            toast.error('通知が許可されていません。下の通知ログにも記録しました');
+        } else if (!enabled) {
+            toast.error('リマインダーがOFFになっています');
         } else {
             toast.error('通知を表示できませんでした。端末の通知設定を確認してください');
         }
     };
 
-    const handleToggleEnabled = (value: boolean) => {
+    const handleToggleEnabled = async (value: boolean) => {
         setEnabled(value);
         notificationService.updateSettings({ enabled: value });
         // Keep the Web Push subscription in step with the toggle,
-        // so background delivery starts/stops with it.
+        // so background delivery starts/stops with it. Await the
+        // result and surface failures: previously registration
+        // could fail silently while the toggle looked ON.
         if (value) {
-            subscribePush();
+            const result = await subscribePush();
+            if (!result.ok) {
+                addNotificationLog({
+                    kind: 'push',
+                    title: 'プッシュ通知の登録',
+                    body: 'アプリを閉じている間の通知を受け取るための登録です',
+                    status: 'failed',
+                    reason: result.reason,
+                });
+                toast.error('プッシュ通知を登録できませんでした。下の通知ログを確認してください');
+            }
         } else {
-            unsubscribePush();
+            await unsubscribePush();
         }
+        loadNotificationLog();
     };
 
     const handleDaysChange = (day: number, checked: boolean) => {
@@ -287,6 +332,142 @@ export function ReminderSettings() {
                                 </Button>
                             </div>
                         </div>
+                    </div>
+
+
+                    {/* Notification status + log: OS banners are easy
+                        to miss, so what was sent (and what failed)
+                        stays visible inside the app. */}
+                    <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
+                        <div className="flex items-center justify-between gap-3 mb-1.5">
+                            <h2 className="text-lg sm:text-xl font-bold text-[#101410] dark:text-slate-100 flex items-center gap-2 min-w-0">
+                                <History className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0" />
+                                <span className="whitespace-nowrap">通知ログ</span>
+                            </h2>
+                            {notificationLog.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={handleClearLog}
+                                    className="btn-sub shrink-0 !h-9 !px-3.5 !text-xs"
+                                >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    ログを消去
+                                </button>
+                            )}
+                        </div>
+                        <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mb-4">
+                            <span className="whitespace-nowrap">この端末で送信・受信した通知と、</span>
+                            <span className="whitespace-nowrap">失敗した理由が残ります。</span>
+                            <span className="whitespace-nowrap">端末の通知を見逃しても、</span>
+                            <span className="whitespace-nowrap">ここで確認できます。</span>
+                        </p>
+
+                        {/* Connection status */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
+                            <div className="p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
+                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">通知の許可</p>
+                                <p className="text-sm font-bold text-[#101410] dark:text-slate-100">
+                                    {pushStatus === null
+                                        ? '確認中…'
+                                        : pushStatus.permission === 'granted'
+                                            ? '許可されています'
+                                            : pushStatus.permission === 'denied'
+                                                ? 'ブロックされています'
+                                                : pushStatus.permission === 'unsupported'
+                                                    ? 'この環境では使えません'
+                                                    : 'まだ許可されていません'}
+                                </p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
+                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">リマインダー</p>
+                                <p className="text-sm font-bold text-[#101410] dark:text-slate-100">
+                                    {enabled ? 'ON' : 'OFF'}
+                                </p>
+                            </div>
+                            <div className="p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
+                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">
+                                    <span className="whitespace-nowrap">閉じている間の通知</span>
+                                    <span className="whitespace-nowrap">（プッシュ）</span>
+                                </p>
+                                <p className="text-sm font-bold text-[#101410] dark:text-slate-100">
+                                    {pushStatus === null
+                                        ? '確認中…'
+                                        : !pushStatus.supported
+                                            ? 'この環境では使えません'
+                                            : !pushStatus.configured
+                                                ? '未設定です'
+                                                : pushStatus.subscribed
+                                                    ? 'この端末に登録済み'
+                                                    : 'この端末は未登録'}
+                                </p>
+                            </div>
+                        </div>
+
+                        {notificationLog.length > 0 ? (
+                            <div className="space-y-2.5">
+                                {notificationLog.map((entry) => (
+                                    <div
+                                        key={entry.id}
+                                        className="p-3.5 sm:p-4 rounded-xl bg-[#fafcf7] dark:bg-slate-800/40 border border-[#d7e2c7] dark:border-slate-700 min-w-0"
+                                    >
+                                        <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                                            <span
+                                                className={cn(
+                                                    "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap",
+                                                    entry.status === 'shown'
+                                                        ? "bg-[#dae7c7] text-[#08482d] dark:bg-emerald-950/50 dark:text-emerald-300"
+                                                        : "bg-[#f6ecd8] text-[#9a631d] dark:bg-amber-950/40 dark:text-amber-300"
+                                                )}
+                                            >
+                                                {entry.status === 'shown'
+                                                    ? <Check className="w-3 h-3" />
+                                                    : <X className="w-3 h-3" />}
+                                                {entry.status === 'shown' ? '表示済み' : '失敗'}
+                                            </span>
+                                            <span className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 whitespace-nowrap">
+                                                {entry.kind === 'test'
+                                                    ? 'テスト通知'
+                                                    : entry.kind === 'push'
+                                                        ? 'プッシュ通知'
+                                                        : 'リマインダー'}
+                                            </span>
+                                            <span className="text-[11px] text-[#5e5e61] dark:text-slate-400 whitespace-nowrap ml-auto">
+                                                {new Date(entry.at).toLocaleString('ja-JP', {
+                                                    month: 'long',
+                                                    day: 'numeric',
+                                                    hour: '2-digit',
+                                                    minute: '2-digit',
+                                                })}
+                                            </span>
+                                        </div>
+                                        <p className="text-sm font-bold text-[#101410] dark:text-slate-100 break-words">
+                                            {entry.title}
+                                        </p>
+                                        {entry.body && (
+                                            <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 whitespace-pre-line break-words mt-0.5">
+                                                {entry.body}
+                                            </p>
+                                        )}
+                                        {entry.status === 'failed' && entry.reason && (
+                                            <p className="text-xs sm:text-sm text-[#9a631d] dark:text-amber-300 break-words mt-1">
+                                                理由：{entry.reason}
+                                            </p>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="text-center py-8">
+                                <div className="w-12 h-12 rounded-full bg-[#edf3e3] dark:bg-slate-800 flex items-center justify-center mx-auto mb-3">
+                                    <History className="w-6 h-6 text-[#08482d]/50 dark:text-emerald-300/50" />
+                                </div>
+                                <p className="text-sm text-[#5e5e61] dark:text-slate-400">
+                                    <span className="whitespace-nowrap">まだ通知の記録はありません。</span>
+                                    <span className="whitespace-nowrap">テスト通知を送ると、</span>
+                                    <span className="whitespace-nowrap">ここに残ります。</span>
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     {/* Upcoming Reminders */}

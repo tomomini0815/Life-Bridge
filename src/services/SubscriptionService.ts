@@ -51,7 +51,6 @@ export class SubscriptionService {
         this.currentUserId = userId;
         if (userId) {
             await this.loadSubscriptions();
-            await this.loadSubscriptions();
             // await this.migrateFromLocalStorage();
         } else {
             this.subscriptions = [];
@@ -218,7 +217,10 @@ export class SubscriptionService {
                 this.subscriptions[index] = updatedSub;
                 this.notifyChange();
 
-                if (updates.nextPaymentDate || updates.name || updates.reminderDays) {
+                // amount/currency are baked into the scheduled
+                    // notification text, so they must re-schedule too —
+                    // otherwise the reminder shows the old price.
+                    if (updates.nextPaymentDate || updates.name || updates.reminderDays || updates.amount !== undefined || updates.currency) {
                     this.scheduleReminder(updatedSub);
                 }
             }
