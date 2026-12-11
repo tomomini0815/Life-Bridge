@@ -8,12 +8,13 @@ import { BusinessStartup } from '@/components/BusinessStartup';
 import { MemoManager } from '@/components/MemoManager';
 import { BenefitSimulator } from '@/components/BenefitSimulator';
 import { ReminderSettings } from '@/components/ReminderSettings';
+import { NotificationInbox } from '@/components/NotificationInbox';
 import { Settings } from '@/components/Settings';
 import { HelpPage } from '@/components/HelpPage';
 import { ReverseScheduler } from '@/components/ReverseScheduler';
 import { DecisionBoard } from '@/components/DecisionBoard';
 import { LifeBridgeLogo } from '@/components/ui/LifeBridgeLogo';
-import { Search, Bell, User, ScanLine, Sparkles, UserCog, ArrowRight } from 'lucide-react';
+import { Search, ScanLine, Sparkles, UserCog, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { lifeEvents } from '@/data/lifeEvents';
 import { DocumentScanner } from '@/components/DocumentScanner';
@@ -315,15 +316,7 @@ export function DashboardLayout() {
               <div className="flex items-center gap-2">
                 {/* Mobile: Notification + Account + Hamburger Menu */}
                 <div className="md:hidden flex items-center gap-1.5">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="relative hover:bg-[#dae7c7]/70 hover:text-[#08482d] transition-colors rounded-full w-10 h-10 [&_svg]:w-5 [&_svg]:h-5 text-[#101410] dark:text-slate-300"
-                    onClick={() => handleSelectPage('reminders')}
-                  >
-                    <Bell />
-                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#08482d] border border-[#f5f8ef]" />
-                  </Button>
+                  <NotificationInbox onNavigate={handleSelectPage} variant="mobile" />
                   <Button
                     variant="ghost"
                     size="icon"
@@ -407,15 +400,7 @@ export function DashboardLayout() {
                     )}
                   </div>
 
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="relative bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:bg-[#edf3e3] text-[#08482d] dark:text-slate-200 transition-colors rounded-full w-9 h-9 [&_svg]:w-4 [&_svg]:h-4"
-                    onClick={() => handleSelectPage('reminders')}
-                  >
-                    <Bell />
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#08482d] ring-2 ring-white dark:ring-slate-900" />
-                  </Button>
+                  <NotificationInbox onNavigate={handleSelectPage} variant="desktop" />
                   <Button
                     variant="ghost"
                     size="icon"

@@ -9,8 +9,9 @@ import {
     NotificationLogEntry,
 } from '@/services/NotificationLog';
 import { subscriptionService } from '@/services/SubscriptionService';
+import { enableNotificationsOneTap } from '@/services/NotificationSetup';
 import { cn } from '@/lib/utils';
-import { Bell, BellOff, Clock, Check, X, History, Trash2, Monitor, Smartphone, RefreshCw, Send, Share } from 'lucide-react';
+import { Bell, BellOff, Clock, Check, ChevronDown, X, History, Trash2, Monitor, Smartphone, RefreshCw, Send, Share } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SubscriptionManager } from './SubscriptionManager';
@@ -195,23 +196,21 @@ export function ReminderSettings() {
         if (busy) return;
         setBusy('setup');
         try {
-            if ('Notification' in window && Notification.permission === 'default') {
-                const granted = await notificationService.requestPermission();
-                setHasPermission(granted);
-                checkPermission();
-                if (!granted) {
-                    toast.error('通知が許可されませんでした。下の手順で許可できます');
-                    loadNotificationLog();
-                    return;
-                }
+            const result = await enableNotificationsOneTap();
+            checkPermission();
+            loadNotificationLog();
+            if (result.permission !== 'granted') {
+                toast.error('通知が許可されませんでした。下の手順で許可できます');
+                return;
             }
-            const registered = await enableAndRegister();
-            const shown = await sendTestWithFeedback();
-            if (shown && registered) {
+            if (result.testShown && result.registered) {
                 toast.success('設定が完了しました。アプリを閉じていても通知が届きます');
-            } else if (shown && !registered) {
+            } else if (result.testShown && !result.registered) {
                 toast.error('テスト通知は表示できましたが、閉じている間の通知の登録に失敗しました。通知ログを確認してください');
+            } else {
+                toast.error('通知を表示できませんでした。下の通知ログを確認してください');
             }
+            scrollToLog();
         } finally {
             setBusy('');
             checkPermission();
@@ -286,7 +285,6 @@ export function ReminderSettings() {
         { label: 'この端末を登録', done: enabled && (!pushUsable || registered) },
         { label: 'テストで確認', done: testConfirmed },
     ];
-    const remainingSteps = steps.filter((s) => !s.done).length;
 
     // Where OS notifications actually appear on this device —
     // the question Era asked when she only heard a sound.
@@ -382,45 +380,15 @@ export function ReminderSettings() {
                                 </span>
                             )}
                         </div>
-                        <p className="text-sm text-[#5e5e61] dark:text-slate-400 break-keep mb-5">
+                        <p className="text-sm text-[#5e5e61] dark:text-slate-400 break-keep mb-4">
                             {flowState === 'done'
-                                ? 'この端末で通知を受け取れる状態です。アプリを閉じていても、支払日が近づくとお知らせします。'
+                                ? '通知はONです。支払日が近づくとこの端末にお知らせします。履歴は右上のベルでも確認できます。'
                                 : flowState === 'denied'
                                     ? '通知がブロックされているため、今は届きません。下の手順で許可すると使えるようになります。'
                                     : flowState === 'unsupported'
                                         ? 'この開き方では通知が使えません。下の手順で開き直してください。'
-                                        : `あと${remainingSteps}ステップで完了します。下のボタンを押すだけで、許可からテストまでまとめて進みます。`}
+                                        : '下のボタン1つで完了します。許可の確認が出たら「許可」を選んでください。'}
                         </p>
-
-                        {/* 3-step progress */}
-                        <ol className="flex items-start mb-5" aria-label="通知設定の進み具合">
-                            {steps.map((step, i) => (
-                                <li key={step.label} className={cn("flex items-start", i < steps.length - 1 && "flex-1")}>
-                                    <div className="flex flex-col items-center gap-1.5 shrink-0 w-[76px] sm:w-24">
-                                        <span className={cn(
-                                            "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border-2",
-                                            step.done
-                                                ? "bg-[#08482d] border-[#08482d] text-[#f5f8ef]"
-                                                : "bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-700 text-[#8a9186]"
-                                        )}>
-                                            {step.done ? <Check className="w-4 h-4" /> : i + 1}
-                                        </span>
-                                        <span className={cn(
-                                            "text-[11px] sm:text-xs font-semibold text-center whitespace-nowrap",
-                                            step.done ? "text-[#08482d] dark:text-emerald-300" : "text-[#5e5e61] dark:text-slate-400"
-                                        )}>
-                                            {step.label}
-                                        </span>
-                                    </div>
-                                    {i < steps.length - 1 && (
-                                        <span className={cn(
-                                            "flex-1 h-0.5 mt-4 rounded-full min-w-3",
-                                            steps[i + 1].done || step.done ? "bg-[#b9d19b]" : "bg-[#d7e2c7] dark:bg-slate-700"
-                                        )} />
-                                    )}
-                                </li>
-                            ))}
-                        </ol>
 
                         {/* State-specific next action */}
                         {flowState === 'loading' && (
@@ -530,6 +498,42 @@ export function ReminderSettings() {
                             </div>
                         )}
 
+                        <details className="group mt-1">
+                            <summary className="flex items-center gap-1.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-sm font-bold text-[#08482d] dark:text-emerald-300 py-2">
+                                <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
+                                詳しい状態と、通知の出る場所
+                            </summary>
+                            <div className="pt-3">
+                        {/* 3-step progress */}
+                        <ol className="flex items-start mb-5" aria-label="通知設定の進み具合">
+                            {steps.map((step, i) => (
+                                <li key={step.label} className={cn("flex items-start", i < steps.length - 1 && "flex-1")}>
+                                    <div className="flex flex-col items-center gap-1.5 shrink-0 w-[76px] sm:w-24">
+                                        <span className={cn(
+                                            "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border-2",
+                                            step.done
+                                                ? "bg-[#08482d] border-[#08482d] text-[#f5f8ef]"
+                                                : "bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-700 text-[#8a9186]"
+                                        )}>
+                                            {step.done ? <Check className="w-4 h-4" /> : i + 1}
+                                        </span>
+                                        <span className={cn(
+                                            "text-[11px] sm:text-xs font-semibold text-center whitespace-nowrap",
+                                            step.done ? "text-[#08482d] dark:text-emerald-300" : "text-[#5e5e61] dark:text-slate-400"
+                                        )}>
+                                            {step.label}
+                                        </span>
+                                    </div>
+                                    {i < steps.length - 1 && (
+                                        <span className={cn(
+                                            "flex-1 h-0.5 mt-4 rounded-full min-w-3",
+                                            steps[i + 1].done || step.done ? "bg-[#b9d19b]" : "bg-[#d7e2c7] dark:bg-slate-700"
+                                        )} />
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+
                         {/* Where notifications appear */}
                         <div className="flex items-start gap-3 p-4 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 mb-5">
                             {env.isIOS || env.isAndroid
@@ -580,7 +584,8 @@ export function ReminderSettings() {
                                 </p>
                             </div>
                         </div>
-
+                            </div>
+                        </details>
                     </div>
 
                     {/* Settings */}

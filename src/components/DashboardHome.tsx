@@ -13,6 +13,7 @@ import { LifeTimeline } from './LifeTimeline';
 import { recommendationService, RecommendationItem } from '@/services/RecommendationService';
 import { profileService } from '@/services/ProfileService';
 import { useAuth } from '@/contexts/AuthContext';
+import { NotificationPrompt } from './NotificationPrompt';
 
 interface DashboardHomeProps {
   onSelectEvent: (eventId: LifeEventType) => void;
@@ -219,6 +220,11 @@ export function DashboardHome({
 
       {activeTab === 'overview' ? (
         <>
+          {/* One-tap notification enable, shown only when there
+              is something to notify about and permission has
+              never been asked. */}
+          <NotificationPrompt />
+
           {/* Tinted Soft-Mint & Warm-Ochre KPI Strip (Slim & High-Legibility) */}
           <section className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#c8d8b4] dark:border-slate-800 overflow-hidden">
             <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#c8d8b4] dark:divide-slate-800">

@@ -1,6 +1,7 @@
 import { Task } from '@/types/lifeEvent';
 import { supabase } from '@/lib/supabase';
 import { addNotificationLog } from './NotificationLog';
+import { toast } from 'sonner';
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -349,7 +350,6 @@ export class NotificationService {
       return false;
     }
 
-    this.playAlertSound();
     const result = await this.showLocalNotification(title, {
       body,
       icon: '/lb-logo.png',
@@ -357,6 +357,9 @@ export class NotificationService {
       tag: 'lifebridge-test',
       data: { url: '/dashboard' },
     });
+    // Sound only ever accompanies a visible notification —
+    // never a ding with no text anywhere.
+    if (result.shown) this.playAlertSound();
     addNotificationLog({
       kind: 'test', title, body,
       status: result.shown ? 'shown' : 'failed',
@@ -395,10 +398,7 @@ export class NotificationService {
 
   // Send a notification
   private sendNotification(reminder: ScheduledReminder): void {
-    if (!this.isNotificationEnabled()) return;
-
-    // Play sound
-    this.playAlertSound();
+    if (!this.settings.enabled) return;
 
     let title, body, tag;
 
@@ -415,26 +415,30 @@ export class NotificationService {
       tag = reminder.id;
     }
 
-    // Clicks are handled by the service worker's
-    // notificationclick listener, which focuses/opens data.url.
-    void this.showLocalNotification(title, {
-      body: body,
-      icon: '/lb-logo.png', // Ideally replace with category icon
-      badge: '/lb-logo.png',
-      tag: tag,
-      data: {
-        type: reminder.type,
-        id: reminder.targetId,
-        eventId: reminder.eventId,
-        url: '/dashboard',
-      },
-    }).then((result) => {
-      addNotificationLog({
-        kind: 'reminder', title, body,
-        status: result.shown ? 'shown' : 'failed',
-        reason: result.reason,
+    // In-app delivery first: a visible toast + the bell inbox
+    // entry work with zero OS permission, like a native app.
+    // The sound only ever accompanies this visible toast.
+    toast(title, { description: body });
+    this.playAlertSound();
+    addNotificationLog({ kind: 'reminder', title, body, status: 'shown' });
+
+    // OS notification on top, when permitted. Clicks are
+    // handled by the service worker's notificationclick
+    // listener, which focuses/opens data.url.
+    if ('Notification' in window && Notification.permission === 'granted') {
+      void this.showLocalNotification(title, {
+        body: body,
+        icon: '/lb-logo.png',
+        badge: '/lb-logo.png',
+        tag: tag,
+        data: {
+          type: reminder.type,
+          id: reminder.targetId,
+          eventId: reminder.eventId,
+          url: '/dashboard',
+        },
       });
-    });
+    }
 
     // Mark as sent even if showing failed: leaving it unsent
     // would re-play the alert sound on every minute's check.
@@ -474,7 +478,10 @@ export class NotificationService {
       this.saveReminders();
     }
 
-    if (!this.isNotificationEnabled()) return;
+    // Due reminders are delivered in-app (toast + bell inbox)
+    // even without OS permission; only the reminders ON/OFF
+    // setting gates them.
+    if (!this.settings.enabled) return;
 
     const dueReminders = this.scheduledReminders.filter(
       (r) => !r.sent && r.reminderDate <= now

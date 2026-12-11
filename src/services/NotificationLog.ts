@@ -36,6 +36,7 @@ export interface NotificationLogEntry {
 }
 
 const STORAGE_KEY = 'lifebridge_notification_log';
+const READ_KEY = 'lifebridge_notification_log_read_at';
 const MAX_ENTRIES = 100;
 const IDB_NAME = 'lifebridge-notification-log';
 const IDB_STORE = 'entries';
@@ -122,6 +123,34 @@ export async function getNotificationLog(): Promise<NotificationLogEntry[]> {
   return [...getLocalNotificationLog(), ...pushEntries]
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, MAX_ENTRIES);
+}
+
+// --- In-app inbox read state ---
+// The header bell works like a native app's notification inbox:
+// entries newer than the last time the inbox was opened count as
+// unread. This needs no OS permission at all, so notifications
+// are never lost even when banners are blocked or missed.
+export function getNotificationLogReadAt(): string | null {
+  try {
+    return localStorage.getItem(READ_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function countUnreadNotifications(entries: NotificationLogEntry[]): number {
+  const readAt = getNotificationLogReadAt();
+  if (!readAt) return entries.length;
+  return entries.filter((e) => e.at > readAt).length;
+}
+
+export function markNotificationLogRead(): void {
+  try {
+    localStorage.setItem(READ_KEY, new Date().toISOString());
+  } catch {
+    // ignore
+  }
+  notifyChanged();
 }
 
 export async function clearNotificationLog(): Promise<void> {
