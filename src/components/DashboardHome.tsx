@@ -14,7 +14,7 @@ import { recommendationService, RecommendationItem } from '@/services/Recommenda
 import { profileService } from '@/services/ProfileService';
 import { useAuth } from '@/contexts/AuthContext';
 import { NotificationPrompt } from './NotificationPrompt';
-import { WeeklyProcedureDeadlines } from './ProcedureDeadlines';
+import { HeadingBar, WeeklyProcedureDeadlines } from './ProcedureDeadlines';
 
 interface DashboardHomeProps {
   onSelectEvent: (eventId: LifeEventType) => void;
@@ -335,6 +335,7 @@ export function DashboardHome({
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
+                  <HeadingBar />
                   <h2 className="text-base sm:text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em] truncate">
                     あなたへのおすすめ
                   </h2>
@@ -519,6 +520,7 @@ export function DashboardHome({
             >
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 min-w-0">
+                  <HeadingBar />
                   <h2 className="text-base font-bold text-[#101410] dark:text-slate-100 truncate">
                     優先度の高いタスク
                   </h2>
@@ -601,10 +603,13 @@ export function DashboardHome({
 
           {/* Life Events Progress Grid (Mobile: 2-col compact cards / Tablet: 3-col / Desktop: 3-col horizontal) */}
           <section>
-            <div className="flex items-baseline justify-between gap-4 mb-2.5 sm:mb-3">
-              <h2 className="text-base sm:text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em]">
-                ライフイベント別進捗
-              </h2>
+            <div className="flex items-center justify-between gap-4 mb-2.5 sm:mb-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <HeadingBar />
+                <h2 className="text-base sm:text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em]">
+                  ライフイベント別進捗
+                </h2>
+              </div>
               {visibleLifeEvents.length > 6 ? (
                 <button
                   type="button"
@@ -695,7 +700,8 @@ export function DashboardHome({
 
           {/* Daily Tips (2-col on mobile as well) */}
           <section className="rounded-[18px] bg-[#edf3e3]/80 dark:bg-slate-900/70 border border-[#d7e2c7] dark:border-slate-800 p-3.5 sm:p-4">
-            <h2 className="text-xs sm:text-sm font-bold text-[#08482d] dark:text-emerald-300 tracking-wide mb-2.5 sm:mb-3">
+            <h2 className="text-xs sm:text-sm font-bold text-[#08482d] dark:text-emerald-300 tracking-wide mb-2.5 sm:mb-3 flex items-center gap-2">
+              <HeadingBar />
               手続きをスムーズに進めるヒント
             </h2>
             <div className="grid grid-cols-2 gap-3 sm:gap-4">

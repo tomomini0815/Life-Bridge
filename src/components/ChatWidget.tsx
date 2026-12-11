@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { AiConciergeService, AiMessage, UserContext } from '@/services/AiConciergeService';
 import { GeminiService } from '@/services/GeminiService';
 import { chatService } from '@/services/ChatService';
+import { subscriptionService } from '@/services/SubscriptionService';
 import { useAuth } from '@/contexts/AuthContext';
 
 
@@ -99,7 +100,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
     finance: ['家計の整理方法', '保険の見直し', 'NISA・iDeCo', '確定申告', 'その他'],
     inheritance: ['相続の流れ', '必要書類一覧', '相続税の計算', '遺産分割について', 'その他'],
     homePurchase: ['購入の手続き', '売却の手続き', '住宅ローン相談', '税制優遇について', 'その他'],
-    subscription: ['今月の支払い確認', '不要な契約の解約', '固定費の見直し', 'その他'],
+    subscription: ['契約一覧', '今月の支払い確認', '不要な契約の解約', '固定費の見直し', 'その他'],
     simulator: ['給付金を計算する', '受給条件の確認', '申請期限リスト', 'その他'],
     memo: ['新しいメモを作成', 'メモの整理', 'カテゴリ分け', 'その他'],
     settings: ['通知設定の変更', 'テーマの変更', 'アカウント設定', 'その他'],
@@ -196,6 +197,13 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
     }
 
     try {
+      if (isContractListRequest(userMsg.content)) {
+        const msg = await buildContractListMessage();
+        setMessages(prev => [...prev, msg]);
+        if (user) chatService.saveMessage(msg);
+        if (isGuest) setUserMessageCount(prev => prev + 1);
+        return;
+      }
       let responseContent = '';
       const mode = isEmpathyMode ? 'empathy' : 'normal';
 
@@ -278,7 +286,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
         moving: ['転出・転入届', 'ライフライン手続き', '郵便物の転送', '粗大ゴミの処分'],
         startup: ['開業届の提出', '青色申告承認申請', '法人口座開設', '社会保険の加入'],
         care: ['介護保険の申請', 'ケアマネージャー', '介護サービスの種類', '費用について'],
-        subscription: ['今月の支払い確認', '不要な契約の解約', '固定費の見直し'],
+        subscription: ['契約一覧', '今月の支払い確認', '不要な契約の解約', '固定費の見直し'],
         simulator: ['給付金を計算する', '受給条件の確認', '申請期限リスト'],
         memo: ['新しいメモを作成', 'メモの整理', 'カテゴリ分け'],
         settings: ['通知設定の変更', 'テーマの変更', 'アカウント設定'],
@@ -305,6 +313,55 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
       });
     }
   };
+
+
+  // 契約一覧: answer from the real subscription data instead of
+  // sending the label to the AI, which has no access to it and
+  // replied without any list.
+  const buildContractListMessage = async (): Promise<AiMessage> => {
+    if (user) {
+      await subscriptionService.setUser(user.id);
+    }
+    const subs = [...subscriptionService.getSubscriptions()].sort((a, b) =>
+      (a.nextPaymentDate || '').localeCompare(b.nextPaymentDate || '')
+    );
+    if (subs.length === 0) {
+      return {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content:
+          '登録済みの契約はまだありません。\nサブスク管理ページの「追加」から登録すると、ここに一覧が表示されます。',
+        timestamp: new Date(),
+        actions: ['今月の支払い確認', '固定費の見直し'],
+      };
+    }
+    const fmtDate = (iso: string) => {
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime())
+        ? ''
+        : `次回${d.getMonth() + 1}月${d.getDate()}日`;
+    };
+    const lines = subs.map((sub) => {
+      const symbol = sub.currency === 'USD' ? '$' : '¥';
+      const cycle = sub.billingCycle === 'yearly' ? '年' : '月';
+      return `・${sub.name}：${symbol}${sub.amount.toLocaleString()}/${cycle}（${fmtDate(sub.nextPaymentDate)}）`;
+    });
+    const monthlyTotal = subs.reduce(
+      (sum, sub) =>
+        sum + (sub.billingCycle === 'yearly' ? sub.amount / 12 : sub.amount),
+      0
+    );
+    return {
+      id: Date.now().toString(),
+      role: 'assistant',
+      content: `登録済みの契約は${subs.length}件です。\n${lines.join('\n')}\n月額換算の合計は約¥${Math.round(monthlyTotal).toLocaleString()}です。`,
+      timestamp: new Date(),
+      actions: ['今月の支払い確認', '不要な契約の解約', '固定費の見直し'],
+    };
+  };
+
+  const isContractListRequest = (text: string) =>
+    /契約(一覧|リスト)/.test(text);
 
   const handleActionClick = (action: string) => {
     // Handle navigation actions
@@ -344,6 +401,24 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
         actions: otherActions
       };
       setMessages(prev => [...prev, aiMsg]);
+      return;
+    }
+
+    if (isContractListRequest(action)) {
+      const userMsg: AiMessage = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: action,
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, userMsg]);
+      setIsTyping(true);
+      buildContractListMessage()
+        .then((msg) => {
+          setMessages(prev => [...prev, msg]);
+          if (user) chatService.saveMessage(msg);
+        })
+        .finally(() => setIsTyping(false));
       return;
     }
 
@@ -439,26 +514,6 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
       )}>
         {hasUnread && !isOpen && !isMinimized && (
           <div className="absolute -top-2 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white animate-pulse" />
-        )}
-
-        {/* Proactive Bubble (if closed and has suggestion, and not minimized) */}
-        {!isOpen && hasUnread && !isMinimized && (
-          <div
-            className="hidden md:block absolute bottom-16 right-0 w-64 p-3 bg-white dark:bg-zinc-900 rounded-2xl rounded-tr-sm shadow-xl border border-border/50 animate-slide-up cursor-pointer hover:bg-muted/50 transition-colors"
-            onClick={() => { setIsOpen(true); setHasUnread(false); }}
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-[#08482d] flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4 text-white" />
-              </div>
-              <div className="text-xs">
-                <p className="font-bold text-foreground mb-1">AIコンシェルジュ</p>
-                <p className="text-muted-foreground line-clamp-2">
-                  新しい提案があります。タップして確認してください。
-                </p>
-              </div>
-            </div>
-          </div>
         )}
 
         <div className="relative">
