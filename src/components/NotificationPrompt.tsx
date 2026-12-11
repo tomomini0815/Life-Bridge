@@ -68,7 +68,7 @@ export function NotificationPrompt() {
     try {
       const result = await enableNotificationsOneTap();
       if (result.permission === 'granted' && result.testShown) {
-        toast.success('通知をONにしました。支払日の前に、この端末へお知らせします');
+        toast.success('通知をONにしました。大切な期限を、この端末へお知らせします');
         setVisible(false);
       } else if (result.permission === 'granted') {
         toast.success('通知をONにしました。お知らせは右上のベルからも確認できます');
@@ -95,13 +95,16 @@ export function NotificationPrompt() {
           <Bell className="w-5 h-5 text-[#f5f8ef]" />
         </span>
         <div className="flex-1 min-w-0">
-          <p className="text-sm sm:text-[15px] font-bold text-[#101410] dark:text-slate-100 break-keep">
-            支払日の前に、
-            通知でお知らせしますか？
+          <p className="text-sm sm:text-[15px] font-bold text-[#101410] dark:text-slate-100">
+            <span className="whitespace-nowrap">大切な期限を、</span>
+            <span className="whitespace-nowrap">見落とさないように</span>
+            <span className="whitespace-nowrap">しませんか？</span>
           </p>
-          <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 break-keep mt-0.5">
-            アプリを閉じていても届きます。
-            設定はワンタップで完了します。
+          <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mt-0.5">
+            <span className="whitespace-nowrap">サブスクの支払日や</span>
+            <span className="whitespace-nowrap">手続きの期限を、</span>
+            <span className="whitespace-nowrap">アプリを閉じていても</span>
+            <span className="whitespace-nowrap">通知でお知らせします。</span>
           </p>
           <div className="flex items-center gap-2 mt-3">
             <button
