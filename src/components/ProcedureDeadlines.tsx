@@ -117,6 +117,7 @@ export function ProcedureDeadlineList() {
 /** Compact dashboard card: overdue + next 7 days, hidden if none. */
 export function WeeklyProcedureDeadlines() {
   const targets = useProcedureTargets();
+  const [showAll, setShowAll] = useState(false);
   const week = targets.filter((t) => daysLeft(t.deadlineDate) <= 7);
   if (week.length === 0) return null;
   return (
@@ -132,15 +133,18 @@ export function WeeklyProcedureDeadlines() {
         </span>
       </h2>
       <div className="space-y-2">
-        {week.slice(0, 5).map((t) => (
+        {(showAll ? week : week.slice(0, 3)).map((t) => (
           <DeadlineRow key={`${t.eventId}-${t.task.id}`} target={t} />
         ))}
       </div>
-      {week.length > 5 && (
-        <p className="text-xs text-[#5e5e61] dark:text-slate-400 mt-2">
-          <span className="whitespace-nowrap">ほか{week.length - 5}件は</span>
-          <span className="whitespace-nowrap">リマインダー設定で確認できます。</span>
-        </p>
+      {week.length > 3 && (
+        <button
+          type="button"
+          onClick={() => setShowAll(!showAll)}
+          className="btn-sub w-full !h-10 text-sm mt-2"
+        >
+          {showAll ? '閉じる' : `すべて見る（あと${week.length - 3}件）`}
+        </button>
       )}
     </section>
   );

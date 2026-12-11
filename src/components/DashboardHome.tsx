@@ -51,6 +51,7 @@ export function DashboardHome({
   const [expandedRecId, setExpandedRecId] = useState<string | null>(null);
   const [showAllRecommendations, setShowAllRecommendations] = useState(false);
   const [showAllUrgentTasks, setShowAllUrgentTasks] = useState(false);
+  const [showAllEvents, setShowAllEvents] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [menuVisibility, setMenuVisibility] = useState<Record<string, boolean>>({});
 
@@ -221,14 +222,6 @@ export function DashboardHome({
 
       {activeTab === 'overview' ? (
         <>
-          {/* One-tap notification enable, shown only when there
-              is something to notify about and permission has
-              never been asked. */}
-          <NotificationPrompt />
-
-          {/* 今週の期限: overdue + next 7 days, only when any. */}
-          <WeeklyProcedureDeadlines />
-
           {/* Tinted Soft-Mint & Warm-Ochre KPI Strip (Slim & High-Legibility) */}
           <section className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#c8d8b4] dark:border-slate-800 overflow-hidden">
             <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#c8d8b4] dark:divide-slate-800">
@@ -329,6 +322,14 @@ export function DashboardHome({
             </div>
           </section>
 
+          {/* One-tap notification enable, shown only when there
+              is something to notify about and permission has
+              never been asked. */}
+          <NotificationPrompt />
+
+          {/* 今週の期限: overdue + next 7 days, only when any. */}
+          <WeeklyProcedureDeadlines />
+
           {/* Recommendations Section */}
           {visibleRecommendations.length > 0 && profile?.name && profile.name !== 'ゲスト' && (
             <section className="space-y-3">
@@ -342,7 +343,7 @@ export function DashboardHome({
                   </span>
                 </div>
 
-                {visibleRecommendations.length > 6 ? (
+                {visibleRecommendations.length > 2 ? (
                   <button
                     type="button"
                     onClick={() => setShowAllRecommendations((prev) => !prev)}
@@ -355,7 +356,7 @@ export function DashboardHome({
                       </>
                     ) : (
                       <>
-                        すべて見る
+                        すべて見る（全{visibleRecommendations.length}件）
                         <ChevronDown className="w-3.5 h-3.5" />
                       </>
                     )}
@@ -368,10 +369,13 @@ export function DashboardHome({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                {(showAllRecommendations ? visibleRecommendations : visibleRecommendations.slice(0, 6)).map((rec) => (
+                {(showAllRecommendations ? visibleRecommendations : visibleRecommendations.slice(0, 6)).map((rec, recIndex) => (
                   <div
                     key={rec.id}
-                    className="rounded-[20px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-5 flex flex-col justify-between transition-colors hover:border-[#08482d]/45"
+                    className={cn(
+                      'rounded-[20px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-5 flex-col justify-between transition-colors hover:border-[#08482d]/45',
+                      !showAllRecommendations && recIndex >= 2 ? 'hidden md:flex' : 'flex'
+                    )}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
@@ -536,7 +540,7 @@ export function DashboardHome({
                       </>
                     ) : (
                       <>
-                        すべて見る
+                        すべて見る（全{allUrgentTasks.length}件）
                         <ChevronDown className="w-3.5 h-3.5" />
                       </>
                     )}
@@ -601,13 +605,33 @@ export function DashboardHome({
               <h2 className="text-base sm:text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em]">
                 ライフイベント別進捗
               </h2>
-              <span className="text-xs text-[#5e5e61] dark:text-slate-400">
-                選択して詳細へ
-              </span>
+              {visibleLifeEvents.length > 6 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAllEvents((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#08482d] dark:text-emerald-300 hover:underline shrink-0"
+                >
+                  {showAllEvents ? (
+                    <>
+                      折りたたむ
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      すべて見る（全{visibleLifeEvents.length}件）
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </>
+                  )}
+                </button>
+              ) : (
+                <span className="text-xs text-[#5e5e61] dark:text-slate-400">
+                  選択して詳細へ
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-2.5 sm:gap-3">
-              {visibleLifeEvents.map((event) => {
+              {(showAllEvents ? visibleLifeEvents : visibleLifeEvents.slice(0, 6)).map((event) => {
                 const stats = allEvents.find((e) => e.id === event.id)!;
                 const thumb = eventImageMap[event.id];
 
