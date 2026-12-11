@@ -886,15 +886,6 @@ export function ReminderSettings() {
                                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                         />
                                         <div className="flex items-center gap-2.5 min-w-0 pointer-events-none">
-                                            <span
-                                                aria-hidden="true"
-                                                className={cn(
-                                                    "w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0",
-                                                    isSet ? "bg-[#dae7c7] dark:bg-emerald-900/60" : "bg-[#edf3e3] dark:bg-slate-700/60"
-                                                )}
-                                            >
-                                                {row.event?.icon}
-                                            </span>
                                             <p className="flex-1 min-w-0 text-sm font-bold text-[#101410] dark:text-slate-100">
                                                 {(row.event?.title ?? '').split('・').map((chunk, i, arr) => (
                                                     <span key={i} className="whitespace-nowrap">
