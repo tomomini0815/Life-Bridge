@@ -327,7 +327,7 @@ export function DashboardHome({
               never been asked. */}
           <NotificationPrompt />
 
-          {/* 今週の期限: overdue + next 7 days, only when any. */}
+          {/* 期限一覧: overdue + next 7 days, only when any. */}
           <WeeklyProcedureDeadlines />
 
           {/* Recommendations Section */}

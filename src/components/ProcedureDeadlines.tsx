@@ -10,7 +10,7 @@ import { openProcedureTask } from '@/services/procedureDeepLink';
 
 // Upcoming procedure deadlines, nearest first, with days left.
 // Used in reminder settings (all) and on dashboard home
-// （今週の期限 = overdue + next 7 days, only when any exist).
+// （期限一覧 = overdue + next 7 days, only when any exist).
 // Tapping an item deep-links to that task's checklist.
 
 export function daysLeft(deadline: Date): number {
@@ -157,26 +157,26 @@ export function ProcedureDeadlineList() {
   );
 }
 
-/** Compact dashboard card: overdue + next 7 days, hidden if none. */
+/** Dashboard 期限一覧: overdue + next 7 days, hidden if none.
+ *  Bare section (no card padding) so its left/right edges line up
+ *  with the other home sections, like あなたへのおすすめ. */
 export function WeeklyProcedureDeadlines() {
   const targets = useProcedureTargets();
   const [showAll, setShowAll] = useState(false);
   const week = targets.filter((t) => daysLeft(t.deadlineDate) <= 7);
   if (week.length === 0) return null;
   return (
-    <section
-      aria-label="今週の期限"
-      className="rounded-[18px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 p-4 min-w-0"
-    >
-      <div className="flex items-center justify-between gap-2 mb-2.5">
-        <h2 className="text-[15px] font-bold text-[#101410] dark:text-slate-100 flex items-center gap-1.5 min-w-0">
+    <section aria-label="期限一覧" className="space-y-3 min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <HeadingBar />
-          <CalendarClock className="w-4 h-4 text-[#08482d] dark:text-emerald-300 shrink-0" />
-          <span className="whitespace-nowrap">今週の期限</span>
-          <span className="text-xs font-semibold text-[#5e5e61] dark:text-slate-400 whitespace-nowrap">
-            （{week.length}件）
+          <h2 className="text-base sm:text-lg font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em] truncate">
+            期限一覧
+          </h2>
+          <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-[#dce9cc] text-[#08482d] dark:bg-emerald-950/50 dark:text-emerald-300 shrink-0">
+            {week.length} 件
           </span>
-        </h2>
+        </div>
         {week.length > 3 && (
           <ShowAllToggle
             showAll={showAll}
