@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { notificationService, ScheduledReminder } from '@/services/NotificationService';
 import { subscribePush, unsubscribePush, getPushStatus, PushStatus } from '@/services/PushService';
 import {
@@ -10,11 +10,41 @@ import {
 } from '@/services/NotificationLog';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { cn } from '@/lib/utils';
-import { Bell, BellOff, Clock, Check, X, AlertCircle, CreditCard, History, Trash2 } from 'lucide-react';
+import { Bell, BellOff, Clock, Check, X, History, Trash2, Monitor, Smartphone, RefreshCw, Send, Share } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SubscriptionManager } from './SubscriptionManager';
 import { toast } from 'sonner';
+
+// Where the user is, so recovery steps and the "where do
+// notifications appear?" note match their actual device instead
+// of generic instructions. Era's case: Mac + Chrome (permission
+// never granted, empty notification center) and iPhone.
+interface NotificationEnv {
+    isIOS: boolean;
+    isStandalone: boolean; // installed PWA (home-screen app)
+    isMac: boolean;
+    isWindows: boolean;
+    isAndroid: boolean;
+    isChrome: boolean;
+    isSafari: boolean;
+}
+
+function detectEnv(): NotificationEnv {
+    const ua = navigator.userAgent;
+    const isIOS = /iPhone|iPad|iPod/.test(ua)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return {
+        isIOS,
+        isStandalone: window.matchMedia('(display-mode: standalone)').matches
+            || (navigator as any).standalone === true,
+        isMac: !isIOS && /Macintosh|MacIntel/.test(ua + navigator.platform),
+        isWindows: /Windows/.test(ua),
+        isAndroid: /Android/.test(ua),
+        isChrome: /Chrome|Chromium|Edg\//.test(ua) && !/OPR\//.test(ua),
+        isSafari: /Safari/.test(ua) && !/Chrome|Chromium|Edg\/|OPR\//.test(ua),
+    };
+}
 
 export function ReminderSettings() {
     const [enabled, setEnabled] = useState(false);
@@ -26,6 +56,10 @@ export function ReminderSettings() {
     const [permissionDenied, setPermissionDenied] = useState(false);
     const [notificationLog, setNotificationLog] = useState<NotificationLogEntry[]>([]);
     const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
+    const [env] = useState<NotificationEnv>(detectEnv);
+    const [busy, setBusy] = useState<'' | 'setup' | 'test'>('');
+    const [highlightLog, setHighlightLog] = useState(false);
+    const logSectionRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         loadSettings();
@@ -103,60 +137,110 @@ export function ReminderSettings() {
         setUpcomingReminders(reminders.filter(r => !r.sent || new Date().getTime() - new Date(r.reminderDate).getTime() < 86400000));
     };
 
-    const handleRequestPermission = async () => {
-        const granted = await notificationService.requestPermission();
-        setHasPermission(granted);
-        // Reflect a refusal right away: previously the banner
-        // just vanished and the blocked state only appeared
-        // after a reload, leaving a dead toggle with no reason.
-        checkPermission();
-        loadNotificationLog();
-        if (granted) {
-            handleToggleEnabled(true);
+    // Turn reminders on and register this device for background
+    // push as one step, reporting registration failure instead of
+    // leaving an ON-looking toggle that never delivers.
+    const enableAndRegister = async (): Promise<boolean> => {
+        setEnabled(true);
+        notificationService.updateSettings({ enabled: true });
+        notificationService.syncSettingsToServer();
+        const result = await subscribePush();
+        if (!result.ok) {
+            addNotificationLog({
+                kind: 'push',
+                title: 'プッシュ通知の登録',
+                body: 'アプリを閉じている間の通知を受け取るための登録です',
+                status: 'failed',
+                reason: result.reason,
+            });
         }
+        loadNotificationLog();
+        return result.ok;
     };
 
-    const handleTestNotification = async () => {
+    const scrollToLog = () => {
+        // Show the result where it is recorded, so "did it work?"
+        // never depends on catching the OS banner.
+        setTimeout(() => {
+            logSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setHighlightLog(true);
+            setTimeout(() => setHighlightLog(false), 2400);
+        }, 350);
+    };
+
+    const sendTestWithFeedback = async (): Promise<boolean> => {
         // sendTestNotification records every outcome (including
         // permission/OFF failures) in the notification log below.
         const shown = await notificationService.sendTestNotification();
         checkPermission();
+        loadNotificationLog();
         if (shown) {
-            toast.success('テスト通知を送信しました。画面上部または通知センターを確認してください');
+            toast.success('テスト通知を表示しました。端末の通知欄と、下の通知ログを確認してください');
         } else if (!('Notification' in window)) {
-            toast.error('このブラウザ・環境では通知が使えません（iPhoneはホーム画面に追加したアプリから開いてください）');
+            toast.error('この環境では通知が使えません。下の案内を確認してください');
         } else if (Notification.permission !== 'granted') {
             toast.error('通知が許可されていません。下の通知ログにも記録しました');
-        } else if (!enabled) {
-            toast.error('リマインダーがOFFになっています');
         } else {
             toast.error('通知を表示できませんでした。端末の通知設定を確認してください');
+        }
+        scrollToLog();
+        return shown;
+    };
+
+    // The one-tap setup chain behind the guide card's main
+    // button: permission → reminders ON → device registration →
+    // settings sync → test notification, so the user never has
+    // to discover the order (or that a toggle was dead) herself.
+    const handleSetupChain = async () => {
+        if (busy) return;
+        setBusy('setup');
+        try {
+            if ('Notification' in window && Notification.permission === 'default') {
+                const granted = await notificationService.requestPermission();
+                setHasPermission(granted);
+                checkPermission();
+                if (!granted) {
+                    toast.error('通知が許可されませんでした。下の手順で許可できます');
+                    loadNotificationLog();
+                    return;
+                }
+            }
+            const registered = await enableAndRegister();
+            const shown = await sendTestWithFeedback();
+            if (shown && registered) {
+                toast.success('設定が完了しました。アプリを閉じていても通知が届きます');
+            } else if (shown && !registered) {
+                toast.error('テスト通知は表示できましたが、閉じている間の通知の登録に失敗しました。通知ログを確認してください');
+            }
+        } finally {
+            setBusy('');
+            checkPermission();
+            loadNotificationLog();
+        }
+    };
+
+    const handleTestNotification = async () => {
+        if (busy) return;
+        setBusy('test');
+        try {
+            await sendTestWithFeedback();
+        } finally {
+            setBusy('');
         }
     };
 
     const handleToggleEnabled = async (value: boolean) => {
-        setEnabled(value);
-        notificationService.updateSettings({ enabled: value });
-        // Keep the Web Push subscription in step with the toggle,
-        // so background delivery starts/stops with it. Await the
-        // result and surface failures: previously registration
-        // could fail silently while the toggle looked ON.
         if (value) {
-            const result = await subscribePush();
-            if (!result.ok) {
-                addNotificationLog({
-                    kind: 'push',
-                    title: 'プッシュ通知の登録',
-                    body: 'アプリを閉じている間の通知を受け取るための登録です',
-                    status: 'failed',
-                    reason: result.reason,
-                });
-                toast.error('プッシュ通知を登録できませんでした。下の通知ログを確認してください');
+            const registered = await enableAndRegister();
+            if (!registered) {
+                toast.error('閉じている間の通知を登録できませんでした。下の通知ログを確認してください');
             }
         } else {
+            setEnabled(false);
+            notificationService.updateSettings({ enabled: false });
             await unsubscribePush();
+            loadNotificationLog();
         }
-        loadNotificationLog();
     };
 
     const handleDaysChange = (day: number, checked: boolean) => {
@@ -172,6 +256,83 @@ export function ReminderSettings() {
         setNotificationTime(time);
         notificationService.updateSettings({ notificationTime: time });
     };
+
+    // --- Notification setup flow state ---
+    // One state, one next action. The guide card below renders
+    // exactly one primary button (or recovery steps) per state.
+    const permission = pushStatus?.permission
+        ?? (hasPermission ? 'granted' : permissionDenied ? 'denied' : showPermissionBanner ? 'default' : 'unsupported');
+    const pushUsable = !!pushStatus?.supported && !!pushStatus?.configured;
+    const registered = !!pushStatus?.subscribed;
+    const testConfirmed = notificationLog.some((e) => e.kind === 'test' && e.status === 'shown');
+
+    type FlowState = 'loading' | 'unsupported' | 'default' | 'denied' | 'off' | 'unregistered' | 'done';
+    const flowState: FlowState = pushStatus === null
+        ? 'loading'
+        : permission === 'unsupported'
+            ? 'unsupported'
+            : permission === 'denied'
+                ? 'denied'
+                : permission === 'default'
+                    ? 'default'
+                    : !enabled
+                        ? 'off'
+                        : pushUsable && !registered
+                            ? 'unregistered'
+                            : 'done';
+
+    const steps = [
+        { label: '通知を許可', done: permission === 'granted' },
+        { label: 'この端末を登録', done: enabled && (!pushUsable || registered) },
+        { label: 'テストで確認', done: testConfirmed },
+    ];
+    const remainingSteps = steps.filter((s) => !s.done).length;
+
+    // Where OS notifications actually appear on this device —
+    // the question Era asked when she only heard a sound.
+    const whereText = env.isIOS || env.isAndroid
+        ? '画面の上から下にスワイプした通知欄'
+        : env.isMac
+            ? '画面の右上'
+            : env.isWindows
+                ? '画面の右下'
+                : '端末の通知欄';
+    const whereHint = env.isMac
+        ? '見逃したら右上の日時をクリック。'
+        : env.isWindows
+            ? '見逃したら時計の横のベルをクリック。'
+            : '';
+
+    // Plain-language recovery steps for the blocked state,
+    // specific to the detected browser/OS.
+    const deniedSteps: string[] = env.isIOS
+        ? [
+            'iPhoneの「設定」アプリを開く',
+            '「通知」→「LifeBridge」を開く',
+            '「通知を許可」をオンにする',
+            'このページに戻って再読み込みする',
+        ]
+        : env.isChrome
+            ? [
+                'アドレスバーの左端のアイコンをクリックし、「サイトの設定」を開く',
+                '「通知」を「許可」に変更する',
+                ...(env.isMac
+                    ? ['Macの「システム設定」→「通知」→「Google Chrome」で、通知を許可し、スタイルを「バナー」にする']
+                    : []),
+                'このページを再読み込みする',
+            ]
+            : env.isSafari && env.isMac
+                ? [
+                    'Safariの「設定」→「Webサイト」→「通知」を開く',
+                    'lifebridgeapp.jp を「許可」に変更する',
+                    'Macの「システム設定」→「通知」→「Safari」で、通知を許可し、スタイルを「バナー」にする',
+                    'このページを再読み込みする',
+                ]
+                : [
+                    'ブラウザのサイト設定で、このサイトの通知を「許可」に変更する',
+                    '端末の通知設定で、ブラウザの通知が許可されているか確認する',
+                    'このページを再読み込みする',
+                ];
 
     return (
         <div className="space-y-4 animate-fade-in pb-6">
@@ -205,44 +366,222 @@ export function ReminderSettings() {
 
                 {/* Reminders Tab */}
                 <TabsContent value="reminders" className="space-y-6 animate-fade-in">
-                    {/* Permission Banner */}
-                    {showPermissionBanner && (
-                        <div className="glass-medium rounded-2xl p-6 border-2 border-amber-200/50 bg-gradient-to-br from-amber-50/50 to-orange-50/50 dark:from-amber-900/10 dark:to-orange-900/10">
-                            <div className="flex items-start gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center flex-shrink-0">
-                                    <AlertCircle className="w-5 h-5 text-amber-600" />
-                                </div>
-                                <div className="flex-1">
-                                    <h3 className="font-bold text-foreground mb-1">通知の許可が必要です</h3>
-                                    <p className="text-sm text-muted-foreground mb-3">
-                                        期限リマインダーを受け取るには、ブラウザの通知を許可してください。
-                                    </p>
-                                    <Button onClick={handleRequestPermission} size="sm">
-                                        <Bell className="w-4 h-4 mr-2" />
-                                        通知を許可する
-                                    </Button>
-                                </div>
-                            </div>
+                    {/* Notification setup guide: one state, one
+                        next action. Replaces the old permission
+                        banners + dead toggle + separate test row,
+                        which left the user to guess the order and
+                        where notification text appears. */}
+                    <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
+                        <div className="flex items-center gap-2 mb-1.5">
+                            <Bell className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0" />
+                            <h2 className="text-lg sm:text-xl font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">通知のセットアップ</h2>
+                            {flowState === 'done' && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#dae7c7] text-[#08482d] dark:bg-emerald-950/50 dark:text-emerald-300 text-[11px] font-bold whitespace-nowrap">
+                                    <Check className="w-3 h-3" />
+                                    設定完了
+                                </span>
+                            )}
                         </div>
-                    )}
+                        <p className="text-sm text-[#5e5e61] dark:text-slate-400 break-keep mb-5">
+                            {flowState === 'done'
+                                ? 'この端末で通知を受け取れる状態です。アプリを閉じていても、支払日が近づくとお知らせします。'
+                                : flowState === 'denied'
+                                    ? '通知がブロックされているため、今は届きません。下の手順で許可すると使えるようになります。'
+                                    : flowState === 'unsupported'
+                                        ? 'この開き方では通知が使えません。下の手順で開き直してください。'
+                                        : `あと${remainingSteps}ステップで完了します。下のボタンを押すだけで、許可からテストまでまとめて進みます。`}
+                        </p>
 
-                    {/* Denied Banner: permission was refused in the
-                        browser, so the toggle alone can never work */}
-                    {permissionDenied && (
-                        <div className="glass-medium rounded-2xl p-6 border-2 border-red-200/60 bg-gradient-to-br from-red-50/60 to-orange-50/50 dark:from-red-900/10 dark:to-orange-900/10">
-                            <div className="flex items-start gap-4">
-                                <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center flex-shrink-0">
-                                    <BellOff className="w-5 h-5 text-red-600" />
-                                </div>
-                                <div className="flex-1">
-                                    <h3 className="font-bold text-foreground mb-1">通知がブロックされています</h3>
-                                    <p className="text-sm text-muted-foreground">
-                                        ブラウザでこのサイトの通知が拒否されているため、リマインダーは届きません。アドレスバー左のサイト設定から「通知」を許可して、このページを再読み込みしてください。
+                        {/* 3-step progress */}
+                        <ol className="flex items-start mb-5" aria-label="通知設定の進み具合">
+                            {steps.map((step, i) => (
+                                <li key={step.label} className={cn("flex items-start", i < steps.length - 1 && "flex-1")}>
+                                    <div className="flex flex-col items-center gap-1.5 shrink-0 w-[76px] sm:w-24">
+                                        <span className={cn(
+                                            "w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border-2",
+                                            step.done
+                                                ? "bg-[#08482d] border-[#08482d] text-[#f5f8ef]"
+                                                : "bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-700 text-[#8a9186]"
+                                        )}>
+                                            {step.done ? <Check className="w-4 h-4" /> : i + 1}
+                                        </span>
+                                        <span className={cn(
+                                            "text-[11px] sm:text-xs font-semibold text-center whitespace-nowrap",
+                                            step.done ? "text-[#08482d] dark:text-emerald-300" : "text-[#5e5e61] dark:text-slate-400"
+                                        )}>
+                                            {step.label}
+                                        </span>
+                                    </div>
+                                    {i < steps.length - 1 && (
+                                        <span className={cn(
+                                            "flex-1 h-0.5 mt-4 rounded-full min-w-3",
+                                            steps[i + 1].done || step.done ? "bg-[#b9d19b]" : "bg-[#d7e2c7] dark:bg-slate-700"
+                                        )} />
+                                    )}
+                                </li>
+                            ))}
+                        </ol>
+
+                        {/* State-specific next action */}
+                        {flowState === 'loading' && (
+                            <p className="text-sm text-[#5e5e61] dark:text-slate-400 mb-5">通知の状態を確認しています…</p>
+                        )}
+
+                        {(flowState === 'default' || flowState === 'off' || flowState === 'unregistered') && (
+                            <div className="mb-5">
+                                <button
+                                    type="button"
+                                    onClick={handleSetupChain}
+                                    disabled={busy !== ''}
+                                    className="btn-main w-full sm:w-auto !h-12 !px-7 !text-[15px]"
+                                >
+                                    <Bell className="w-[18px] h-[18px]" />
+                                    {busy === 'setup'
+                                        ? '設定しています…'
+                                        : flowState === 'default'
+                                            ? '通知を許可して設定を完了する'
+                                            : flowState === 'off'
+                                                ? 'リマインダーをONにして設定を完了する'
+                                                : 'この端末を登録して設定を完了する'}
+                                </button>
+                                <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 break-keep mt-2.5">
+                                    押すと、通知の許可・この端末の登録・テスト通知まで自動で進みます。途中で許可の確認画面が出たら「許可」を選んでください。
+                                </p>
+                            </div>
+                        )}
+
+                        {flowState === 'done' && (
+                            <div className="mb-5">
+                                <button
+                                    type="button"
+                                    onClick={handleTestNotification}
+                                    disabled={busy !== ''}
+                                    className="btn-main w-full sm:w-auto !h-12 !px-7 !text-[15px]"
+                                >
+                                    <Send className="w-4 h-4" />
+                                    {busy === 'test' ? '送信しています…' : 'テスト通知を送る'}
+                                </button>
+                                <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 break-keep mt-2.5">
+                                    {testConfirmed
+                                        ? 'テスト通知の表示も確認済みです。もう一度送って確かめることもできます。'
+                                        : '最後に、実際に通知が表示されるかテストで確認しましょう。'}
+                                </p>
+                            </div>
+                        )}
+
+                        {flowState === 'denied' && (
+                            <div className="mb-5 p-4 rounded-xl bg-[#f6ecd8]/60 dark:bg-amber-950/20 border border-[#e7d5b0] dark:border-amber-900/40">
+                                <h3 className="font-bold text-[#101410] dark:text-slate-100 flex items-center gap-2 mb-2.5">
+                                    <BellOff className="w-4 h-4 text-[#9a631d] shrink-0" />
+                                    <span className="whitespace-nowrap">通知がブロックされています</span>
+                                </h3>
+                                <ol className="space-y-2 mb-4">
+                                    {deniedSteps.map((text, i) => (
+                                        <li key={i} className="flex gap-2.5 text-sm text-[#101410] dark:text-slate-100">
+                                            <span className="w-5 h-5 rounded-full bg-[#08482d] text-[#f5f8ef] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                                            <span className="break-keep">{text}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                                <button
+                                    type="button"
+                                    onClick={() => window.location.reload()}
+                                    className="btn-main w-full sm:w-auto !h-12 !px-7 !text-[15px]"
+                                >
+                                    <RefreshCw className="w-4 h-4" />
+                                    許可したら再読み込みして確認する
+                                </button>
+                            </div>
+                        )}
+
+                        {flowState === 'unsupported' && (
+                            <div className="mb-5 p-4 rounded-xl bg-[#f6ecd8]/60 dark:bg-amber-950/20 border border-[#e7d5b0] dark:border-amber-900/40">
+                                {env.isIOS && !env.isStandalone ? (
+                                    <>
+                                        <h3 className="font-bold text-[#101410] dark:text-slate-100 flex items-center gap-2 mb-2.5">
+                                            <Smartphone className="w-4 h-4 text-[#9a631d] shrink-0" />
+                                            <span className="whitespace-nowrap">ホーム画面に追加が必要です</span>
+                                        </h3>
+                                        <p className="text-sm text-[#5e5e61] dark:text-slate-400 break-keep mb-3">
+                                            iPhoneでは、ブラウザのままでは通知を受け取れません。ホーム画面に追加したアプリから開くと使えるようになります。
+                                        </p>
+                                        <ol className="space-y-2">
+                                            {[
+                                                '画面下の共有ボタン（四角に上矢印）をタップする',
+                                                '「ホーム画面に追加」を選んで追加する',
+                                                'ホーム画面のLifeBridgeアイコンから開く',
+                                                'このページで「通知を許可して設定を完了する」を押す',
+                                            ].map((text, i) => (
+                                                <li key={i} className="flex gap-2.5 text-sm text-[#101410] dark:text-slate-100">
+                                                    <span className="w-5 h-5 rounded-full bg-[#08482d] text-[#f5f8ef] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">{i + 1}</span>
+                                                    <span className="break-keep flex items-center gap-1.5">
+                                                        {i === 0 && <Share className="w-4 h-4 text-[#08482d] dark:text-emerald-300 shrink-0" />}
+                                                        {text}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    </>
+                                ) : (
+                                    <p className="text-sm text-[#101410] dark:text-slate-100 break-keep">
+                                        このブラウザ・環境では通知が使えません。ChromeやSafariの最新版で開き直してください。通知の履歴は下の通知ログで確認できます。
                                     </p>
-                                </div>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Where notifications appear */}
+                        <div className="flex items-start gap-3 p-4 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 mb-5">
+                            {env.isIOS || env.isAndroid
+                                ? <Smartphone className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0 mt-0.5" />
+                                : <Monitor className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0 mt-0.5" />}
+                            <p className="text-sm text-[#101410] dark:text-slate-100 break-keep">
+                                <span className="font-bold whitespace-nowrap">通知はどこに出る？</span>
+                                {' '}アプリの中ではなく、{whereText}に表示されます。{whereHint}見逃しても、下の「通知ログ」に履歴が残るので確認できます。
+                            </p>
+                        </div>
+
+                        {/* Connection status */}
+                        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                            <div className="p-3 sm:p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
+                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">通知の許可</p>
+                                <p className="text-[13px] sm:text-sm font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">
+                                    {pushStatus === null
+                                        ? '確認中…'
+                                        : pushStatus.permission === 'granted'
+                                            ? '許可済み'
+                                            : pushStatus.permission === 'denied'
+                                                ? 'ブロック中'
+                                                : pushStatus.permission === 'unsupported'
+                                                    ? '使えません'
+                                                    : '未許可'}
+                                </p>
+                            </div>
+                            <div className="p-3 sm:p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
+                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">リマインダー</p>
+                                <p className="text-[13px] sm:text-sm font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">
+                                    {enabled ? 'ON' : 'OFF'}
+                                </p>
+                            </div>
+                            <div className="p-3 sm:p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
+                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">
+                                    閉じている間の通知（プッシュ）
+                                </p>
+                                <p className="text-[13px] sm:text-sm font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">
+                                    {pushStatus === null
+                                        ? '確認中…'
+                                        : !pushStatus.supported
+                                            ? '使えません'
+                                            : !pushStatus.configured
+                                                ? '未設定です'
+                                                : pushStatus.subscribed
+                                                    ? '登録済み'
+                                                    : '未登録'}
+                                </p>
                             </div>
                         </div>
-                    )}
+
+                    </div>
 
                     {/* Settings */}
                     <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
@@ -320,25 +659,23 @@ export function ReminderSettings() {
                                 </div>
                             </div>
 
-                            {/* Test Notification */}
-                            <div className="flex items-center justify-between gap-3 p-4 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700">
-                                <div className="min-w-0">
-                                    <h3 className="font-bold text-[#101410] dark:text-slate-100">通知テスト</h3>
-                                    <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400">実際に通知が届くか確認できます</p>
-                                </div>
-                                <Button onClick={handleTestNotification} size="sm" className="shrink-0 rounded-full">
-                                    <Bell className="w-4 h-4 mr-2" />
-                                    テスト通知を送信
-                                </Button>
-                            </div>
                         </div>
                     </div>
+
 
 
                     {/* Notification status + log: OS banners are easy
                         to miss, so what was sent (and what failed)
                         stays visible inside the app. */}
-                    <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
+                    <div
+                        ref={logSectionRef}
+                        className={cn(
+                            "rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border min-w-0 overflow-hidden scroll-mt-20 transition-shadow duration-500",
+                            highlightLog
+                                ? "border-[#08482d] ring-4 ring-[#dae7c7] dark:ring-emerald-900"
+                                : "border-[#d7e2c7] dark:border-slate-800"
+                        )}
+                    >
                         <div className="flex items-center justify-between gap-3 mb-1.5">
                             <h2 className="text-lg sm:text-xl font-bold text-[#101410] dark:text-slate-100 flex items-center gap-2 min-w-0">
                                 <History className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0" />
@@ -361,47 +698,6 @@ export function ReminderSettings() {
                             <span className="whitespace-nowrap">端末の通知を見逃しても、</span>
                             <span className="whitespace-nowrap">ここで確認できます。</span>
                         </p>
-
-                        {/* Connection status */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-5">
-                            <div className="p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
-                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">通知の許可</p>
-                                <p className="text-sm font-bold text-[#101410] dark:text-slate-100">
-                                    {pushStatus === null
-                                        ? '確認中…'
-                                        : pushStatus.permission === 'granted'
-                                            ? '許可されています'
-                                            : pushStatus.permission === 'denied'
-                                                ? 'ブロックされています'
-                                                : pushStatus.permission === 'unsupported'
-                                                    ? 'この環境では使えません'
-                                                    : 'まだ許可されていません'}
-                                </p>
-                            </div>
-                            <div className="p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
-                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">リマインダー</p>
-                                <p className="text-sm font-bold text-[#101410] dark:text-slate-100">
-                                    {enabled ? 'ON' : 'OFF'}
-                                </p>
-                            </div>
-                            <div className="p-3.5 rounded-xl bg-[#f5f8ef] dark:bg-slate-800/60 border border-[#d7e2c7] dark:border-slate-700 min-w-0">
-                                <p className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 mb-1">
-                                    <span className="whitespace-nowrap">閉じている間の通知</span>
-                                    <span className="whitespace-nowrap">（プッシュ）</span>
-                                </p>
-                                <p className="text-sm font-bold text-[#101410] dark:text-slate-100">
-                                    {pushStatus === null
-                                        ? '確認中…'
-                                        : !pushStatus.supported
-                                            ? 'この環境では使えません'
-                                            : !pushStatus.configured
-                                                ? '未設定です'
-                                                : pushStatus.subscribed
-                                                    ? 'この端末に登録済み'
-                                                    : 'この端末は未登録'}
-                                </p>
-                            </div>
-                        </div>
 
                         {notificationLog.length > 0 ? (
                             <div className="space-y-2.5">
