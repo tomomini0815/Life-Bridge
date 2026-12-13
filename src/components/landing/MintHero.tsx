@@ -272,13 +272,6 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
           <div className="lb-auth-actions">
             <button
               type="button"
-              className="lb-btn-login"
-              onClick={() => navigate('/login')}
-            >
-              ログイン
-            </button>
-            <button
-              type="button"
               className="lb-btn-signup"
               onClick={() => navigate('/signup')}
             >

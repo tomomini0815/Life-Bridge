@@ -237,7 +237,7 @@ export function EventDashboard({
         )}
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto" role="group" aria-label="カテゴリで絞り込み">
+          <div className="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1.5 w-full" role="group" aria-label="カテゴリで絞り込み">
             {filters.map((f) => {
               const active = filter === f.value;
               const count = f.value === 'all'

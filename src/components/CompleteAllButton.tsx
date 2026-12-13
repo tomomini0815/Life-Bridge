@@ -71,17 +71,17 @@ export function CompleteAllCheckbox({
             : `${scopeLabel}の手続きをすべて完了にする`
         }
         onClick={() => setConfirmOpen(true)}
-        className="inline-flex items-center gap-2 h-10 px-1 -ml-1 rounded-full text-[13px] font-semibold text-[#101410] dark:text-slate-100 whitespace-nowrap shrink-0 transition-colors hover:text-[#08482d] dark:hover:text-emerald-300"
+        className="inline-flex items-center gap-2 h-10 pl-[15px] sm:pl-[17px] pr-1 rounded-full text-[13px] font-semibold text-[#101410] dark:text-slate-100 whitespace-nowrap shrink-0 transition-colors hover:text-[#08482d] dark:hover:text-emerald-300"
       >
         <span
           aria-hidden="true"
           className={cn(
-            'w-[22px] h-[22px] rounded-[7px] border-2 flex items-center justify-center shrink-0 transition-colors',
+            'w-6 h-6 rounded-full border-[2.5px] flex items-center justify-center shrink-0 transition-colors',
             allComplete
               ? 'bg-[#08482d] border-[#08482d] text-[#f5f8ef]'
               : partial
                 ? 'bg-[#dae7c7] border-[#08482d] text-[#08482d]'
-                : 'bg-white dark:bg-slate-900 border-[#b9d19b] text-transparent'
+                : 'bg-white dark:bg-slate-900 border-[#08482d]/35 text-transparent'
           )}
         >
           {allComplete ? (
