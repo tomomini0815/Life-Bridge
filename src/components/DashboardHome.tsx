@@ -848,7 +848,7 @@ export function DashboardHome({
                     オンライン申請を優先活用
                   </h3>
                   <p className="text-[11px] sm:text-sm text-[#5e5e61] dark:text-slate-400 leading-relaxed">
-                    転出届や児童手当などはマイナポータルから待ち時間ゼロで申請できます。
+                    転出届はマイナポータルからオンライン申請できます（転入届は来庁が必要です）。児童手当の電子申請は自治体の対応状況によります。
                   </p>
                 </div>
               </div>

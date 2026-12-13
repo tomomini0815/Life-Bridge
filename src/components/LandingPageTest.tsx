@@ -76,7 +76,7 @@ const STEPS = [
     en: 'Complete',
     title: '給付金と期限をAIが伴走管理',
     description:
-      'もらえる給付金の試算からリマインダー通知、疑問の即時相談まで、完了まで迷わず進められます。',
+      'もらえる給付金の試算からリマインダー通知、その場での相談まで、完了まで迷わず進められます。',
   },
 ];
 
@@ -99,7 +99,7 @@ const FAQS = [
   {
     q: '入力した個人情報は安全に管理されますか？',
     qChunks: ['入力した個人情報は', '安全に管理されますか？'],
-    a: '通信はすべて暗号化されており、プライバシーポリシーに基づいて厳重に管理しています。手続きに必要な最小限の情報のみでご利用いただけます。',
+    a: '通信は暗号化（TLS）され、プライバシーポリシーに基づいて管理しています。入力情報の取り扱いは、プライバシーポリシーをご確認ください。',
   },
 ];
 
@@ -193,7 +193,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
           <div className="relative z-10 mx-auto max-w-[1220px] px-5 sm:px-8 pt-16 pb-20 md:pt-24 md:pb-28">
           <div className="text-center max-w-4xl mx-auto mb-10 md:mb-12">
             <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-[#dae7c7] text-[#08482d] text-xs sm:text-sm font-medium mb-5 whitespace-nowrap">
-              すべての手続きと給付金を、ひとつの画面で
+              手続きと給付金を、ひとつの画面で
             </span>
             <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[46px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.45] sm:leading-[1.45] md:leading-[1.45] mb-5">
               <span className="inline-block">あなた専用の</span>
@@ -203,7 +203,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
             </h2>
             <p className="text-[#5e5e61] text-sm sm:text-[17px] leading-[1.75] max-w-xl mx-auto">
               ライフイベントを切り替えると、必要な手続き・申請期限・もらえる給付金と
-              AIコンシェルジュの回答が瞬時に組み上がります。
+              AIコンシェルジュの回答がすぐに表示されます。
             </p>
           </div>
 
@@ -240,11 +240,11 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 <h3 className="lb-font-headline text-2xl sm:text-[30px] font-bold tracking-[-0.02em] leading-[1.35] mb-3">
                   <span className="inline-block">もらえるお金を、</span>
                   <br />
-                  <span className="inline-block">1円も見逃さない。</span>
+                  <span className="inline-block">見逃しにくく。</span>
                 </h3>
                 <p className="text-[#dae7c7]/85 text-sm sm:text-[15px] leading-relaxed">
-                  国の制度から自治体の補助金まで、あなたの状況に合う給付金を自動試算。
-                  申請し忘れによる損失を防ぎます。
+                  国の制度を中心に、自治体の補助金も含めて状況に合う給付金を試算。
+                  申請し忘れを防ぐ手助けをします。
                 </p>
               </div>
 
@@ -253,14 +253,14 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 <div className="flex items-baseline justify-between">
                   <span className="text-xs text-[#dae7c7]">出産・育児モデルの試算例</span>
                   <span className="lb-font-headline text-2xl sm:text-3xl font-bold text-white tracking-tight">
-                    ¥1,580,000<span className="text-sm font-normal text-[#dae7c7] ml-1">相当</span>
+                    ¥1,760,000<span className="text-sm font-normal text-[#dae7c7] ml-1">相当</span>
                   </span>
                 </div>
                 <div className="space-y-2.5 pt-1">
                   {[
                     { label: '育児休業給付金', value: '¥1,080,000', pct: '86%' },
                     { label: '出産育児一時金', value: '¥500,000', pct: '54%' },
-                    { label: '児童手当（初年度）', value: '¥180,000', pct: '30%' },
+                    { label: '児童手当（12か月分）', value: '¥180,000', pct: '30%' },
                   ].map((row) => (
                     <div key={row.label} className="space-y-1">
                       <div className="flex justify-between text-xs text-[#f5f8ef]/90">
@@ -276,6 +276,9 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                     </div>
                   ))}
                 </div>
+                <p className="text-[11px] text-[#dae7c7]/80 leading-snug">
+                  ※月給約27万円で育休6か月、児童手当は月1.5万円×12か月などの目安です。実際の金額は給与・休業期間・出生月などで変わります。
+                </p>
               </div>
             </div>
 
@@ -292,7 +295,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   <span className="inline-block">最短ルートを提示。</span>
                 </h3>
                 <p className="text-[#101410]/75 text-sm sm:text-[15px] leading-relaxed">
-                  役所・勤務先・金融機関の依存関係を考慮し、無駄な往復や手戻りをゼロに。
+                  役所・勤務先・金融機関の依存関係を考慮し、無駄な往復や手戻りを減らします。
                 </p>
               </div>
 
@@ -300,8 +303,8 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
               <div className="rounded-2xl bg-[#f5f8ef] border border-[#08482d]/12 p-5 space-y-3.5">
                 {[
                   { badge: '14日前', chunks: ['オンライン転出届・', 'ライフライン手配'], done: true },
-                  { badge: '当日', chunks: ['婚姻届 / ', '出生届の提出'], done: true },
-                  { badge: '+14日以内', chunks: ['住民票・健康保険・', '児童手当を一括申請'], done: false },
+                  { badge: '14日以内', chunks: ['婚姻届 / ', '出生届の提出'], done: true },
+                  { badge: '+15日以内', chunks: ['児童手当は15日特例・', '健保加入は勤務先へ'], done: false },
                 ].map((node, i) => (
                   <div key={node.badge} className="flex items-start gap-3">
                     <div className="flex flex-col items-center">
@@ -395,7 +398,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 </h3>
                 <p className="text-[#5e5e61] text-sm sm:text-[15px] leading-relaxed">
                   窓口でもらった受付番号や必要書類メモはAIが自動タグ付け。
-                  期限が近づく手続きはリマインダーで確実にお知らせします。
+                  期限が近づく手続きはリマインダーでお知らせします。
                 </p>
               </div>
 
@@ -410,7 +413,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                       児童手当の申請期限まであと3日
                     </div>
                     <p className="text-[11px] text-[#5e5e61] mt-1 leading-snug">
-                      マイナンバーカードと振込口座情報を用意してオンライン申請できます。
+                      振込口座情報を用意し、申請方法はお住まいの自治体で確認しましょう。
                     </p>
                   </div>
                 </div>
@@ -470,7 +473,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 {[
                   '自治体・勤務先・金融機関のサイトを何十ページも検索',
                   '必要書類が足りず、平日に何度も役所へ足を運ぶ',
-                  '「14日以内」「2ヶ月以内」の期限を過ぎて給付金を逃す',
+                  '申請期限を過ぎて、給付金を受け取り損ねる',
                   '複数の転機が重なると、何から手を付けるべきか分からない',
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-3 text-sm text-[#5e5e61] leading-relaxed">
@@ -489,15 +492,15 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 LifeBridge 導入後
               </span>
               <h3 className="lb-font-headline text-xl sm:text-2xl font-bold text-[#101410] mb-6">
-                <span className="inline-block">30秒で全体像が整い、</span>
+                <span className="inline-block">短時間で全体像が整い、</span>
                 <span className="inline-block">迷わず最短で完了</span>
               </h3>
               <ul className="space-y-4">
                 {[
                   'イベントを選ぶだけで、あなた専用のロードマップを自動生成',
                   'オンライン申請できる手続きと必要書類を事前に一括確認',
-                  'もらえる給付金を自動試算し、期限前にリマインド通知',
-                  '疑問はその場で24時間AIコンシェルジュが即座に回答',
+                  'もらえる給付金を試算し、期限前にリマインド通知',
+                  '疑問はその場でAIコンシェルジュに相談できる',
                 ].map((line) => (
                   <li key={line} className="flex items-start gap-3 text-sm text-[#101410] font-medium leading-relaxed">
                     <span className="mt-0.5 w-5 h-5 rounded-full bg-[#08482d] text-[#f5f8ef] flex items-center justify-center shrink-0">
@@ -528,7 +531,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
               Simple 3 steps
             </span>
             <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[44px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.45] sm:leading-[1.45] md:leading-[1.45]">
-              <span className="inline-block">30秒で、</span>
+              <span className="inline-block">短時間で、</span>
               <span className="inline-block">手続きの全体像が見える</span>
             </h2>
           </div>
@@ -788,14 +791,14 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
               }}
             >
               <span className="lb-font-hand inline-block text-[#9a631d] text-2xl sm:text-3xl mb-3 -rotate-2">
-                Zero cost ・ 30秒でスタート
+                Zero cost ・ 無料でスタート
               </span>
               <h2 className="lb-font-headline text-[28px] sm:text-4xl md:text-[46px] font-bold tracking-[-0.025em] text-[#101410] leading-[1.36] sm:leading-[1.36] md:leading-[1.36] mb-5">
                 <span className="block">
                   <span className="inline-block">大切な手続きも、</span>
                   <span className="inline-block">給付金も、</span>
                 </span>
-                <span className="block">もう見落とさない。</span>
+                <span className="block">見落としにくく。</span>
               </h2>
               <p className="text-[#2b302a] text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-9">
                 結婚・出産・転職・引越しなど、あなた専用のロードマップを今すぐ無料で作成できます。

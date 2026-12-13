@@ -72,7 +72,7 @@ function getAdvancedRecommendations(profile: UserProfile, recommendations: Recom
         recommendations.push({
             id: 'blue-tax-return',
             title: '青色申告で節税',
-            description: '最大65万円の控除が受けられます。開業届と青色申告承認申請書の提出が必要です。',
+            description: '複式簿記・貸借対照表等の添付・期限内申告に加え、e-Taxによる送信または優良な電子帳簿保存等の要件を満たすと、最大65万円の所得控除が受けられます（現金給付ではなく、要件により55万円・10万円となります）。青色申告承認申請書は原則としてその年の3月15日まで（1月16日以降の開業は開業日から2ヶ月以内）に提出が必要です。',
             type: 'procedure',
             urgency: 'medium',
             link: 'https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/shinkoku/annai/1095.htm',
@@ -157,8 +157,8 @@ function getAdvancedRecommendations(profile: UserProfile, recommendations: Recom
                 requiredDocuments: task.requiredDocs,
                 details: {
                     description: task.description,
-                    calculation: `最大 ${(task.benefitAmount || 0).toLocaleString()} 円`,
-                    requirements: '・事業計画書の作成が必要です\n・詳細は公募要領をご確認ください',
+                    calculation: `最大 ${(task.benefitAmount || 0).toLocaleString()} 円（上限の目安であり、受給が保証される金額ではありません）`,
+                    requirements: '・事業計画書の作成が必要です\n・金額・要件は年度・公募回で変わるため、詳細は最新の公募要領をご確認ください',
                     applicationSteps: `1. 公募要領の確認\n2. 必要書類（${task.requiredDocs?.join('、') || '事業計画書など'}）の準備\n3. ${task.submitTo}へ申請`,
                     officialLink: task.officialUrl
                 },

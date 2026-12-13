@@ -76,6 +76,9 @@ export function BenefitSimulator() {
                         <p className="text-sm sm:text-[15px] text-[#5e5e61] dark:text-slate-400 mt-1">
                             条件を入力して、あなたが受け取れる給付金と制度を試算します
                         </p>
+                        <p className="text-[11px] leading-relaxed text-[#5e5e61] dark:text-slate-400 mt-1.5">
+                            ※試算であり、実際の支給額とは異なります（2026年12月時点の制度に基づく概算です）。総受給可能額は一時金＋月額の12か月分＋年額の合算で、育児休業給付金は12か月取得を前提としています。
+                        </p>
                     </div>
                     <div className="grid grid-cols-2 sm:flex gap-2 w-full md:w-auto">
                         <button
@@ -254,6 +257,9 @@ export function BenefitSimulator() {
                                             <span className="text-sm text-muted-foreground shrink-0">歳</span>
                                         </div>
                                     ))}
+                                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                                        ※児童手当の第3子判定は年齢の高い順で数えます。実際の第3子カウントには22歳到達後の最初の3月31日までの上の子も含まれる場合がありますが、本試算では入力されたお子様のみで判定します。
+                                    </p>
                                 </div>
                             )}
 

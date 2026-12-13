@@ -50,21 +50,7 @@ export function TrustMarquee() {
 }
 
 // --- Security Badges Component ---
+// 認証取得の根拠が確認できないため、セキュリティ認証バッジは表示しない（2026-12-13 監査 #56）。
 export function SecurityBadges() {
-    return (
-        <div className="flex flex-wrap justify-center gap-4 md:gap-8 mt-8 opacity-80 scale-90 md:scale-100 origin-center">
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-white shadow-sm text-slate-600 text-xs font-bold">
-                <Lock className="w-4 h-4 text-emerald-500" />
-                <span>Bank-Level Security</span>
-            </div>
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-white shadow-sm text-slate-600 text-xs font-bold">
-                <Shield className="w-4 h-4 text-emerald-500" />
-                <span>ISO 27001 Certified</span>
-            </div>
-            <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-slate-200 bg-white shadow-sm text-slate-600 text-xs font-bold">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                <span>APPI Compliant</span>
-            </div>
-        </div>
-    );
+    return null;
 }

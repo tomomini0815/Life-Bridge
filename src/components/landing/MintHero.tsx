@@ -283,7 +283,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
         {/* Mint badge */}
         <div className="lb-badge-wrap">
           <div ref={badgeRef} className="lb-badge">
-            10以上のライフイベント・給付金手続きをAIが一括ナビ
+            11のライフイベント・給付金手続きをAIがまとめてナビ
           </div>
         </div>
 
@@ -301,7 +301,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
         <p ref={sublineRef} className="lb-subline">
           <span className="lb-subline-line">結婚・出産・引越し・転職・起業などの複雑な行政手続きを、</span>
           <span className="lb-subline-line">AIがあなた専用のロードマップに瞬時に整理。</span>
-          <span className="lb-subline-line">受け取れる給付金も、大切な期限も、もう見落としません。</span>
+          <span className="lb-subline-line">受け取れる給付金も、大切な期限も、見落としにくく。</span>
         </p>
 
         {/* "//" doodle at (263, 377) */}
@@ -391,7 +391,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
 
         {/* Handwritten "Zero cost" note */}
         <div ref={noteBottomRef} className="lb-note-bottom" aria-hidden="true">
-          Zero cost ・ 完全無料
+          Zero cost ・ 無料で開始
         </div>
 
         {/* Small arrow pointing to the CTA button (desktop) */}

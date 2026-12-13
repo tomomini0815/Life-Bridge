@@ -34,12 +34,12 @@ const SCENARIOS: DemoScenario[] = [
   {
     id: 'birth',
     label: '出産・育児',
-    benefitTotal: '¥1,580,000',
-    benefitNote: '一時金・育休給付・児童手当の試算合計',
+    benefitTotal: '¥1,760,000',
+    benefitNote: '一時金・育休給付・児童手当（3歳未満・第1/2子）の試算合計。月給約27万円・育休6か月等の目安です',
     nextDeadline: '出生から14日以内',
     aiQuestion: '出産後、最初に役所でまとめて済ませるべき手続きは？',
     aiAnswer:
-      '出生届（14日以内）・児童手当（15日以内）・乳幼児医療費助成の3つは、同じ日の役所窓口で一括手続きできます。母子手帳と口座情報を持参しましょう。',
+      '出生届は出生から14日以内、児童手当は出生翌日から15日以内（15日特例）が目安です。子の健康保険加入は勤務先（国保は市区町村）で、乳幼児医療費助成は健康保険証ができてから申請する自治体も多いため、順番を確認しましょう。',
     tasks: [
       {
         id: 'b1',
@@ -53,7 +53,7 @@ const SCENARIOS: DemoScenario[] = [
         id: 'b2',
         title: '出産育児一時金の申請',
         submitTo: '健康保険組合',
-        deadline: '出産から2年以内',
+        deadline: '出産日の翌日から2年以内',
         category: '給付金',
         benefit: '+¥500,000',
         defaultDone: true,
@@ -61,18 +61,18 @@ const SCENARIOS: DemoScenario[] = [
       {
         id: 'b3',
         title: '児童手当の認定請求',
-        submitTo: '市区町村役場・オンライン',
-        deadline: '出生から15日以内',
+        submitTo: '市区町村役場（オンライン可否は自治体による）',
+        deadline: '出生翌日から15日以内',
         category: '給付金',
         benefit: '月額¥15,000',
       },
       {
         id: 'b4',
         title: '育児休業給付金の申請',
-        submitTo: '勤務先経由（ハローワーク）',
-        deadline: '育休開始から4ヶ月以内',
+        submitTo: '勤務先経由（ハローワーク）・出生後休業支援給付金+13%の対象か確認',
+        deadline: '育休開始から4か月経過後の月末まで',
         category: '給付金',
-        benefit: '給与の67%',
+        benefit: '180日まで67%・以降50%',
       },
     ],
   },
@@ -80,7 +80,7 @@ const SCENARIOS: DemoScenario[] = [
     id: 'marriage',
     label: '結婚・入籍',
     benefitTotal: '¥600,000',
-    benefitNote: '結婚新生活支援補助金（対象自治体）',
+    benefitNote: '結婚新生活支援補助金の上限（対象自治体・年齢・所得等の要件あり）',
     nextDeadline: '転居後14日以内',
     aiQuestion: '名義変更はどの順番で進めると一番スムーズ？',
     aiAnswer:
@@ -98,9 +98,9 @@ const SCENARIOS: DemoScenario[] = [
         id: 'm2',
         title: '結婚新生活支援補助金の確認',
         submitTo: 'お住まいの自治体窓口',
-        deadline: '年度内申請',
+        deadline: '自治体の申請期限内',
         category: '給付金',
-        benefit: '最大¥600,000',
+        benefit: '最大¥600,000（要件あり）',
       },
       {
         id: 'm3',
@@ -113,7 +113,7 @@ const SCENARIOS: DemoScenario[] = [
         id: 'm4',
         title: '勤務先の扶養・社会保険変更',
         submitTo: '勤務先の人事・総務',
-        deadline: '14日以内',
+        deadline: '事実発生から5日以内',
         category: '民間',
       },
     ],
@@ -121,18 +121,18 @@ const SCENARIOS: DemoScenario[] = [
   {
     id: 'moving',
     label: '引越し・転居',
-    benefitTotal: '¥150,000',
-    benefitNote: '移住・家賃補助等の自治体制度',
-    nextDeadline: '引越し14日前〜',
+    benefitTotal: '自治体次第',
+    benefitNote: '移住・家賃補助等は自治体・要件により金額が異なります',
+    nextDeadline: '転出届は事前に',
     aiQuestion: '転出届はマイナンバーカードがあれば役所に行かなくていい？',
     aiAnswer:
-      'はい、マイナポータルからオンラインで転出届を提出できます。転入届のみ新居の役所窓口（引越し後14日以内）へ行くだけで完了します。',
+      'マイナポータルからオンラインで転出届を提出できます。転入届は新居の市区町村役場へ、転居後14日以内に来庁して手続きする必要があります。',
     tasks: [
       {
         id: 'mv1',
         title: '転出届のオンライン申請',
         submitTo: 'マイナポータル',
-        deadline: '引越し14日前〜',
+        deadline: '転出前に（受付時期は自治体確認）',
         category: '行政',
         defaultDone: true,
       },
@@ -164,7 +164,7 @@ const SCENARIOS: DemoScenario[] = [
     id: 'job',
     label: '転職・退職',
     benefitTotal: '¥720,000',
-    benefitNote: '再就職手当・教育訓練給付の試算',
+    benefitNote: '再就職手当・教育訓練給付の試算例（給与・給付日数等で変動）',
     nextDeadline: '退職後14日以内',
     aiQuestion: '次の職場まで1ヶ月空く場合、健康保険はどうすればお得？',
     aiAnswer:
@@ -174,7 +174,7 @@ const SCENARIOS: DemoScenario[] = [
         id: 'j1',
         title: '離職票・源泉徴収票の受領確認',
         submitTo: '前職の総務・人事',
-        deadline: '退職後10日〜2週間',
+        deadline: '届いたら確認（時期は勤務先次第）',
         category: '民間',
         defaultDone: true,
       },
@@ -191,7 +191,7 @@ const SCENARIOS: DemoScenario[] = [
         submitTo: 'ハローワーク',
         deadline: '離職票到着後すみやかに',
         category: '給付金',
-        benefit: '最大70%支給',
+        benefit: '残日数×日額の最大70%',
       },
       {
         id: 'j4',
@@ -206,17 +206,17 @@ const SCENARIOS: DemoScenario[] = [
     id: 'startup',
     label: '起業・開業',
     benefitTotal: '¥2,000,000',
-    benefitNote: '小規模事業者持続化補助金等の活用枠',
-    nextDeadline: '開業から1ヶ月以内',
+    benefitNote: '小規模事業者持続化補助金（創業型：特定創業支援等・創業1年以内等の要件、補助率2/3）の上限枠',
+    nextDeadline: '開業届は確定申告期限まで',
     aiQuestion: '青色申告の65万円控除を受けるにはいつまでに届出が必要？',
     aiAnswer:
-      '開業日から2ヶ月以内に「青色申告承認申請書」を税務署へ提出すれば、初年度から最大65万円の特別控除が適用できます。開業届と同時に出すのがおすすめです。',
+      '青色申告は原則、開業日から2か月以内（1月15日以前の開業は3月15日まで）に承認申請書を提出します。最大65万円控除には複式簿記とe-Tax送信等の要件があります。開業届は確定申告期限までですが、早めの提出がおすすめです。',
     tasks: [
       {
         id: 's1',
         title: '個人事業の開業・廃業等届出書',
         submitTo: '所轄の税務署（e-Tax可）',
-        deadline: '開業から1ヶ月以内',
+        deadline: 'その年分の確定申告期限まで',
         category: '行政',
         defaultDone: true,
       },
@@ -224,17 +224,17 @@ const SCENARIOS: DemoScenario[] = [
         id: 's2',
         title: '青色申告承認申請書の提出',
         submitTo: '所轄の税務署',
-        deadline: '開業から2ヶ月以内',
+        deadline: '開業から2か月以内（例外あり）',
         category: '給付金',
-        benefit: '最大65万円控除',
+        benefit: '最大65万円控除（要件あり）',
       },
       {
         id: 's3',
-        title: '創業補助金・融資制度の要件診断',
-        submitTo: '自治体・日本政策金融公庫',
+        title: '持続化補助金（創業型）等の要件診断',
+        submitTo: '商工会・自治体等',
         deadline: '公募締切まで',
         category: '給付金',
-        benefit: '最大¥2,000,000',
+        benefit: '創業型は最大¥2,000,000',
       },
       {
         id: 's4',
@@ -390,7 +390,7 @@ export const InteractiveDashboardPreview: React.FC<InteractiveDashboardPreviewPr
                       {doneCount} / {scenario.tasks.length} 完了
                     </div>
                     <div className="text-xs text-[#5e5e61] mt-0.5">
-                      最短ルートで最適化済み
+                      期限順に整理済み
                     </div>
                   </div>
                 </div>
@@ -404,7 +404,6 @@ export const InteractiveDashboardPreview: React.FC<InteractiveDashboardPreviewPr
                 </div>
                 <div className="lb-font-headline text-2xl sm:text-[26px] font-bold tracking-[-0.02em] leading-tight">
                   {scenario.benefitTotal}
-                  <span className="text-sm font-normal text-[#dae7c7] ml-0.5">〜</span>
                 </div>
                 <p className="text-xs text-[#dae7c7]/85 mt-1.5 leading-snug">
                   {scenario.benefitNote}
@@ -506,7 +505,7 @@ export const InteractiveDashboardPreview: React.FC<InteractiveDashboardPreviewPr
                   </div>
                   <div>
                     <div className="text-xs font-bold text-[#101410]">AIコンシェルジュ</div>
-                    <div className="text-[10px] text-[#5e5e61]">24時間いつでも即時回答</div>
+                    <div className="text-[10px] text-[#5e5e61]">いつでも相談できます</div>
                   </div>
                 </div>
 

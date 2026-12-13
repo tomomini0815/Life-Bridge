@@ -13,8 +13,8 @@ export class BenefitCalculator {
             frequency: 'once',
             totalAmount: 500000,
             eligibility: eligible,
-            reason: eligible ? '出産時に支給されます' : '出産予定がありません',
-            applicationDeadline: '出産から2年以内',
+            reason: eligible ? '出産時に原則50万円が支給されます（産科医療補償制度未加入機関や在胎22週未満の出産等は48.8万円、多胎児は胎児数分。妊婦支援給付金5万円＋5万円は含みません）' : '出産予定がありません',
+            applicationDeadline: '出産日の翌日から2年以内',
             requiredDocuments: ['出産育児一時金支給申請書', '母子健康手帳', '領収書'],
             details: BENEFIT_DETAILS['birth-allowance']
         };
@@ -46,8 +46,12 @@ export class BenefitCalculator {
         // Rule: Count 1st, 2nd, 3rd child among those < 22yo (student).
         // Since we only track under 18 mainly, we'll just treat all input children as countable.
 
-        profile.childrenAges.forEach((age, index) => {
-            const isThirdOrLater = index >= 2; // Simple assumption: array is list of all children
+        // 第3子判定は出生順（年齢の降順）で数える。入力順に依存させない。
+        // なお実際の第3子カウントは22歳到達後の最初の3月31日までの上の子も含むが、
+        // 本シミュレーターは入力されたお子様のみで判定する。
+        const sortedAges = [...profile.childrenAges].sort((a, b) => b - a);
+        sortedAges.forEach((age, index) => {
+            const isThirdOrLater = index >= 2;
 
             // 3rd child or later gets 30,000 yen (0yo - HS)
             if (isThirdOrLater) {
@@ -70,8 +74,8 @@ export class BenefitCalculator {
             frequency: 'monthly',
             totalAmount: yearlyTotal,
             eligibility: true,
-            reason: `${profile.numberOfChildren}人のお子様が対象です（2024年10月制度改正対応）`,
-            applicationDeadline: '出生から15日以内',
+            reason: `${profile.numberOfChildren}人のお子様が対象です（高校生年代まで・所得制限撤廃・第3子以降は月3万円。支給は偶数月に2か月分。18歳の子は18歳到達後の最初の3月31日までが対象です）`,
+            applicationDeadline: '出生日の翌日から15日以内（15日特例）',
             requiredDocuments: ['認定請求書', '健康保険証のコピー', '口座情報'],
             details: BENEFIT_DETAILS['child-allowance']
         };
@@ -106,17 +110,27 @@ export class BenefitCalculator {
             };
         }
 
-        // Calculate based on income (simplified)
-        // Actual calculation uses last 6 months average salary
+        // 休業開始時賃金日額は原則「休業開始前6か月の賃金（賞与等除く）÷180」。
+        // 本試算は年収（賞与込み）からの概算で、12か月取得（180日＋180日）を前提とする。
+        // 賃金日額の上限16,540円・下限3,203円（2026年8月1日〜2027年7月31日）を適用する
+        // （支給日数30日の上限は67%で332,454円、50%で248,100円）。
         const monthlySalary = profile.annualIncome / 12;
+        const rawDailyWage = (monthlySalary * 6) / 180;
+        const dailyWage = profile.annualIncome > 0
+            ? Math.min(Math.max(rawDailyWage, 3203), 16540)
+            : 0;
 
-        // First 6 months: 67% of salary
-        const first6Months = monthlySalary * 0.67 * 6;
-        // Next 6 months: 50% of salary
-        const next6Months = monthlySalary * 0.5 * 6;
+        const first180Days = dailyWage * 180 * 0.67;
+        const next180Days = dailyWage * 180 * 0.5;
 
-        const totalAmount = first6Months + next6Months;
-        const monthlyAverage = totalAmount / 12;
+        // 出生後休業支援給付金（2025年4月創設）: 本人・配偶者とも通算14日以上の休業等の
+        // 要件で最大28日分に13%上乗せ（上限60,205円）。配偶者ありの場合のみ試算に含める。
+        const postBirthSupport = profile.hasSpouse
+            ? Math.min(dailyWage * 28 * 0.13, 60205)
+            : 0;
+
+        const totalAmount = Math.round(first180Days + next180Days + postBirthSupport);
+        const monthlyAverage = Math.round(totalAmount / 12);
 
         return {
             id: 'parental-leave',
@@ -125,8 +139,10 @@ export class BenefitCalculator {
             frequency: 'monthly',
             totalAmount: totalAmount,
             eligibility: true,
-            reason: '育休中に給与の67%（6ヶ月後は50%）が支給されます',
-            applicationDeadline: '育休開始から4ヶ月以内',
+            reason: profile.hasSpouse
+                ? '育休開始から180日目まで67%、181日目以降50%で試算（賃金日額の上限・下限適用、12か月取得前提）。配偶者ありのため出生後休業支援給付金（+13%・最大28日）も含みますが、本人・配偶者とも通算14日以上の休業等の要件があります'
+                : '育休開始から180日目まで67%、181日目以降50%で試算（賃金日額の上限・下限適用、12か月取得前提）。出生後休業支援給付金（+13%・最大28日）は配偶者の休業等の要件があるため含んでいません',
+            applicationDeadline: '育休開始から4か月経過後の月末まで',
             requiredDocuments: ['育児休業給付金支給申請書', '賃金台帳', '出勤簿'],
             details: BENEFIT_DETAILS['parental-leave']
         };
@@ -147,22 +163,28 @@ export class BenefitCalculator {
             };
         }
 
-        // Simplified calculation: 50-80% of previous salary for 90-330 days
-        // Assuming 3 months (90 days) at 60% of previous salary
+        // 所定給付日数は年齢・被保険者期間・離職理由で90〜360日。
+        // 本試算は最小例として90日、給付率60%で計算する。
+        // 基本手当日額の上限は年齢別（2026年8月1日現在: 30歳未満7,450円／
+        // 30〜44歳8,270円／45〜59歳9,110円／60〜64歳7,830円、下限2,562円）。
+        // 年齢入力がないため、30〜44歳の上限8,270円でキャップする。
         const monthlySalary = profile.annualIncome / 12;
-        const dailyBenefit = (monthlySalary / 30) * 0.6;
-        const totalDays = 90; // Simplified
-        const totalAmount = dailyBenefit * totalDays;
+        const rawDailyBenefit = (monthlySalary / 30) * 0.6;
+        const dailyBenefit = profile.annualIncome > 0
+            ? Math.min(Math.max(rawDailyBenefit, 2562), 8270)
+            : 0;
+        const totalDays = 90; // 最小例（実際は条件により90〜360日）
+        const totalAmount = Math.round(dailyBenefit * totalDays);
 
         return {
             id: 'unemployment',
             name: '雇用保険（失業給付）',
-            amount: dailyBenefit * 30,
+            amount: Math.round(dailyBenefit * 30),
             frequency: 'monthly',
             totalAmount: totalAmount,
             eligibility: true,
-            reason: '失業給付を受けられます（最大90日間）',
-            applicationDeadline: '退職後すぐ',
+            reason: '所定給付日数は条件により90〜360日で、本試算は最小例の90日・給付率60%です（日額上限は30〜44歳の8,270円で計算。年齢により上限が異なります）。待期7日間は無給で、自己都合離職（2025年4月以降）は原則1か月の給付制限があります',
+            applicationDeadline: '早めに手続きを（受給期間は離職日の翌日から原則1年）',
             requiredDocuments: ['離職票', '本人確認書類', '写真2枚', '口座情報'],
             details: BENEFIT_DETAILS['unemployment']
         };
@@ -208,7 +230,7 @@ export class BenefitCalculator {
             frequency: 'yearly',
             totalAmount: annualSavings,
             eligibility: true,
-            reason: `${youngChildren}人のお子様の医療費が助成されます`,
+            reason: `${youngChildren}人のお子様の医療費助成の目安です（1人あたり年3万円は仮の目安で、実際の助成額は受診実績と自治体の対象年齢・自己負担・所得制限により異なります）`,
             requiredDocuments: ['申請書', '健康保険証', 'マイナンバーカード'],
             details: BENEFIT_DETAILS['child-medical']
         };
