@@ -323,7 +323,7 @@ export function EventDashboard({
           'transition-all duration-300',
           view === 'list'
             ? 'grid grid-cols-1 md:grid-cols-2 gap-3 items-start'
-            : 'space-y-3 pl-[18px] md:pl-20 ml-[3px] md:ml-2 border-l border-dashed border-[#08482d]/30 pb-4'
+            : 'space-y-3 pl-[18px] md:pl-20 ml-[3px] md:ml-2 border-l-[3px] border-[#08482d]/60 dark:border-emerald-400/50 pb-4'
         )}
       >
         {filteredTasks.map((task) => (
@@ -332,7 +332,7 @@ export function EventDashboard({
             className={cn(
               'relative',
               view === 'timeline' &&
-                "after:absolute after:-left-[calc(18px+5px)] md:after:-left-[calc(5rem+5px)] after:top-6 after:w-2.5 after:h-2.5 after:rounded-full after:bg-[#08482d] after:ring-2 md:after:ring-4 after:ring-[#f5f8ef] after:content-['']"
+                "after:absolute after:-left-[27.5px] md:after:-left-[89.5px] after:top-6 after:w-4 after:h-4 after:rounded-full after:bg-[#08482d] after:ring-4 after:ring-[#f5f8ef] dark:after:ring-slate-950 after:content-['']"
             )}
           >
             {view === 'timeline' && task.deadline && (
