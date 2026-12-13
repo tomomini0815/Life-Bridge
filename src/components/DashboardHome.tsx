@@ -5,11 +5,17 @@ import { cn } from '@/lib/utils';
 import {
   ArrowRight,
   ArrowUpRight,
+  Bell,
+  Calculator,
+  Calendar,
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Scale,
+  StickyNote,
+  Wrench,
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { LifeTimeline } from './LifeTimeline';
 import { recommendationService, RecommendationItem } from '@/services/RecommendationService';
 import { profileService } from '@/services/ProfileService';
@@ -55,6 +61,36 @@ export function DashboardHome({
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [menuVisibility, setMenuVisibility] = useState<Record<string, boolean>>({});
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
+        setToolsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setToolsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [toolsOpen]);
+
+  // Tool destinations (same set as the sidebar's tool menu),
+  // memo first per Era's direction.
+  const toolItems = [
+    { title: 'メモ帳', icon: StickyNote, id: 'memo', settingsKey: 'memos' },
+    { title: '給付金試算', icon: Calculator, id: 'simulator', settingsKey: 'benefits' },
+    { title: '逆算スケジュール', icon: Calendar, id: 'scheduler', settingsKey: 'scheduler' },
+    { title: '迷った時のA/B比較分析', icon: Scale, id: 'decision', settingsKey: 'decision' },
+    { title: 'サブスク管理', icon: Bell, id: 'reminders', settingsKey: 'reminders' },
+  ].filter((item) => menuVisibility[item.settingsKey] !== false);
 
   useEffect(() => {
     const fetchRecommendations = (currentProfile: any) => {
@@ -148,11 +184,11 @@ export function DashboardHome({
         Top controls hierarchy (same system as the event pages):
         content switch = underline tabs, quick actions = sub pills.
       */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+      <div className="flex flex-row items-end justify-between gap-2">
         <div
           role="tablist"
           aria-label="表示切替"
-          className="flex items-stretch border-b border-[#d7e2c7] dark:border-slate-800 w-full sm:w-auto"
+          className="flex items-stretch border-b border-[#d7e2c7] dark:border-slate-800 flex-1 min-w-0 sm:flex-none"
         >
           <button
             type="button"
@@ -201,24 +237,50 @@ export function DashboardHome({
           )}
         </div>
 
-        {activeTab === 'overview' && (
-        <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+        <div ref={toolsRef} className="relative shrink-0 pb-1.5">
           <button
             type="button"
-            onClick={() => onNavigate('simulator')}
-            className="h-9 sm:h-8 px-3 sm:px-3.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs sm:text-[13px] font-semibold transition-colors truncate"
+            aria-label="ツール"
+            aria-haspopup="menu"
+            aria-expanded={toolsOpen}
+            onClick={() => setToolsOpen((v) => !v)}
+            className={cn(
+              'h-9 px-2.5 rounded-full border flex items-center gap-0.5 transition-colors',
+              toolsOpen
+                ? 'bg-[#08482d] border-[#08482d] text-[#f5f8ef]'
+                : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#08482d] dark:text-slate-200'
+            )}
           >
-            給付金試算
+            <Wrench className="w-[18px] h-[18px]" />
+            <ChevronDown
+              className={cn('w-3.5 h-3.5 transition-transform duration-200', toolsOpen && 'rotate-180')}
+            />
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('scheduler')}
-            className="h-9 sm:h-8 px-3 sm:px-3.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/50 text-[#101410] dark:text-slate-200 text-xs sm:text-[13px] font-semibold transition-colors truncate"
-          >
-            逆算スケジュール
-          </button>
+
+          {toolsOpen && (
+            <div
+              role="menu"
+              aria-label="ツール一覧"
+              className="absolute right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-20px)] z-[60] rounded-[14px] bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 shadow-[0_16px_40px_rgba(8,72,45,0.16)] overflow-hidden py-1.5 animate-in fade-in zoom-in-95 duration-150"
+            >
+              {toolItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setToolsOpen(false);
+                    onNavigate(item.id);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-sm font-semibold text-[#101410] dark:text-slate-100 hover:bg-[#edf3e3] dark:hover:bg-slate-800 transition-colors"
+                >
+                  <item.icon className="w-[18px] h-[18px] shrink-0 text-[#08482d] dark:text-emerald-300" />
+                  <span className="whitespace-nowrap">{item.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        )}
       </div>
 
       {activeTab === 'overview' ? (
