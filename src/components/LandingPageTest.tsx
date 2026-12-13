@@ -164,7 +164,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
               onClick={() => navigate('/signup')}
               className="h-8 px-4 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] text-sm font-semibold transition-colors cursor-pointer"
             >
-              無料で始める
+              ログイン/新規登録
             </button>
         </div>
       </div>
@@ -808,7 +808,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                     onClick={() => navigate('/signup')}
                     className="h-12 sm:h-13 px-8 rounded-full bg-[#08482d] text-[#f5f8ef] font-semibold text-base inline-flex items-center gap-2 hover:bg-[#0c5c3a] transition-colors cursor-pointer"
                   >
-                    今すぐ無料で始める
+                    ログイン/新規登録
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>

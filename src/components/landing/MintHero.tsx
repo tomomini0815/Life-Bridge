@@ -282,7 +282,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
               className="lb-btn-signup"
               onClick={() => navigate('/signup')}
             >
-              無料で始める
+              ログイン/新規登録
             </button>
           </div>
         </header>
