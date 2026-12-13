@@ -2,6 +2,7 @@ import { BenefitDetail } from '@/data/benefitDetails';
 
 export interface UserProfile {
     name?: string;
+    birthDate?: string; // YYYY-MM-DD, used for age display on the life timeline
     annualIncome: number;
     employmentStatus: string[]; // ['employed', 'sole_proprietor', 'corporation', 'unemployed']
     hasSpouse: boolean;

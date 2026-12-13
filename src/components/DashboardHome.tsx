@@ -921,7 +921,7 @@ export function DashboardHome({
         </>
       ) : (
         <div className="min-h-[400px]">
-          <LifeTimeline />
+          <LifeTimeline onSelectEvent={onSelectEvent} />
         </div>
       )}
     </div>

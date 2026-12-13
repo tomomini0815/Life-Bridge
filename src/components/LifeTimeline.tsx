@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Star, Plus, Pencil, Trash2, Calendar, FileText, Type, Clock, CheckCircle2, Circle, ChevronDown, ChevronUp, ChevronRight, Globe, Coins, Building2 } from 'lucide-react';
 import { TimelineEvent, TimelineStatus, TimelineScenario, timelineService, ICON_MAP } from '@/services/TimelineService';
@@ -24,8 +24,42 @@ import {
 import { TimelineGenerator } from './TimelineGenerator';
 
 import { useAuth } from '@/contexts/AuthContext';
+import { profileService } from '@/services/ProfileService';
+import type { LifeEventType } from '@/types/lifeEvent';
 
-export function LifeTimeline() {
+// Map a timeline event to the matching procedure checklist, where it
+// can be identified from the title (icon as a hint). Unmapped events
+// keep their plain card behaviour.
+const EVENT_KEYWORDS: { id: LifeEventType; words: string[]; icons?: string[] }[] = [
+    { id: 'divorce', words: ['離婚'] },
+    { id: 'inheritance', words: ['相続', '遺産'] },
+    { id: 'startup', words: ['起業', '開業', '独立', '法人化', '会社設立', '創業'] },
+    { id: 'homePurchase', words: ['マイホーム', '住宅購入', '家を買', 'マンション購入', '住宅ローン', '売却'], icons: ['home'] },
+    { id: 'moving', words: ['引越し', '引っ越し', '転居'] },
+    { id: 'exam', words: ['受験', '入学', '進学'] },
+    { id: 'birth', words: ['出産', '妊娠', '赤ちゃん', '子どもが生', '子供が生', '育児'], icons: ['baby'] },
+    { id: 'marriage', words: ['結婚', '入籍', '婚約'], icons: ['marriage'] },
+    { id: 'care', words: ['介護'] },
+    { id: 'job', words: ['転職', '退職', '就職', '入社', '再就職'], icons: ['job'] },
+    { id: 'finance', words: ['家計', '資産形成', '貯金', '投資', '年金'] },
+];
+
+function mapToLifeEvent(event: TimelineEvent): LifeEventType | null {
+    for (const rule of EVENT_KEYWORDS) {
+        if (rule.words.some((w) => event.title.includes(w))) return rule.id;
+    }
+    for (const rule of EVENT_KEYWORDS) {
+        if (rule.icons?.includes(event.iconName)) return rule.id;
+    }
+    return null;
+}
+
+const yearOf = (event: TimelineEvent) => {
+    const m = String(event.year).match(/\d{4}/);
+    return m ? parseInt(m[0], 10) : NaN;
+};
+
+export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: LifeEventType) => void }) {
     const { user } = useAuth();
     const [events, setEvents] = useState<TimelineEvent[]>([]);
     const [scenario, setScenario] = useState<TimelineScenario>('current');
@@ -35,6 +69,15 @@ export function LifeTimeline() {
 
     // State for task details expansion
     const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
+    const [otherEvents, setOtherEvents] = useState<TimelineEvent[]>([]);
+    const [birthDate, setBirthDate] = useState<string | undefined>(() => profileService.getProfile().birthDate);
+    const [pastExpanded, setPastExpanded] = useState<boolean | null>(null);
+    const nowRef = useRef<HTMLDivElement | null>(null);
+    const scrolledForScenario = useRef<string | null>(null);
+    const currentYear = new Date().getFullYear();
+    const birthYear = birthDate ? parseInt(birthDate.slice(0, 4), 10) : NaN;
+
+    useEffect(() => profileService.subscribe((profile) => setBirthDate(profile.birthDate)), []);
 
     useEffect(() => {
         if (user) {
@@ -54,6 +97,7 @@ export function LifeTimeline() {
         // But to be safe, we could re-fetch?
         // Actually, helper setUser calls loadEvents inside service.
         setEvents(timelineService.getEvents(scenario));
+        setOtherEvents(timelineService.getEvents(scenario === 'current' ? 'ideal' : 'current'));
     };
 
     const handleOpenAdd = () => {
@@ -105,6 +149,304 @@ export function LifeTimeline() {
         // For now, we'll just log and not change state, as the service doesn't support task updates directly yet.
     };
 
+    const pastEvents = events.filter((e) => yearOf(e) < currentYear && e.status === 'completed');
+    const restEvents = events.filter((e) => !pastEvents.includes(e));
+    const showPast = pastExpanded ?? pastEvents.length <= 3;
+    const bothScenarios = events.length > 0 && otherEvents.length > 0;
+    const otherTitles = useMemo(
+        () => new Set(otherEvents.map((e) => e.title.trim())),
+        [otherEvents]
+    );
+
+    // Decade jump chips: age decades when a birthdate is known,
+    // calendar decades otherwise.
+    const decades = useMemo(() => {
+        const map = new Map<string, { label: string; firstId: string }>();
+        for (const e of events) {
+            const y = yearOf(e);
+            if (Number.isNaN(y)) continue;
+            let key: string; let label: string;
+            if (!Number.isNaN(birthYear) && y >= birthYear) {
+                const d = Math.floor((y - birthYear) / 10) * 10;
+                key = `age${d}`; label = `${d}代`;
+            } else {
+                const d = Math.floor(y / 10) * 10;
+                key = `year${d}`; label = `${d}年代`;
+            }
+            if (!map.has(key)) map.set(key, { label, firstId: e.id });
+        }
+        return [...map.values()];
+    }, [events, birthYear]);
+
+    const jumpToEvent = (id: string) => {
+        if (pastEvents.some((e) => e.id === id)) setPastExpanded(true);
+        requestAnimationFrame(() => {
+            setTimeout(() => {
+                document.getElementById(`tl-event-${id}`)
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 60);
+        });
+    };
+
+    // On open (and on scenario switch) scroll to the 今ここ line once.
+    useEffect(() => {
+        if (events.length === 0 || scrolledForScenario.current === scenario) return;
+        const t = setTimeout(() => {
+            if (nowRef.current) {
+                nowRef.current.scrollIntoView({ block: 'start' });
+                scrolledForScenario.current = scenario;
+            }
+        }, 80);
+        return () => clearTimeout(t);
+    }, [events, scenario]);
+
+
+    const renderEvent = (event: TimelineEvent) => {
+                const IconComponent = ICON_MAP[event.iconName] || Star;
+                const totalTasks = event.tasks?.length ?? 0;
+                const doneTasks = event.tasks?.filter((t) => t.completed).length ?? 0;
+                const taskPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+            const mappedEventId = onSelectEvent ? mapToLifeEvent(event) : null;
+            const eventYear = yearOf(event);
+            const age = !Number.isNaN(birthYear) && !Number.isNaN(eventYear) ? eventYear - birthYear : NaN;
+            const diffBadge = bothScenarios && !otherTitles.has(event.title.trim())
+                ? (scenario === 'ideal' ? '理想のみ' : '現状のみ')
+                : null;
+
+                return (
+                    <div key={event.id} id={`tl-event-${event.id}`} className="flex scroll-mt-28 gap-2 sm:gap-3">
+                        {/* Year + rail column: the year sits on
+                            top, the dot and the line run under it */}
+                        <div className="flex w-11 shrink-0 flex-col items-center pt-1.5 sm:w-[52px]">
+                            <p className="font-display text-[13px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100 sm:text-[15px]">
+                                {event.year}
+                            </p>
+                            {age >= 0 && age <= 120 && (
+                                <p className="mt-1 text-[11px] font-semibold tabular-nums text-[#5e5e61] dark:text-slate-400">{age}歳</p>
+                            )}
+                            <span className={cn(
+                                "mt-[7px] h-2.5 w-2.5 shrink-0 rounded-full ring-4",
+                                event.status === 'completed' && "bg-[#08482d] ring-[#dae7c7] dark:ring-emerald-950",
+                                event.status === 'active' && "bg-[#b87a2b] ring-[#f6ecd8] dark:ring-amber-950",
+                                event.status === 'future' && "bg-[#dae7c7] ring-[#edf3e3] dark:bg-slate-600 dark:ring-slate-800"
+                            )} />
+                            <span className="mt-1.5 w-px flex-1 bg-[#d7e2c7] dark:bg-slate-700" />
+                        </div>
+
+                        {/* Card */}
+                        <div
+                            onClick={mappedEventId ? () => onSelectEvent?.(mappedEventId) : undefined}
+                            className={cn(
+                            "mb-4 min-w-0 flex-1 rounded-[18px] border bg-white p-4 shadow-[0_4px_12px_-4px_rgba(8,72,45,0.08)] dark:bg-slate-900",
+                            mappedEventId && "cursor-pointer transition-shadow hover:shadow-[0_6px_16px_-4px_rgba(8,72,45,0.16)]",
+                            event.status === 'active'
+                                ? "border-[#e7d5b0] ring-1 ring-[#f6ecd8] dark:border-amber-900/60 dark:ring-amber-950"
+                                : "border-[#d7e2c7] dark:border-slate-800",
+                            event.status === 'completed' && "bg-[#fafcf7] dark:bg-slate-900/60"
+                        )}>
+                            <div className="flex items-center gap-2">
+                                <IconComponent className={cn(
+                                    "h-5 w-5 shrink-0",
+                                    event.status === 'completed' && "text-[#08482d] dark:text-emerald-300",
+                                    event.status === 'active' && "text-[#9a631d] dark:text-amber-300",
+                                    event.status === 'future' && "text-[#5e5e61] dark:text-slate-400"
+                                )} />
+                                <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-foreground">
+                                    {event.title}
+                                </h3>
+                                {event.status === 'completed' && (
+                                    <span className="shrink-0 rounded-full bg-[#dae7c7] px-2 py-0.5 text-[10px] font-bold text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
+                                )}
+                                {event.status === 'active' && (
+                                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#f6ecd8] px-2 py-0.5 text-[10px] font-bold text-[#9a631d] dark:bg-amber-950 dark:text-amber-300">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#b87a2b] animate-pulse" />
+                                        現在
+                                    </span>
+                                )}
+                                {event.status === 'future' && (
+                                    <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
+                                )}
+                                {diffBadge === '理想のみ' && (
+                                    <span className="shrink-0 rounded-full bg-[#b87a2b] px-2 py-0.5 text-[10px] font-bold text-white">理想のみ</span>
+                                )}
+                                {diffBadge === '現状のみ' && (
+                                    <span className="shrink-0 rounded-full border border-[#d7e2c7] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:border-slate-700 dark:text-slate-400">現状のみ</span>
+                                )}
+                                <div className="flex shrink-0 gap-0.5">
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
+                                        aria-label="イベントを編集"
+                                        className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-[#edf3e3] hover:text-[#08482d] dark:hover:bg-slate-800"
+                                    >
+                                        <Pencil className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); handleDelete(event.id); }}
+                                        aria-label="イベントを削除"
+                                        className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950"
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                </div>
+                            </div>
+                            <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                                {event.description}
+                            </p>
+
+                            {/* Task progress */}
+                            {totalTasks > 0 && (
+                                <div className="mb-1 mt-3 flex items-center gap-2">
+                                    <span className="text-[11px] font-semibold text-muted-foreground">タスク</span>
+                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#edf3e3] dark:bg-slate-800">
+                                        <div className="h-full rounded-full bg-[#08482d] transition-all duration-500" style={{ width: `${taskPct}%` }} />
+                                    </div>
+                                    <span className="text-[11px] tabular-nums text-muted-foreground">{doneTasks}/{totalTasks}</span>
+                                </div>
+                            )}
+
+                            {/* Tasks List */}
+                            <div className="divide-y divide-[#edf3e3] dark:divide-slate-800">
+                                {event.tasks && event.tasks.length > 0 && event.tasks.map((task) => (
+                                    <div key={task.id} className="py-2.5">
+                                        <div className="flex items-start gap-3">
+                                            <button
+                                                onClick={(e) => { e.stopPropagation(); onToggleTask(event.id, task.id); }}
+                                                className="mt-0.5 text-slate-400 hover:text-[#0c5c3a] transition-colors shrink-0"
+                                            >
+                                                {task.completed ? (
+                                                    <CheckCircle2 className="w-5 h-5 text-[#08482d]" />
+                                                ) : (
+                                                    <Circle className="w-5 h-5" />
+                                                )}
+                                            </button>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className={cn(
+                                                        "text-sm font-medium truncate",
+                                                        task.completed && "text-slate-400 line-through"
+                                                    )}>
+                                                        {task.title}
+                                                    </span>
+                                                    <div className="flex items-center gap-2 shrink-0">
+                                                        {task.deadline && (
+                                                            <span className="text-[10px] text-[#9a631d] bg-[#f6ecd8] dark:bg-amber-900/20 px-1.5 py-0.5 rounded border border-[#e7d5b0] dark:border-amber-900/30 hidden sm:inline-block">
+                                                                期限: {task.deadline}
+                                                            </span>
+                                                        )}
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); setExpandedTaskId(expandedTaskId === task.id ? null : task.id); }}
+                                                            className="text-slate-400 hover:text-primary transition-colors p-1 rounded-md hover:bg-[#edf3e3] dark:hover:bg-slate-800"
+                                                        >
+                                                            {expandedTaskId === task.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {/* Details Accordion */}
+                                                {expandedTaskId === task.id && (
+                                                    <div className="mt-3 pt-3 border-t border-[#d7e2c7] dark:border-slate-700 animate-in fade-in slide-in-from-top-1">
+                                                        <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
+                                                            {task.description}
+                                                        </p>
+
+                                                        <div className="flex flex-wrap gap-2 mb-4">
+                                                            {(task.workTime || task.estimatedTime) && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#edf3e3] dark:bg-slate-800 text-[10px] text-[#4a5744] dark:text-slate-300">
+                                                                    <Clock className="w-3 h-3" /> 作業: {task.workTime || task.estimatedTime}
+                                                                    {task.leadTime && <> ／ 完了まで: {task.leadTime}</>}
+                                                                </span>
+                                                            )}
+                                                            {task.methods && task.methods.length > 0 ? (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#dae7c7]/70 dark:bg-green-900/20 text-[10px] text-[#08482d] dark:text-green-400">
+                                                                    <Globe className="w-3 h-3" /> {task.methods.join('・')}
+                                                                </span>
+                                                            ) : task.isOnline && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#dae7c7]/70 dark:bg-green-900/20 text-[10px] text-[#08482d] dark:text-green-400">
+                                                                    <Globe className="w-3 h-3" /> オンライン申請可
+                                                                </span>
+                                                            )}
+                                                            {task.benefitAmount && (
+                                                                <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#f6ecd8] dark:bg-yellow-900/20 text-[10px] text-[#9a631d] dark:text-yellow-400 font-bold">
+                                                                    <Coins className="w-3 h-3" /> 給付額: {task.benefitAmount.toLocaleString()}円
+                                                                </span>
+                                                            )}
+                                                        </div>
+
+                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                            {/* Required Documents */}
+                                                            {task.requiredDocs && task.requiredDocs.length > 0 && (
+                                                                <div>
+                                                                    <p className="flex items-center gap-1 text-xs font-bold text-foreground mb-2">
+                                                                        <FileText className="w-3 h-3" /> 必要書類
+                                                                    </p>
+                                                                    <ul className="space-y-1">
+                                                                        {task.requiredDocs.map((doc, idx) => (
+                                                                            <li key={idx} className="flex items-center gap-2 text-xs text-muted-foreground">
+                                                                                <span className="w-1 h-1 rounded-full bg-primary/50 shrink-0" />
+                                                                                {doc}
+                                                                            </li>
+                                                                        ))}
+                                                                    </ul>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Submit To / Method */}
+                                                            {(task.submitTo || task.officialUrl) && (
+                                                                <div>
+                                                                    <p className="flex items-center gap-1 text-xs font-bold text-foreground mb-2">
+                                                                        <Building2 className="w-3 h-3" /> 提出先・方法
+                                                                    </p>
+                                                                    <div className="bg-[#fafcf7] dark:bg-slate-800/50 rounded p-2 border border-[#d7e2c7] dark:border-slate-700">
+                                                                        {task.submitTo && (
+                                                                            <p className="text-xs text-muted-foreground">
+                                                                                {task.submitTo}
+                                                                            </p>
+                                                                        )}
+                                                                        {task.officialUrl && (
+                                                                            <a
+                                                                                onClick={(e) => e.stopPropagation()}
+                                                                                href={task.officialUrl}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                className="flex items-center gap-1 text-xs text-[#9a631d] hover:underline mt-2 font-medium"
+                                                                            >
+                                                                                公式サイトへ <ChevronRight className="w-3 h-3" />
+                                                                            </a>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            {mappedEventId && (
+                                <p className="mt-2 flex items-center justify-end gap-0.5 text-[11px] font-bold text-[#08482d] dark:text-emerald-300">
+                                    手続きチェックリストを開く
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                        );
+    };
+
+    const nowIndex = restEvents.findIndex((e) => yearOf(e) >= currentYear);
+
+    const nowLine = (
+        <div ref={nowRef} className="flex scroll-mt-28 items-center gap-2 pb-4" aria-label={`今ここ ${currentYear}年`}>
+            <span className="flex w-11 shrink-0 justify-center sm:w-[52px]">
+                <span className="rounded-full bg-[#b87a2b] px-2 py-0.5 text-[10px] font-bold text-white">今ここ</span>
+            </span>
+            <span className="h-0.5 flex-1 rounded bg-[#b87a2b]/60" />
+            <span className="font-display text-[13px] font-bold tabular-nums text-[#9a631d] dark:text-amber-300">{currentYear}年</span>
+        </div>
+    );
+
     return (
         <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
             {/* Header: everything in one row — underline tabs on the
@@ -142,6 +484,21 @@ export function LifeTimeline() {
                 </div>
             </div>
 
+            {decades.length >= 2 && (
+                <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1" aria-label="年代ジャンプ">
+                    {decades.map((d) => (
+                        <button
+                            key={d.label}
+                            type="button"
+                            onClick={() => jumpToEvent(d.firstId)}
+                            className="shrink-0 rounded-full border border-[#d7e2c7] bg-white px-3 py-1.5 text-xs font-bold text-[#08482d] transition-colors hover:bg-[#edf3e3] dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
+                        >
+                            {d.label}
+                        </button>
+                    ))}
+                </div>
+            )}
+
             {/* Event feed: single left rail with a date column and
                 full-width cards — the schedule-view pattern used by
                 popular calendar / life-log apps. Replaces the old
@@ -158,214 +515,39 @@ export function LifeTimeline() {
                         </p>
                     </div>
                 ) : (
-                    events.map((event) => {
-                        const IconComponent = ICON_MAP[event.iconName] || Star;
-                        const totalTasks = event.tasks?.length ?? 0;
-                        const doneTasks = event.tasks?.filter((t) => t.completed).length ?? 0;
-                        const taskPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
-
-                        return (
-                            <div key={event.id} className="flex gap-2 sm:gap-3">
-                                {/* Year + rail column: the year sits on
-                                    top, the dot and the line run under it */}
-                                <div className="flex w-11 shrink-0 flex-col items-center pt-1.5 sm:w-[52px]">
-                                    <p className="font-display text-[13px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100 sm:text-[15px]">
-                                        {event.year}
-                                    </p>
-                                    <span className={cn(
-                                        "mt-[7px] h-2.5 w-2.5 shrink-0 rounded-full ring-4",
-                                        event.status === 'completed' && "bg-[#08482d] ring-[#dae7c7] dark:ring-emerald-950",
-                                        event.status === 'active' && "bg-[#b87a2b] ring-[#f6ecd8] dark:ring-amber-950",
-                                        event.status === 'future' && "bg-[#dae7c7] ring-[#edf3e3] dark:bg-slate-600 dark:ring-slate-800"
-                                    )} />
-                                    <span className="mt-1.5 w-px flex-1 bg-[#d7e2c7] dark:bg-slate-700" />
-                                </div>
-
-                                {/* Card */}
-                                <div className={cn(
-                                    "mb-4 min-w-0 flex-1 rounded-[18px] border bg-white p-4 shadow-[0_4px_12px_-4px_rgba(8,72,45,0.08)] dark:bg-slate-900",
-                                    event.status === 'active'
-                                        ? "border-[#e7d5b0] ring-1 ring-[#f6ecd8] dark:border-amber-900/60 dark:ring-amber-950"
-                                        : "border-[#d7e2c7] dark:border-slate-800",
-                                    event.status === 'completed' && "bg-[#fafcf7] dark:bg-slate-900/60"
-                                )}>
-                                    <div className="flex items-center gap-2">
-                                        <IconComponent className={cn(
-                                            "h-5 w-5 shrink-0",
-                                            event.status === 'completed' && "text-[#08482d] dark:text-emerald-300",
-                                            event.status === 'active' && "text-[#9a631d] dark:text-amber-300",
-                                            event.status === 'future' && "text-[#5e5e61] dark:text-slate-400"
-                                        )} />
-                                        <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-foreground">
-                                            {event.title}
-                                        </h3>
-                                        {event.status === 'completed' && (
-                                            <span className="shrink-0 rounded-full bg-[#dae7c7] px-2 py-0.5 text-[10px] font-bold text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
-                                        )}
-                                        {event.status === 'active' && (
-                                            <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#f6ecd8] px-2 py-0.5 text-[10px] font-bold text-[#9a631d] dark:bg-amber-950 dark:text-amber-300">
-                                                <span className="h-1.5 w-1.5 rounded-full bg-[#b87a2b] animate-pulse" />
-                                                現在
-                                            </span>
-                                        )}
-                                        {event.status === 'future' && (
-                                            <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
-                                        )}
-                                        <div className="flex shrink-0 gap-0.5">
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
-                                                aria-label="イベントを編集"
-                                                className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-[#edf3e3] hover:text-[#08482d] dark:hover:bg-slate-800"
-                                            >
-                                                <Pencil className="h-3.5 w-3.5" />
-                                            </button>
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); handleDelete(event.id); }}
-                                                aria-label="イベントを削除"
-                                                className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950"
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" />
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-                                        {event.description}
-                                    </p>
-
-                                    {/* Task progress */}
-                                    {totalTasks > 0 && (
-                                        <div className="mb-1 mt-3 flex items-center gap-2">
-                                            <span className="text-[11px] font-semibold text-muted-foreground">タスク</span>
-                                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#edf3e3] dark:bg-slate-800">
-                                                <div className="h-full rounded-full bg-[#08482d] transition-all duration-500" style={{ width: `${taskPct}%` }} />
-                                            </div>
-                                            <span className="text-[11px] tabular-nums text-muted-foreground">{doneTasks}/{totalTasks}</span>
-                                        </div>
-                                    )}
-
-                                    {/* Tasks List */}
-                                    <div className="divide-y divide-[#edf3e3] dark:divide-slate-800">
-                                        {event.tasks && event.tasks.length > 0 && event.tasks.map((task) => (
-                                            <div key={task.id} className="py-2.5">
-                                                <div className="flex items-start gap-3">
-                                                    <button
-                                                        onClick={() => onToggleTask(event.id, task.id)}
-                                                        className="mt-0.5 text-slate-400 hover:text-[#0c5c3a] transition-colors shrink-0"
-                                                    >
-                                                        {task.completed ? (
-                                                            <CheckCircle2 className="w-5 h-5 text-[#08482d]" />
-                                                        ) : (
-                                                            <Circle className="w-5 h-5" />
-                                                        )}
-                                                    </button>
-                                                    <div className="flex-1 min-w-0">
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <span className={cn(
-                                                                "text-sm font-medium truncate",
-                                                                task.completed && "text-slate-400 line-through"
-                                                            )}>
-                                                                {task.title}
-                                                            </span>
-                                                            <div className="flex items-center gap-2 shrink-0">
-                                                                {task.deadline && (
-                                                                    <span className="text-[10px] text-[#9a631d] bg-[#f6ecd8] dark:bg-amber-900/20 px-1.5 py-0.5 rounded border border-[#e7d5b0] dark:border-amber-900/30 hidden sm:inline-block">
-                                                                        期限: {task.deadline}
-                                                                    </span>
-                                                                )}
-                                                                <button
-                                                                    onClick={() => setExpandedTaskId(expandedTaskId === task.id ? null : task.id)}
-                                                                    className="text-slate-400 hover:text-primary transition-colors p-1 rounded-md hover:bg-[#edf3e3] dark:hover:bg-slate-800"
-                                                                >
-                                                                    {expandedTaskId === task.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                                                                </button>
-                                                            </div>
-                                                        </div>
-
-                                                        {/* Details Accordion */}
-                                                        {expandedTaskId === task.id && (
-                                                            <div className="mt-3 pt-3 border-t border-[#d7e2c7] dark:border-slate-700 animate-in fade-in slide-in-from-top-1">
-                                                                <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
-                                                                    {task.description}
-                                                                </p>
-
-                                                                <div className="flex flex-wrap gap-2 mb-4">
-                                                                    {(task.workTime || task.estimatedTime) && (
-                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#edf3e3] dark:bg-slate-800 text-[10px] text-[#4a5744] dark:text-slate-300">
-                                                                            <Clock className="w-3 h-3" /> 作業: {task.workTime || task.estimatedTime}
-                                                                            {task.leadTime && <> ／ 完了まで: {task.leadTime}</>}
-                                                                        </span>
-                                                                    )}
-                                                                    {task.methods && task.methods.length > 0 ? (
-                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#dae7c7]/70 dark:bg-green-900/20 text-[10px] text-[#08482d] dark:text-green-400">
-                                                                            <Globe className="w-3 h-3" /> {task.methods.join('・')}
-                                                                        </span>
-                                                                    ) : task.isOnline && (
-                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#dae7c7]/70 dark:bg-green-900/20 text-[10px] text-[#08482d] dark:text-green-400">
-                                                                            <Globe className="w-3 h-3" /> オンライン申請可
-                                                                        </span>
-                                                                    )}
-                                                                    {task.benefitAmount && (
-                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#f6ecd8] dark:bg-yellow-900/20 text-[10px] text-[#9a631d] dark:text-yellow-400 font-bold">
-                                                                            <Coins className="w-3 h-3" /> 給付額: {task.benefitAmount.toLocaleString()}円
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-
-                                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                                                    {/* Required Documents */}
-                                                                    {task.requiredDocs && task.requiredDocs.length > 0 && (
-                                                                        <div>
-                                                                            <p className="flex items-center gap-1 text-xs font-bold text-foreground mb-2">
-                                                                                <FileText className="w-3 h-3" /> 必要書類
-                                                                            </p>
-                                                                            <ul className="space-y-1">
-                                                                                {task.requiredDocs.map((doc, idx) => (
-                                                                                    <li key={idx} className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                                                        <span className="w-1 h-1 rounded-full bg-primary/50 shrink-0" />
-                                                                                        {doc}
-                                                                                    </li>
-                                                                                ))}
-                                                                            </ul>
-                                                                        </div>
-                                                                    )}
-
-                                                                    {/* Submit To / Method */}
-                                                                    {(task.submitTo || task.officialUrl) && (
-                                                                        <div>
-                                                                            <p className="flex items-center gap-1 text-xs font-bold text-foreground mb-2">
-                                                                                <Building2 className="w-3 h-3" /> 提出先・方法
-                                                                            </p>
-                                                                            <div className="bg-[#fafcf7] dark:bg-slate-800/50 rounded p-2 border border-[#d7e2c7] dark:border-slate-700">
-                                                                                {task.submitTo && (
-                                                                                    <p className="text-xs text-muted-foreground">
-                                                                                        {task.submitTo}
-                                                                                    </p>
-                                                                                )}
-                                                                                {task.officialUrl && (
-                                                                                    <a
-                                                                                        href={task.officialUrl}
-                                                                                        target="_blank"
-                                                                                        rel="noopener noreferrer"
-                                                                                        className="flex items-center gap-1 text-xs text-[#9a631d] hover:underline mt-2 font-medium"
-                                                                                    >
-                                                                                        公式サイトへ <ChevronRight className="w-3 h-3" />
-                                                                                    </a>
-                                                                                )}
-                                                                            </div>
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
+                    <>
+                        {pastEvents.length > 0 && (showPast ? (
+                            <>
+                                {pastEvents.map(renderEvent)}
+                                {pastEvents.length > 3 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setPastExpanded(false)}
+                                        className="mb-4 flex w-full items-center justify-center gap-1 rounded-full border border-[#d7e2c7] bg-white py-2 text-xs font-bold text-[#08482d] dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
+                                    >
+                                        過去のイベントを折りたたむ
+                                        <ChevronUp className="h-3.5 w-3.5" />
+                                    </button>
+                                )}
+                            </>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => setPastExpanded(true)}
+                                className="mb-4 flex w-full items-center justify-center gap-1 rounded-full border border-[#d7e2c7] bg-[#edf3e3] py-2.5 text-xs font-bold text-[#08482d] dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300"
+                            >
+                                過去のイベント {pastEvents.length}件を表示
+                                <ChevronDown className="h-3.5 w-3.5" />
+                            </button>
+                        ))}
+                        {restEvents.map((event, i) => (
+                            <div key={event.id}>
+                                {i === nowIndex && nowLine}
+                                {renderEvent(event)}
                             </div>
-                        );
-                    })
+                        ))}
+                        {nowIndex === -1 && nowLine}
+                    </>
                 )}
             </div>
 

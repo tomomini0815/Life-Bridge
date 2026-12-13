@@ -245,6 +245,20 @@ export function Settings() {
                                 </p>
                             </div>
 
+                            <div className="grid gap-2 min-w-0">
+                                <Label htmlFor="birthDate">生年月日（任意）</Label>
+                                <Input
+                                    id="birthDate"
+                                    type="date"
+                                    value={profile.birthDate || ''}
+                                    onChange={(e) => setProfile({ ...profile, birthDate: e.target.value })}
+                                    className="h-11 sm:h-10 text-base sm:text-sm bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
+                                />
+                                <p className="text-xs sm:text-sm text-muted-foreground">
+                                    人生のタイムラインで年齢（例：2030年・35歳）を表示するために使います。
+                                </p>
+                            </div>
+
                             <div className="grid md:grid-cols-2 gap-6 min-w-0">
                                 <div className="grid gap-2 min-w-0">
                                     <Label htmlFor="income" className="flex items-center gap-2">
