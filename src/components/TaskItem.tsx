@@ -127,7 +127,12 @@ export function TaskItem({
               </div>
             </div>
 
-            <p className="text-sm text-[#5e5e61] dark:text-slate-400 mt-1 leading-relaxed line-clamp-2">
+            <p
+              className={cn(
+                'text-sm text-[#5e5e61] dark:text-slate-400 mt-1 leading-relaxed',
+                !isExpanded && 'line-clamp-2'
+              )}
+            >
               {task.description}
             </p>
 

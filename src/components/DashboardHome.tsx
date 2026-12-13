@@ -522,7 +522,12 @@ export function DashboardHome({
                       <h3 className="font-bold text-[#101410] dark:text-slate-100 text-[15px] mb-1.5 leading-snug">
                         {rec.title}
                       </h3>
-                      <p className="text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400 mb-4 line-clamp-2 leading-relaxed">
+                      <p
+                        className={cn(
+                          'text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400 mb-4 leading-relaxed',
+                          expandedRecId !== rec.id && 'line-clamp-2'
+                        )}
+                      >
                         {rec.description}
                       </p>
                     </div>
