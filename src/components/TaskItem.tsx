@@ -35,11 +35,12 @@ export function TaskItem({
     }
   };
 
-  // The corner star reflects only the user's own 要対応 mark.
-  // A procedure that is inherently 優先度高 gets a small label
-  // immediately left of that star instead of a pre-lit star,
-  // so a lit star always means "I marked this".
-  const isUrgent = isUserUrgent;
+  // The corner star is filled when the user marked the task
+  // 要対応 or the procedure is inherently 優先度高. The small
+  // 優先度高 label left of the star shows only for the latter,
+  // so a manually starred normal task has no label.
+  const isPriorityHigh = task.priority === 'high';
+  const isUrgent = isUserUrgent || isPriorityHigh;
 
   return (
     <div
@@ -76,9 +77,8 @@ export function TaskItem({
 
       {/* 優先度高 label sits immediately left of the corner star,
           vertically centred with it (same 40px height band). */}
-      {task.priority === 'high' && (
-        <span className="absolute top-1 right-11 z-10 h-10 inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#9a631d] dark:text-amber-300 whitespace-nowrap pointer-events-none">
-          <Star className="w-3 h-3 fill-current" aria-hidden="true" />
+      {isPriorityHigh && (
+        <span className="absolute top-1 right-11 z-10 h-10 inline-flex items-center text-[11px] font-semibold text-[#9a631d] dark:text-amber-300 whitespace-nowrap pointer-events-none">
           優先度高
         </span>
       )}
@@ -114,7 +114,7 @@ export function TaskItem({
             <div
               className={cn(
                 'flex items-center gap-2 mb-2 flex-wrap text-xs min-h-[32px]',
-                task.priority === 'high' ? 'pr-[108px]' : 'pr-9'
+                isPriorityHigh ? 'pr-[92px]' : 'pr-9'
               )}
             >
               <span className="font-semibold text-[#5e5e61] dark:text-slate-400 bg-[#f5f8ef] dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
