@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { LifeEvent } from '@/types/lifeEvent';
 import { TaskItem } from './TaskItem';
 import { ProgressRing } from './ProgressRing';
+import { CompleteAllButton } from './CompleteAllButton';
 import { cn } from '@/lib/utils';
 import { profileService } from '@/services/ProfileService';
 import {
@@ -29,6 +30,7 @@ interface BusinessStartupProps {
     userUrgentTaskIds: string[];
     isPriorityEvent?: boolean;
     onToggleTask: (taskId: string) => void;
+    onBulkSetCompleted: (taskIds: string[], completed: boolean) => void;
     onToggleUrgentTask: (taskId: string) => void;
     onTogglePriorityEvent?: () => void;
     highlightTaskId?: string | null;
@@ -38,7 +40,7 @@ type FilterType = 'all' | 'government' | 'benefit' | 'private';
 type ViewType = 'list' | 'timeline';
 type BusinessType = 'individual' | 'corporate';
 
-export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, isPriorityEvent, onToggleTask, onToggleUrgentTask, onTogglePriorityEvent, highlightTaskId }: BusinessStartupProps) {
+export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, isPriorityEvent, onToggleTask, onBulkSetCompleted, onToggleUrgentTask, onTogglePriorityEvent, highlightTaskId }: BusinessStartupProps) {
     const [filter, setFilter] = useState<FilterType>('all');
     const [view, setView] = useState<ViewType>('list');
     const [businessType, setBusinessType] = useState<BusinessType>(() => {
@@ -290,6 +292,18 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                                 : `あと${currentTasks.filter(t => !t.completed && t.benefitAmount).length}件`}
                         </p>
                     </div>
+                </div>
+
+                {/* Complete-all, right of/below the progress display */}
+                <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 border-t border-[#d7e2c7] dark:border-slate-800">
+                    <p className="text-xs text-[#5e5e61] dark:text-slate-400 min-w-0">
+                        {businessType === 'individual' ? '個人事業主' : '法人'}の手続き
+                    </p>
+                    <CompleteAllButton
+                        scopeLabel={businessType === 'individual' ? '個人事業主' : '法人'}
+                        tasks={currentTasks}
+                        onBulkSetCompleted={onBulkSetCompleted}
+                    />
                 </div>
             </div>
 

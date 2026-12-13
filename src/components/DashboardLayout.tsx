@@ -232,6 +232,24 @@ export function DashboardLayout() {
     });
   }, []);
 
+  // Bulk complete/uncomplete (すべて完了にする). The completedTasks
+  // effect above persists and re-syncs procedure reminders, so
+  // completed procedures stop reminding and un-completed revive.
+  const handleBulkSetCompleted = useCallback(
+    (eventId: LifeEventType, taskIds: string[], completed: boolean) => {
+      setCompletedTasks(prev => {
+        const eventTasks = prev[eventId] || [];
+        return {
+          ...prev,
+          [eventId]: completed
+            ? Array.from(new Set([...eventTasks, ...taskIds]))
+            : eventTasks.filter(id => !taskIds.includes(id)),
+        };
+      });
+    },
+    []
+  );
+
   const handleToggleUrgentTask = useCallback((eventId: LifeEventType, taskId: string) => {
     setUserUrgentTasks(prev => {
       const eventTasks = prev[eventId] || [];
@@ -294,6 +312,7 @@ export function DashboardLayout() {
             userUrgentTaskIds={userUrgentTasks[selectedEvent.id] || []}
             isPriorityEvent={priorityEvents.includes(selectedEvent.id)}
             onToggleTask={(taskId) => handleToggleTask(selectedEvent.id, taskId)}
+            onBulkSetCompleted={(taskIds, completed) => handleBulkSetCompleted(selectedEvent.id, taskIds, completed)}
             onToggleUrgentTask={(taskId) => handleToggleUrgentTask(selectedEvent.id, taskId)}
             onTogglePriorityEvent={() => handleTogglePriorityEvent(selectedEvent.id)}
             highlightTaskId={highlightTaskId}
@@ -308,6 +327,7 @@ export function DashboardLayout() {
           userUrgentTaskIds={userUrgentTasks[selectedEvent.id] || []}
           isPriorityEvent={priorityEvents.includes(selectedEvent.id)}
           onToggleTask={(taskId) => handleToggleTask(selectedEvent.id, taskId)}
+            onBulkSetCompleted={(taskIds, completed) => handleBulkSetCompleted(selectedEvent.id, taskIds, completed)}
           onToggleUrgentTask={(taskId) => handleToggleUrgentTask(selectedEvent.id, taskId)}
           onTogglePriorityEvent={() => handleTogglePriorityEvent(selectedEvent.id)}
           highlightTaskId={highlightTaskId}

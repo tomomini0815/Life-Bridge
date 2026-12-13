@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { LifeEvent } from '@/types/lifeEvent';
 import { TaskItem } from './TaskItem';
 import { ProgressRing } from './ProgressRing';
+import { CompleteAllButton } from './CompleteAllButton';
 import { cn } from '@/lib/utils';
 import { ListTodo, Clock, Star } from 'lucide-react';
 
@@ -11,6 +12,7 @@ interface EventDashboardProps {
   userUrgentTaskIds: string[];
   isPriorityEvent?: boolean;
   onToggleTask: (taskId: string) => void;
+  onBulkSetCompleted: (taskIds: string[], completed: boolean) => void;
   onToggleUrgentTask: (taskId: string) => void;
   onTogglePriorityEvent?: () => void;
   highlightTaskId?: string | null;
@@ -25,6 +27,7 @@ export function EventDashboard({
   userUrgentTaskIds,
   isPriorityEvent,
   onToggleTask,
+  onBulkSetCompleted,
   onToggleUrgentTask,
   onTogglePriorityEvent,
   highlightTaskId,
@@ -185,6 +188,24 @@ export function EventDashboard({
               {remainingBenefits === 0 ? '対象なし' : `あと${remainingBenefitCount}件`}
             </p>
           </div>
+        </div>
+
+        {/* Complete-all, right of/below the progress display */}
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 border-t border-[#d7e2c7] dark:border-slate-800">
+          <p className="text-xs text-[#5e5e61] dark:text-slate-400 min-w-0">
+            {event.taskGroups
+              ? `${event.taskGroups.find((g) => g.id === activeGroupId)?.title ?? ''}の手続き`
+              : 'このイベントの手続き'}
+          </p>
+          <CompleteAllButton
+            scopeLabel={
+              event.taskGroups
+                ? (event.taskGroups.find((g) => g.id === activeGroupId)?.title ?? 'このグループ')
+                : 'このイベント'
+            }
+            tasks={filteredTasksByGroup}
+            onBulkSetCompleted={onBulkSetCompleted}
+          />
         </div>
       </div>
 
