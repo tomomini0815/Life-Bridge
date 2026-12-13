@@ -30,6 +30,8 @@ interface DashboardHomeProps {
   completedTasks: Record<string, string[]>;
   userUrgentTasks: Record<string, string[]>;
   priorityEvents: string[];
+  /** Events hidden from home via the detail-header eye button. */
+  hiddenEvents?: string[];
 }
 
 const eventImageMap: Record<string, string> = {
@@ -52,6 +54,7 @@ export function DashboardHome({
   completedTasks,
   userUrgentTasks,
   priorityEvents,
+  hiddenEvents = [],
 }: DashboardHomeProps) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'overview' | 'timeline'>('overview');
@@ -157,6 +160,9 @@ export function DashboardHome({
 
   const visibleRecommendations = recommendations.filter((rec) => {
     if (rec.category && menuVisibility[rec.category] === false) return false;
+    // Hidden events stay off the home screen entirely.
+    if (rec.eventId && hiddenEvents.includes(rec.eventId)) return false;
+    if (rec.category && hiddenEvents.includes(rec.category)) return false;
     // A recommendation whose checklist task is already done
     // should not stay on the home screen.
     if (
@@ -208,10 +214,14 @@ export function DashboardHome({
   });
 
   // The progress grid shows every event, including fully completed ones
-  // (Era: すべて完了したイベントもライフイベント別進捗には表示する).
-  const progressEvents = allEvents;
-  // 次の一手, however, only ever points at an incomplete event.
-  const incompleteEvents = allEvents.filter((e) => !e.isComplete);
+  // (Era: すべて完了したイベントもライフイベント別進捗には表示する),
+  // except events the user hid with the detail-header eye button.
+  const progressEvents = allEvents.filter((e) => !hiddenEvents.includes(e.id));
+  // 次の一手, however, only ever points at an incomplete,
+  // non-hidden event.
+  const incompleteEvents = allEvents.filter(
+    (e) => !e.isComplete && !hiddenEvents.includes(e.id)
+  );
 
   const totalCompleted = allEvents.reduce((sum, e) => sum + e.completed, 0);
   const totalTasks = allEvents.reduce((sum, e) => sum + e.total, 0);
@@ -219,9 +229,11 @@ export function DashboardHome({
   const totalPotentialBenefits = allEvents.reduce((sum, e) => sum + e.totalBenefits, 0);
   const totalClaimedBenefits = allEvents.reduce((sum, e) => sum + e.claimedBenefits, 0);
   const remainingBenefits = totalPotentialBenefits - totalClaimedBenefits;
-  const allUrgentTasks = allEvents.flatMap((e) =>
-    e.urgentTasks.map((t) => ({ ...t, eventId: e.id, eventTitle: e.title }))
-  );
+  const allUrgentTasks = allEvents
+    .filter((e) => !hiddenEvents.includes(e.id))
+    .flatMap((e) =>
+      e.urgentTasks.map((t) => ({ ...t, eventId: e.id, eventTitle: e.title }))
+    );
 
   // Next Best Action recommendation for frictionless UX
   const nextRecommendedEvent =
@@ -819,6 +831,11 @@ export function DashboardHome({
               ) : null}
             </div>
 
+            {progressEvents.length === 0 && (
+              <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 bg-white dark:bg-slate-900 border border-dashed border-[#d7e2c7] dark:border-slate-800 rounded-[16px] px-4 py-3">
+                表示中のライフイベントはありません。非表示にしたイベントはメニューから開いて、目のアイコンで表示に戻せます。
+              </p>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-2.5 sm:gap-3">
               {(showAllEvents ? progressEvents : progressEvents.slice(0, 6)).map((event) => {
                 const stats = event;
