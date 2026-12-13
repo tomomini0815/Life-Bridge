@@ -86,10 +86,10 @@ export function DashboardHome({
   // memo first per Era's direction.
   const toolItems = [
     { title: 'メモ帳', icon: StickyNote, id: 'memo', settingsKey: 'memos' },
+    { title: 'サブスク管理', icon: Bell, id: 'reminders', settingsKey: 'reminders' },
     { title: '給付金試算', icon: Calculator, id: 'simulator', settingsKey: 'benefits' },
     { title: '逆算スケジュール', icon: Calendar, id: 'scheduler', settingsKey: 'scheduler' },
     { title: '迷った時のA/B比較分析', icon: Scale, id: 'decision', settingsKey: 'decision' },
-    { title: 'サブスク管理', icon: Bell, id: 'reminders', settingsKey: 'reminders' },
   ].filter((item) => menuVisibility[item.settingsKey] !== false);
 
   useEffect(() => {
