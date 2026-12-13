@@ -136,12 +136,45 @@ export function TaskItem({
               {task.description}
             </p>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400">
-              <span>所要時間: {task.estimatedTime}</span>
-              {task.isOnline && (task.category === 'government' || task.category === 'benefit') && (
-                <span className="font-semibold text-[#08482d] dark:text-emerald-300">
-                  オンライン申請可
-                </span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400">
+              {task.methods && task.methods.length > 0 ? (
+                <>
+                  <span className="flex flex-wrap items-center gap-1">
+                    {task.methods.map((method) => (
+                      <span
+                        key={method}
+                        className={cn(
+                          'font-semibold px-2 py-0.5 rounded-full whitespace-nowrap',
+                          method === 'オンライン'
+                            ? 'bg-[#edf3e3] text-[#08482d] dark:bg-slate-800 dark:text-emerald-300'
+                            : 'bg-[#f5f8ef] text-[#5e5e61] dark:bg-slate-800 dark:text-slate-300'
+                        )}
+                      >
+                        {method}
+                      </span>
+                    ))}
+                  </span>
+                  {task.workTime && (
+                    <span className="whitespace-nowrap">
+                      作業 <strong className="text-[#101410] dark:text-slate-200">{task.workTime}</strong>
+                    </span>
+                  )}
+                  {task.leadTime && (
+                    <span>
+                      完了まで{' '}
+                      <strong className="text-[#101410] dark:text-slate-200">{task.leadTime}</strong>
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span>所要時間: {task.estimatedTime}</span>
+                  {task.isOnline && (task.category === 'government' || task.category === 'benefit') && (
+                    <span className="font-semibold text-[#08482d] dark:text-emerald-300">
+                      オンライン申請可
+                    </span>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -184,6 +217,25 @@ export function TaskItem({
                   <p className="text-sm font-medium text-[#101410] dark:text-slate-200">
                     {task.submitTo || (task.category === 'private' ? '自己実施' : '未定')}
                   </p>
+                  {task.methods && task.methods.length > 0 && (
+                    <div className="mt-2 pt-2 border-t border-[#edf3e3] dark:border-slate-800 space-y-1 text-[13px] text-[#5e5e61] dark:text-slate-400">
+                      <p>
+                        方法: <span className="font-semibold text-[#101410] dark:text-slate-200">{task.methods.join('・')}</span>
+                        {task.methodNote && <span>（{task.methodNote}）</span>}
+                      </p>
+                      {task.workTime && (
+                        <p>
+                          作業時間: <span className="font-semibold text-[#101410] dark:text-slate-200">{task.workTime}</span>
+                          {task.leadTime && (
+                            <>
+                              {' ／ '}完了まで: <span className="font-semibold text-[#101410] dark:text-slate-200">{task.leadTime}</span>
+                            </>
+                          )}
+                        </p>
+                      )}
+                      <p className="text-xs">時間は目安です。自治体・窓口の混雑で前後します。</p>
+                    </div>
+                  )}
                 </div>
               </div>
 

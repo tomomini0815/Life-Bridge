@@ -18,6 +18,14 @@ export interface Task {
   category: 'government' | 'benefit' | 'private';
   deadline?: string;
   estimatedTime: string;
+  /** Available channels, e.g. オンライン / 郵送 / 窓口 / 勤務先経由 / 電話 / 対面 / 自分で実施 */
+  methods?: string[];
+  /** Hands-on work time range (目安), e.g. 約10〜20分 */
+  workTime?: string;
+  /** Time until completion/payment incl. waiting (目安), e.g. 約1〜2週間 */
+  leadTime?: string;
+  /** Caveat for method/time, e.g. 自治体により異なる */
+  methodNote?: string;
   requiredDocs: string[];
   submitTo: string;
   isOnline: boolean;

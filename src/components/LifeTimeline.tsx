@@ -289,12 +289,17 @@ export function LifeTimeline() {
                                                                 </p>
 
                                                                 <div className="flex flex-wrap gap-2 mb-4">
-                                                                    {task.estimatedTime && (
+                                                                    {(task.workTime || task.estimatedTime) && (
                                                                         <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#edf3e3] dark:bg-slate-800 text-[10px] text-[#4a5744] dark:text-slate-300">
-                                                                            <Clock className="w-3 h-3" /> 所要時間: {task.estimatedTime}
+                                                                            <Clock className="w-3 h-3" /> 作業: {task.workTime || task.estimatedTime}
+                                                                            {task.leadTime && <> ／ 完了まで: {task.leadTime}</>}
                                                                         </span>
                                                                     )}
-                                                                    {task.isOnline && (
+                                                                    {task.methods && task.methods.length > 0 ? (
+                                                                        <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#dae7c7]/70 dark:bg-green-900/20 text-[10px] text-[#08482d] dark:text-green-400">
+                                                                            <Globe className="w-3 h-3" /> {task.methods.join('・')}
+                                                                        </span>
+                                                                    ) : task.isOnline && (
                                                                         <span className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#dae7c7]/70 dark:bg-green-900/20 text-[10px] text-[#08482d] dark:text-green-400">
                                                                             <Globe className="w-3 h-3" /> オンライン申請可
                                                                         </span>
