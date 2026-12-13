@@ -37,8 +37,8 @@ export function TaskItem({
 
   // The corner star reflects only the user's own 要対応 mark.
   // A procedure that is inherently 優先度高 gets a small label
-  // in the meta row instead of a pre-lit star, so a lit star
-  // always means "I marked this".
+  // immediately left of that star instead of a pre-lit star,
+  // so a lit star always means "I marked this".
   const isUrgent = isUserUrgent;
 
   return (
@@ -74,6 +74,15 @@ export function TaskItem({
         <Star className={cn('w-[18px] h-[18px]', isUrgent && 'fill-current')} />
       </button>
 
+      {/* 優先度高 label sits immediately left of the corner star,
+          vertically centred with it (same 40px height band). */}
+      {task.priority === 'high' && (
+        <span className="absolute top-1 right-11 z-10 h-10 inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#9a631d] dark:text-amber-300 whitespace-nowrap pointer-events-none">
+          <Star className="w-3 h-3 fill-current" aria-hidden="true" />
+          優先度高
+        </span>
+      )}
+
       <div className="p-3.5 sm:p-4 cursor-pointer" onClick={() => setIsExpanded(!isExpanded)}>
         <div className="flex items-start gap-3">
           {/* Check Button */}
@@ -97,20 +106,20 @@ export function TaskItem({
           {/* Content */}
           <div className="flex-1 min-w-0">
             {/* Subtle Metadata Row (Larger for crisp legibility) */}
-            {/* pr-9 reserves the top-right corner for the star;
+            {/* Right padding reserves the top-right corner for the
+                star (plus the 優先度高 label left of it when present)
+                so meta chips/deadline never slide underneath;
                 min-h keeps the title-row chevron's tap area below
                 the star's, even when this row is a single line */}
-            <div className="flex items-center gap-2 mb-2 flex-wrap text-xs pr-9 min-h-[32px]">
+            <div
+              className={cn(
+                'flex items-center gap-2 mb-2 flex-wrap text-xs min-h-[32px]',
+                task.priority === 'high' ? 'pr-[108px]' : 'pr-9'
+              )}
+            >
               <span className="font-semibold text-[#5e5e61] dark:text-slate-400 bg-[#f5f8ef] dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
                 {categoryLabels[task.category]}
               </span>
-
-              {task.priority === 'high' && (
-                <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#9a631d] dark:text-amber-300 whitespace-nowrap">
-                  <Star className="w-3 h-3 fill-current" aria-hidden="true" />
-                  優先度高
-                </span>
-              )}
 
               {task.benefitAmount && (
                 <span className="font-bold text-[#9a631d] dark:text-amber-300 bg-[#f6ecd8] dark:bg-amber-950/50 px-2.5 py-0.5 rounded-full">
