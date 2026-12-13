@@ -18,6 +18,7 @@ import {
 import { useState, useEffect, useRef } from 'react';
 import { LifeTimeline } from './LifeTimeline';
 import { recommendationService, RecommendationItem } from '@/services/RecommendationService';
+import { openProcedureTask } from '@/services/procedureDeepLink';
 import { profileService } from '@/services/ProfileService';
 import { useAuth } from '@/contexts/AuthContext';
 import { NotificationPrompt } from './NotificationPrompt';
@@ -124,6 +125,26 @@ export function DashboardHome({
   }, [user]);
 
   const visibleLifeEvents = lifeEvents.filter((event) => menuVisibility[event.id] !== false);
+
+  // Tapping a recommendation goes to the actual checklist task
+  // (scroll + highlight) whenever one is mapped; the simulator
+  // and external official sites are only fallbacks for items
+  // with no in-app task.
+  const openRecommendation = (rec: RecommendationItem) => {
+    if (rec.eventId && rec.taskId) {
+      openProcedureTask(rec.eventId, rec.taskId);
+    } else if (rec.eventId) {
+      onSelectEvent(rec.eventId as LifeEventType);
+    } else if (rec.link === '/settings') {
+      onNavigate('settings');
+    } else if (rec.link?.includes('benefits')) {
+      onNavigate('simulator');
+    } else if (rec.link?.includes('startup')) {
+      onSelectEvent('startup' as LifeEventType);
+    } else if (rec.link) {
+      window.open(rec.link, '_blank');
+    }
+  };
 
   const visibleRecommendations = recommendations.filter((rec) => {
     if (!rec.category) return true;
@@ -440,17 +461,7 @@ export function DashboardHome({
                     <button
                       key={rec.id}
                       type="button"
-                      onClick={() => {
-                        if (rec.link === '/settings') {
-                          onNavigate('settings');
-                        } else if (rec.link?.includes('benefits')) {
-                          onNavigate('simulator');
-                        } else if (rec.link?.includes('startup')) {
-                          onSelectEvent('startup' as LifeEventType);
-                        } else if (rec.link) {
-                          window.open(rec.link, '_blank');
-                        }
-                      }}
+                      onClick={() => openRecommendation(rec)}
                       className="w-full flex items-center gap-2.5 px-3.5 py-3 text-left hover:bg-[#fafcf7] dark:hover:bg-slate-800/60"
                     >
                       <span
@@ -536,22 +547,24 @@ export function DashboardHome({
                       <div className="flex items-center justify-between pt-3 border-t border-[#edf3e3] dark:border-slate-800">
                         <button
                           type="button"
-                          onClick={() => {
-                            if (rec.link === '/settings') {
-                              onNavigate('settings');
-                            } else if (rec.link?.includes('benefits')) {
-                              onNavigate('simulator');
-                            } else if (rec.link?.includes('startup')) {
-                              onSelectEvent('startup' as LifeEventType);
-                            } else if (rec.link) {
-                              window.open(rec.link, '_blank');
-                            }
-                          }}
+                          onClick={() => openRecommendation(rec)}
                           className="inline-flex items-center text-xs font-semibold text-[#08482d] dark:text-emerald-300 hover:underline bg-transparent border-0 p-0 cursor-pointer"
                         >
                           {rec.actionLabel || '詳細を見る'}
                           <ArrowRight className="w-3.5 h-3.5 ml-1" />
                         </button>
+
+                        {!rec.details && rec.eventId && rec.link?.startsWith('http') && (
+                          <a
+                            href={rec.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center text-xs font-medium text-[#5e5e61] hover:text-[#101410] dark:text-slate-400"
+                          >
+                            公式サイト
+                            <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
+                          </a>
+                        )}
 
                         {rec.details && (
                           <button
@@ -632,6 +645,18 @@ export function DashboardHome({
                               )}
                             </div>
                           </details>
+
+                          {(rec.details.officialLink || (rec.eventId && rec.link?.startsWith('http'))) && (
+                            <a
+                              href={rec.details.officialLink || rec.link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center text-xs font-semibold text-[#08482d] dark:text-emerald-300 hover:underline"
+                            >
+                              公式サイトで詳しく見る
+                              <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                            </a>
+                          )}
                         </div>
                       )}
                     </div>
