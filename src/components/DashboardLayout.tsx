@@ -31,7 +31,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { notificationService } from '@/services/NotificationService';
 import { syncPushSubscription } from '@/services/PushService';
-import { procedureReminderService } from '@/services/ProcedureReminderService';
+import {
+  procedureReminderService,
+  TASK_COMPLETION_CHANGED_EVENT,
+  TaskCompletionDetail,
+} from '@/services/ProcedureReminderService';
 import { profileService } from '@/services/ProfileService';
 import {
   OPEN_TASK_EVENT,
@@ -230,6 +234,33 @@ export function DashboardLayout() {
           : [...eventTasks, taskId]
       };
     });
+  }, []);
+
+  // 「完了にする」 on an overdue deadline row flips completion
+  // outside the checklist; mirror it into state so progress
+  // counts update (the persist effect then saves + re-syncs).
+  useEffect(() => {
+    const onCompletionChanged = (e: Event) => {
+      const detail = (e as CustomEvent<TaskCompletionDetail>).detail;
+      if (!detail?.taskId) return;
+      setCompletedTasks(prev => {
+        const eventTasks = prev[detail.eventId] || [];
+        const has = eventTasks.includes(detail.taskId);
+        if (detail.completed === has) return prev;
+        return {
+          ...prev,
+          [detail.eventId]: detail.completed
+            ? [...eventTasks, detail.taskId]
+            : eventTasks.filter(id => id !== detail.taskId),
+        };
+      });
+    };
+    window.addEventListener(TASK_COMPLETION_CHANGED_EVENT, onCompletionChanged);
+    return () =>
+      window.removeEventListener(
+        TASK_COMPLETION_CHANGED_EVENT,
+        onCompletionChanged
+      );
   }, []);
 
   // Bulk complete/uncomplete (すべて完了にする). The completedTasks

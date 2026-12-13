@@ -59,6 +59,16 @@ export const PROCEDURE_EVENTS: ProcedureEventConfig[] = [
 const ANCHOR_KEY_PREFIX = 'lifebridge_event_anchor_dates_';
 const OVERDUE_KEY_PREFIX = 'lifebridge_procedure_overdue_state_';
 export const PROCEDURE_CHANGED_EVENT = 'procedure-reminders-changed';
+/** Fired when a deadline row's 「完了にする」 (or its undo) flips a
+ *  task's completion outside the checklist, so DashboardLayout
+ *  can update its completedTasks state (progress counts). */
+export const TASK_COMPLETION_CHANGED_EVENT =
+  'procedure-task-completion-changed';
+export interface TaskCompletionDetail {
+  eventId: LifeEventType;
+  taskId: string;
+  completed: boolean;
+}
 
 export interface ProcedureTarget {
   eventId: LifeEventType;
@@ -69,15 +79,12 @@ export interface ProcedureTarget {
   tier: OverdueTier;
   /** Snooze end date (YYYY-MM-DD) while snoozed, else undefined */
   snoozeUntil?: string;
-  /** 「対応しない」 — closed without completing */
-  dismissed?: boolean;
 }
 
 /** Persisted per-item overdue state, keyed event:task:deadline. */
 interface OverdueState {
-  dismissed: Record<string, true>;
   snoozedUntil: Record<string, string>;
-  cleanupPromptDismissedForCount?: number;
+  cleanupPromptClosedForCount?: number;
 }
 
 export function overdueKey(
@@ -242,16 +249,15 @@ class ProcedureReminderService {
       if (stored) {
         const parsed = JSON.parse(stored);
         return {
-          dismissed: parsed.dismissed ?? {},
           snoozedUntil: parsed.snoozedUntil ?? {},
-          cleanupPromptDismissedForCount:
-            parsed.cleanupPromptDismissedForCount,
+          cleanupPromptClosedForCount:
+            parsed.cleanupPromptClosedForCount,
         };
       }
     } catch {
       // fall through to empty state
     }
-    return { dismissed: {}, snoozedUntil: {} };
+    return { snoozedUntil: {} };
   }
 
   private saveOverdueState(state: OverdueState): void {
@@ -263,21 +269,35 @@ class ProcedureReminderService {
     this.sync();
   }
 
-  /** 「対応しない」: close without completing; stops reminders. */
-  dismissTarget(target: ProcedureTarget): void {
-    const state = this.getOverdueState();
-    state.dismissed[
-      overdueKey(target.eventId, target.task.id, target.deadlineDate)
-    ] = true;
-    this.saveOverdueState(state);
-  }
-
-  restoreTarget(target: ProcedureTarget): void {
-    const state = this.getOverdueState();
-    delete state.dismissed[
-      overdueKey(target.eventId, target.task.id, target.deadlineDate)
-    ];
-    this.saveOverdueState(state);
+  /**
+   * 「完了にする」 on an overdue row: mark the procedure task
+   * completed in the same storage the checklist uses, so
+   * progress counts it and reminders stop (sync excludes
+   * completed tasks locally and on the server). Undo passes
+   * completed=false, which revives the reminder.
+   */
+  setTaskCompleted(target: ProcedureTarget, completed: boolean): void {
+    const all = this.getCompletedTaskIds();
+    const ids = new Set(all[target.eventId] ?? []);
+    if (completed) ids.add(target.task.id);
+    else ids.delete(target.task.id);
+    all[target.eventId] = Array.from(ids);
+    try {
+      localStorage.setItem(this.completedKey(), JSON.stringify(all));
+    } catch (e) {
+      console.warn('Failed to save completed tasks:', e);
+    }
+    if (typeof window !== 'undefined') {
+      const detail: TaskCompletionDetail = {
+        eventId: target.eventId,
+        taskId: target.task.id,
+        completed,
+      };
+      window.dispatchEvent(
+        new CustomEvent(TASK_COMPLETION_CHANGED_EVENT, { detail })
+      );
+    }
+    this.sync();
   }
 
   /** スヌーズ: hide from home, re-notify once in 7 days. */
@@ -299,18 +319,19 @@ class ProcedureReminderService {
     this.saveOverdueState(state);
   }
 
-  dismissCleanupPrompt(longCount: number): void {
+  closeCleanupPrompt(longCount: number): void {
     const state = this.getOverdueState();
-    state.cleanupPromptDismissedForCount = longCount;
+    state.cleanupPromptClosedForCount = longCount;
     this.saveOverdueState(state);
   }
 
+  private completedKey(): string {
+    return `lifebridge_completed_tasks_${this.userId ?? 'guest'}`;
+  }
+
   private getCompletedTaskIds(): Record<string, string[]> {
-    if (!this.userId) return {};
     try {
-      const stored = localStorage.getItem(
-        `lifebridge_completed_tasks_${this.userId}`
-      );
+      const stored = localStorage.getItem(this.completedKey());
       return stored ? JSON.parse(stored) : {};
     } catch {
       return {};
@@ -321,10 +342,9 @@ class ProcedureReminderService {
    * Incomplete, anchored, computable procedure tasks with
    * deadlines, ordered by overdue-policy priority (upcoming,
    * recent overdue, mid, long; snoozed after non-snoozed within
-   * a tier). Dismissed （対応しない） items are excluded unless
-   * includeDismissed (for the restore list in settings).
+   * a tier). Completed tasks never appear.
    */
-  getTargets(includeDismissed = false): ProcedureTarget[] {
+  getTargets(): ProcedureTarget[] {
     const anchors = this.getAnchors();
     const completed = this.getCompletedTaskIds();
     const overdue = this.getOverdueState();
@@ -342,8 +362,6 @@ class ProcedureReminderService {
         const deadlineDate = computeDeadline(task.deadline, anchor);
         if (!deadlineDate) continue;
         const key = overdueKey(eventId, task.id, deadlineDate);
-        const dismissed = !!overdue.dismissed[key];
-        if (dismissed && !includeDismissed) continue;
         const snoozeUntil = overdue.snoozedUntil[key];
         targets.push({
           eventId,
@@ -354,7 +372,6 @@ class ProcedureReminderService {
           // Raw value: an expired snooze still owes one
           // re-notification; UI checks isSnoozed() for display.
           snoozeUntil,
-          dismissed,
         });
       }
     }
@@ -417,8 +434,8 @@ class ProcedureReminderService {
       // upcoming (normal timings), recent overdue (one
       // re-notification at deadline+3, encoded as days_before
       // -3), and snoozed items (encoded as the negative offset
-      // deadline - snoozeUntil). Mid/long overdue and dismissed
-      // items stay silent, so they are not mirrored.
+      // deadline - snoozeUntil). Mid/long overdue items stay
+      // silent, so they are not mirrored.
       const pushTargets = targets
         .map((t) => {
           let reminderDays: number[] | null = null;

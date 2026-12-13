@@ -8,8 +8,9 @@
 //   long (>30 days past): grouped under a collapsed
 //     「長期期限切れ（N件）」 in reminder settings, excluded from
 //     the home 期限一覧.
-// Plus per-item 「対応しない」 (dismiss without completing) and
-// スヌーズ (+7 days, one re-notification at the end), and a
+// Plus per-item 「完了にする」 (marks the task completed, which
+// stops its reminders) and スヌーズ (+7 days, one
+// re-notification at the end), and a
 // one-time cleanup prompt when long-overdue items pile up.
 // Pure helpers live here so the policy is unit-testable without
 // the notification/supabase stack.
@@ -93,14 +94,14 @@ export function isSnoozed(
 
 /**
  * Cleanup prompt: show once when long-overdue items reach the
- * threshold; after dismissal, only again if the pile grows past
- * the dismissed count (never nag on a schedule).
+ * threshold; after it is closed, only again if the pile grows
+ * past the closed count (never nag on a schedule).
  */
 export function shouldShowCleanupPrompt(
   longCount: number,
-  dismissedForCount: number | undefined
+  closedForCount: number | undefined
 ): boolean {
   if (longCount < CLEANUP_PROMPT_THRESHOLD) return false;
-  if (dismissedForCount === undefined) return true;
-  return longCount > dismissedForCount;
+  if (closedForCount === undefined) return true;
+  return longCount > closedForCount;
 }

@@ -28,7 +28,8 @@ import { openProcedureTask } from '@/services/procedureDeepLink';
 // (<=7 days) stays prominent with a red badge; mid (8-30 days)
 // lists after upcoming/near deadlines; long (>30 days) is
 // grouped collapsed in settings and excluded from home.
-// Overdue rows offer スヌーズ （来週また知らせて) and 対応しない.
+// Overdue rows offer スヌーズ （来週また知らせて) and 完了にする
+// (marks the task completed in the checklist).
 
 export function daysLeft(deadline: Date): number {
   const today = new Date();
@@ -46,15 +47,12 @@ export function daysLeftLabel(deadline: Date): string {
   return `あと${n}日`;
 }
 
-function useProcedureTargets(
-  includeDismissed = false
-): ProcedureTarget[] {
+function useProcedureTargets(): ProcedureTarget[] {
   const [targets, setTargets] = useState<ProcedureTarget[]>(() =>
-    procedureReminderService.getTargets(includeDismissed)
+    procedureReminderService.getTargets()
   );
   useEffect(() => {
-    const load = () =>
-      setTargets(procedureReminderService.getTargets(includeDismissed));
+    const load = () => setTargets(procedureReminderService.getTargets());
     load();
     window.addEventListener(PROCEDURE_CHANGED_EVENT, load);
     window.addEventListener('focus', load);
@@ -62,7 +60,7 @@ function useProcedureTargets(
       window.removeEventListener(PROCEDURE_CHANGED_EVENT, load);
       window.removeEventListener('focus', load);
     };
-  }, [includeDismissed]);
+  }, []);
   return targets;
 }
 
@@ -132,13 +130,14 @@ function DeadlineRow({
     ? new Date(`${target.snoozeUntil}T00:00:00`)
     : null;
 
-  const handleDismiss = () => {
-    procedureReminderService.dismissTarget(target);
-    toast('対応しないことにしました', {
-      description: `「${target.task.title}」は一覧と通知から外れます`,
+  const handleComplete = () => {
+    procedureReminderService.setTaskCompleted(target, true);
+    toast('完了にしました', {
+      description: `「${target.task.title}」はチェックリストでも完了になり、通知は止まります`,
       action: {
         label: '元に戻す',
-        onClick: () => procedureReminderService.restoreTarget(target),
+        onClick: () =>
+          procedureReminderService.setTaskCompleted(target, false),
       },
     });
   };
@@ -209,10 +208,10 @@ function DeadlineRow({
           )}
           <button
             type="button"
-            onClick={handleDismiss}
-            className="text-[11px] font-semibold text-[#5e5e61] dark:text-slate-400 hover:underline px-2 py-1 whitespace-nowrap"
+            onClick={handleComplete}
+            className="text-[11px] font-semibold text-[#08482d] dark:text-emerald-300 hover:underline px-2 py-1 whitespace-nowrap"
           >
-            対応しない
+            完了にする
           </button>
         </div>
       )}
@@ -220,7 +219,7 @@ function DeadlineRow({
   );
 }
 
-/** Collapsed group （長期期限切れ / 対応しないにした手続き）. */
+/** Collapsed group （長期期限切れ）. */
 function CollapsedGroup({
   label,
   targets,
@@ -259,22 +258,20 @@ function CollapsedGroup({
 
 /** All deadlines nearest-first (reminder settings). */
 export function ProcedureDeadlineList() {
-  const all = useProcedureTargets(true);
+  const all = useProcedureTargets();
   const [showAll, setShowAll] = useState(false);
   const [cleanupOpen, setCleanupOpen] = useState(false);
   const [, setPromptTick] = useState(0);
 
-  const active = all.filter((t) => !t.dismissed);
-  const dismissed = all.filter((t) => t.dismissed);
-  const main = active.filter((t) => t.tier !== 'long');
-  const long = active.filter((t) => t.tier === 'long');
-  if (active.length === 0 && dismissed.length === 0) return null;
+  const main = all.filter((t) => t.tier !== 'long');
+  const long = all.filter((t) => t.tier === 'long');
+  if (all.length === 0) return null;
 
   const visible = showAll ? main : main.slice(0, 8);
   const showCleanup = shouldShowCleanupPrompt(
     long.length,
     procedureReminderService.getOverdueState()
-      .cleanupPromptDismissedForCount
+      .cleanupPromptClosedForCount
   );
 
   return (
@@ -285,7 +282,7 @@ export function ProcedureDeadlineList() {
           <CalendarClock className="w-4 h-4 text-[#08482d] dark:text-emerald-300 shrink-0" />
           <span className="whitespace-nowrap">期限が近い順</span>
           <span className="text-xs font-semibold text-[#5e5e61] dark:text-slate-400 whitespace-nowrap">
-            （未完了{active.length}件）
+            （未完了{all.length}件）
           </span>
         </h3>
         {main.length > 8 && (
@@ -303,8 +300,8 @@ export function ProcedureDeadlineList() {
             <span className="whitespace-nowrap">期限を1か月以上</span>
             <span className="whitespace-nowrap">過ぎた手続きが{long.length}件</span>
             <span className="whitespace-nowrap">たまっています。</span>
-            <span className="whitespace-nowrap">不要なものは</span>
-            <span className="whitespace-nowrap">「対応しない」で</span>
+            <span className="whitespace-nowrap">済んだものは</span>
+            <span className="whitespace-nowrap">「完了にする」で</span>
             <span className="whitespace-nowrap">整理できます。</span>
           </p>
           <button
@@ -318,7 +315,7 @@ export function ProcedureDeadlineList() {
             type="button"
             aria-label="このお知らせを閉じる"
             onClick={() => {
-              procedureReminderService.dismissCleanupPrompt(long.length);
+              procedureReminderService.closeCleanupPrompt(long.length);
               setPromptTick((n) => n + 1);
             }}
             className="shrink-0 w-6 h-6 -mr-1 -mt-0.5 rounded-full hover:bg-white/60 dark:hover:bg-slate-800 flex items-center justify-center text-[#5e5e61] dark:text-slate-400"
@@ -352,33 +349,6 @@ export function ProcedureDeadlineList() {
         ))}
       </CollapsedGroup>
 
-      <CollapsedGroup label="対応しないにした手続き" targets={dismissed}>
-        {dismissed.map((t) => (
-          <div
-            key={`${t.eventId}-${t.task.id}`}
-            className="flex items-center gap-2 rounded-xl bg-[#fafcf7] dark:bg-slate-800/40 border border-[#d7e2c7] dark:border-slate-700 px-3 py-2.5 min-w-0"
-          >
-            <span className="flex-1 min-w-0">
-              <span className="block text-sm font-bold text-[#5e5e61] dark:text-slate-400 truncate line-through">
-                {t.task.title}
-              </span>
-              <span className="block text-xs text-[#5e5e61] dark:text-slate-400 truncate">
-                <span className="whitespace-nowrap">
-                  {t.deadlineDate.getMonth() + 1}月{t.deadlineDate.getDate()}日まで
-                </span>
-                <span className="whitespace-nowrap">・{t.eventTitle}</span>
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => procedureReminderService.restoreTarget(t)}
-              className="shrink-0 text-xs font-bold text-[#08482d] dark:text-emerald-300 hover:underline whitespace-nowrap px-1 py-1"
-            >
-              戻す
-            </button>
-          </div>
-        ))}
-      </CollapsedGroup>
     </div>
   );
 }
