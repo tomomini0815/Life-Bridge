@@ -29,7 +29,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={isWhite ? "rgba(255,255,255,0.2)" : "#dae7c7"}
+          stroke={isWhite ? "rgba(255,255,255,0.2)" : "#b9d19b"}
           strokeWidth={strokeWidth}
         />
         <circle

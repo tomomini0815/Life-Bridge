@@ -142,7 +142,10 @@ export function EventDashboard({
 
         {/* Tinted Soft-Mint & Warm-Ochre Stats Strip (Always 3 columns even on mobile) */}
         <div className="grid grid-cols-3 divide-x divide-[#c8d8b4] dark:divide-slate-800 border-t border-[#c8d8b4] dark:border-slate-800">
-          <div className="px-2.5 sm:px-4 py-2.5 sm:py-3 flex items-center gap-3 bg-[#dce9cc] dark:bg-emerald-950/35">
+          <div className="px-2.5 sm:px-4 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-3 bg-[#dce9cc] dark:bg-emerald-950/35">
+            <div className="shrink-0 sm:hidden">
+              <ProgressRing progress={progress} size={44} strokeWidth={4.5} />
+            </div>
             <div className="hidden sm:block shrink-0">
               <ProgressRing progress={progress} size={52} strokeWidth={5} />
             </div>
@@ -151,9 +154,6 @@ export function EventDashboard({
                 進捗
               </p>
               <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg sm:text-xl font-bold text-[#08482d] dark:text-emerald-300 tracking-[-0.02em] sm:hidden">
-                  {Math.round(progress)}%
-                </span>
                 <span className="hidden sm:inline text-xl font-bold text-[#101410] dark:text-slate-100 tracking-[-0.02em]">
                   {completedCount}
                 </span>
