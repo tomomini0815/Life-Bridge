@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { LifeEvent } from '@/types/lifeEvent';
-import { TaskItem } from './TaskItem';
+import { ProcedureTaskList } from './ProcedureTaskList';
 import { ProgressRing } from './ProgressRing';
 import { CompleteAllCheckbox } from './CompleteAllButton';
 import { cn } from '@/lib/utils';
@@ -318,39 +318,15 @@ export function EventDashboard({
       </div>
 
       {/* Required Procedures: 2-Column Grid (List View) / Single-Column Timeline */}
-      <div
-        className={cn(
-          'transition-all duration-300',
-          view === 'list'
-            ? 'grid grid-cols-1 md:grid-cols-2 gap-3 items-start'
-            : 'space-y-3 pl-[18px] md:pl-20 ml-[3px] md:ml-2 border-l-2 border-dotted border-[#08482d]/50 dark:border-emerald-400/45 pb-4'
-        )}
-      >
-        {filteredTasks.map((task) => (
-          <div
-            key={task.id}
-            className={cn(
-              'relative',
-              view === 'timeline' &&
-                "after:absolute after:-left-[25px] md:after:-left-[87px] after:top-6 after:w-3 after:h-3 after:rounded-full after:bg-[#08482d] after:ring-4 after:ring-[#f5f8ef] dark:after:ring-slate-950 after:content-['']"
-            )}
-          >
-            {view === 'timeline' && task.deadline && (
-              <div className="mb-1.5 text-[11px] font-semibold text-[#08482d] dark:text-emerald-300">
-                {task.deadline}
-              </div>
-            )}
-            <TaskItem
-              task={task}
-              onToggle={onToggleTask}
-              onToggleUrgent={onToggleUrgentTask}
-              isUserUrgent={userUrgentTaskIds.includes(task.id)}
-              eventColor={event.color}
-              highlighted={task.id === highlightTaskId}
-            />
-          </div>
-        ))}
-      </div>
+      <ProcedureTaskList
+        view={view}
+        tasks={filteredTasks}
+        onToggleTask={onToggleTask}
+        onToggleUrgentTask={onToggleUrgentTask}
+        userUrgentTaskIds={userUrgentTaskIds}
+        eventColor={event.color}
+        highlightTaskId={highlightTaskId}
+      />
 
       {filteredTasks.length === 0 && (
         <div className="text-center py-14 bg-white dark:bg-slate-900 rounded-[22px] border border-dashed border-[#d7e2c7]">

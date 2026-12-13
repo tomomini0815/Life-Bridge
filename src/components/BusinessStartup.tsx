@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { LifeEvent } from '@/types/lifeEvent';
-import { TaskItem } from './TaskItem';
+import { ProcedureTaskList } from './ProcedureTaskList';
 import { ProgressRing } from './ProgressRing';
 import { CompleteAllCheckbox } from './CompleteAllButton';
 import { cn } from '@/lib/utils';
@@ -315,25 +315,19 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
 
                     {filterViewControls}
 
-                    {/* Task List */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-                        {filteredTasks.map((task, index) => (
-                            <div
-                                key={task.id}
-                                className="animate-slide-up opacity-0"
-                                style={{ animationDelay: `${index * 0.05}s`, animationFillMode: 'forwards' }}
-                            >
-                                <TaskItem
-                                    task={task}
-                                    onToggle={onToggleTask}
-                                    onToggleUrgent={onToggleUrgentTask}
-                                    isUserUrgent={userUrgentTaskIds.includes(task.id)}
-                                    eventColor={event.color}
-                                    highlighted={task.id === highlightTaskId}
-                                />
-                            </div>
-                        ))}
-                    </div>
+                    {/* Task List: grid （一覧） / timeline rail （時系列）, shared with EventDashboard */}
+                    <ProcedureTaskList
+                        view={view}
+                        tasks={filteredTasks}
+                        onToggleTask={onToggleTask}
+                        onToggleUrgentTask={onToggleUrgentTask}
+                        userUrgentTaskIds={userUrgentTaskIds}
+                        eventColor={event.color}
+                        highlightTaskId={highlightTaskId}
+                        listClassName="grid grid-cols-1 md:grid-cols-2 gap-4 items-start"
+                        itemClassName="animate-slide-up opacity-0"
+                        itemStyle={(index) => ({ animationDelay: `${index * 0.05}s`, animationFillMode: 'forwards' })}
+                    />
 
                     {filteredTasks.length === 0 && (
                         <div className="text-center py-16 glass-light rounded-3xl border-2 border-dashed border-border/50">
@@ -352,25 +346,19 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
 
                     {filterViewControls}
 
-                    {/* Task List */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-                        {filteredTasks.map((task, index) => (
-                            <div
-                                key={task.id}
-                                className="animate-slide-up opacity-0"
-                                style={{ animationDelay: `${index * 0.05}s`, animationFillMode: 'forwards' }}
-                            >
-                                <TaskItem
-                                    task={task}
-                                    onToggle={onToggleTask}
-                                    onToggleUrgent={onToggleUrgentTask}
-                                    isUserUrgent={userUrgentTaskIds.includes(task.id)}
-                                    eventColor={event.color}
-                                    highlighted={task.id === highlightTaskId}
-                                />
-                            </div>
-                        ))}
-                    </div>
+                    {/* Task List: grid （一覧） / timeline rail （時系列）, shared with EventDashboard */}
+                    <ProcedureTaskList
+                        view={view}
+                        tasks={filteredTasks}
+                        onToggleTask={onToggleTask}
+                        onToggleUrgentTask={onToggleUrgentTask}
+                        userUrgentTaskIds={userUrgentTaskIds}
+                        eventColor={event.color}
+                        highlightTaskId={highlightTaskId}
+                        listClassName="grid grid-cols-1 md:grid-cols-2 gap-4 items-start"
+                        itemClassName="animate-slide-up opacity-0"
+                        itemStyle={(index) => ({ animationDelay: `${index * 0.05}s`, animationFillMode: 'forwards' })}
+                    />
 
                     {filteredTasks.length === 0 && (
                         <div className="text-center py-16 glass-light rounded-3xl border-2 border-dashed border-border/50">
