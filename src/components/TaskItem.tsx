@@ -101,29 +101,45 @@ export function TaskItem({
                 {task.title}
               </h4>
 
-              <div className="flex items-center gap-1 shrink-0">
+              {/* Star and chevron get separate 40px tap targets
+                  with clear space between them, so they are not
+                  mis-tapped for each other. Negative vertical
+                  margin keeps the card header height unchanged. */}
+              <div className="flex items-center gap-2 shrink-0 -my-2 -mr-1.5">
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleUrgent(task.id);
                   }}
+                  aria-label={isUrgent ? '要対応から外す' : '要対応に追加'}
                   className={cn(
-                    'p-1.5 rounded-full transition-colors',
+                    'w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[#f6ecd8] dark:hover:bg-slate-800',
                     isUrgent
                       ? 'text-[#b87a2b] dark:text-amber-400'
-                      : 'text-[#d7e2c7] hover:text-[#5e5e61]'
+                      : 'text-[#c3d4ab] hover:text-[#5e5e61]'
                   )}
                   title={isUrgent ? '要対応タスク' : '要対応に追加'}
                 >
-                  <Star className={cn('w-4 h-4', isUrgent && 'fill-current')} />
+                  <Star className={cn('w-[18px] h-[18px]', isUrgent && 'fill-current')} />
                 </button>
-                <ChevronDown
-                  className={cn(
-                    'w-4 h-4 text-[#5e5e61] transition-transform duration-200',
-                    isExpanded && 'rotate-180'
-                  )}
-                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsExpanded(!isExpanded);
+                  }}
+                  aria-expanded={isExpanded}
+                  aria-label={isExpanded ? '詳細を閉じる' : '詳細を開く'}
+                  className="w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[#edf3e3] dark:hover:bg-slate-800"
+                >
+                  <ChevronDown
+                    className={cn(
+                      'w-6 h-6 text-[#5e5e61] dark:text-slate-400 transition-transform duration-200',
+                      isExpanded && 'rotate-180'
+                    )}
+                  />
+                </button>
               </div>
             </div>
 

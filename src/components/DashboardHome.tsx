@@ -147,14 +147,28 @@ export function DashboardHome({
   };
 
   const visibleRecommendations = recommendations.filter((rec) => {
-    if (!rec.category) return true;
-    return menuVisibility[rec.category] !== false;
+    if (rec.category && menuVisibility[rec.category] === false) return false;
+    // A recommendation whose checklist task is already done
+    // should not stay on the home screen.
+    if (
+      rec.eventId &&
+      rec.taskId &&
+      (completedTasks[rec.eventId] || []).includes(rec.taskId)
+    ) {
+      return false;
+    }
+    return true;
   });
 
   const allEvents = visibleLifeEvents.map((event) => {
     const completed = completedTasks[event.id] || [];
     const total = event.tasks.length;
-    const progress = total > 0 ? (completed.length / total) * 100 : 0;
+    // Count only ids that still exist in the catalog, so stale
+    // ids can never push an event past 100%.
+    const completedCount = event.tasks.filter((t) =>
+      completed.includes(t.id)
+    ).length;
+    const progress = total > 0 ? (completedCount / total) * 100 : 0;
     const totalBenefits = event.tasks
       .filter((t) => t.benefitAmount)
       .reduce((sum, t) => sum + (t.benefitAmount || 0), 0);
@@ -174,14 +188,19 @@ export function DashboardHome({
 
     return {
       ...event,
-      completed: completed.length,
+      completed: completedCount,
       total,
       progress,
+      isComplete: total > 0 && completedCount === total,
       totalBenefits,
       claimedBenefits,
       urgentTasks,
     };
   });
+
+  // Fully completed events leave the home progress list
+  // (they remain reachable from the sidebar/menu).
+  const progressEvents = allEvents.filter((e) => !e.isComplete);
 
   const totalCompleted = allEvents.reduce((sum, e) => sum + e.completed, 0);
   const totalTasks = allEvents.reduce((sum, e) => sum + e.total, 0);
@@ -195,9 +214,9 @@ export function DashboardHome({
 
   // Next Best Action recommendation for frictionless UX
   const nextRecommendedEvent =
-    allEvents.find((e) => e.completed > 0 && e.completed < e.total) ||
-    allEvents.find((e) => priorityEvents.includes(e.id) && e.completed < e.total) ||
-    allEvents[0];
+    progressEvents.find((e) => e.completed > 0) ||
+    progressEvents.find((e) => priorityEvents.includes(e.id)) ||
+    progressEvents[0];
 
   return (
     <div className="space-y-4 animate-fade-in max-w-none mx-auto pb-6">
@@ -764,7 +783,7 @@ export function DashboardHome({
                   ライフイベント別進捗
                 </h2>
               </div>
-              {visibleLifeEvents.length > 6 ? (
+              {progressEvents.length > 6 ? (
                 <button
                   type="button"
                   onClick={() => setShowAllEvents((prev) => !prev)}
@@ -777,21 +796,31 @@ export function DashboardHome({
                     </>
                   ) : (
                     <>
-                      すべて見る（全{visibleLifeEvents.length}件）
+                      すべて見る（全{progressEvents.length}件）
                       <ChevronDown className="w-3.5 h-3.5" />
                     </>
                   )}
                 </button>
-              ) : (
+              ) : progressEvents.length > 0 ? (
                 <span className="text-xs text-[#5e5e61] dark:text-slate-400">
                   選択して詳細へ
                 </span>
-              )}
+              ) : null}
             </div>
 
+            {progressEvents.length === 0 ? (
+              <div className="rounded-[18px] bg-[#edf3e3]/80 dark:bg-slate-900/70 border border-[#d7e2c7] dark:border-slate-800 px-4 py-5 text-center">
+                <p className="text-sm font-bold text-[#08482d] dark:text-emerald-300">
+                  すべてのライフイベントが完了しています
+                </p>
+                <p className="text-xs text-[#5e5e61] dark:text-slate-400 mt-1">
+                  完了したイベントはメニューからいつでも開けます。
+                </p>
+              </div>
+            ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-2.5 sm:gap-3">
-              {(showAllEvents ? visibleLifeEvents : visibleLifeEvents.slice(0, 6)).map((event) => {
-                const stats = allEvents.find((e) => e.id === event.id)!;
+              {(showAllEvents ? progressEvents : progressEvents.slice(0, 6)).map((event) => {
+                const stats = event;
                 const thumb = eventImageMap[event.id];
 
                 return (
@@ -850,6 +879,7 @@ export function DashboardHome({
                 );
               })}
             </div>
+            )}
           </section>
 
           {/* Daily Tips (2-col on mobile as well) */}
