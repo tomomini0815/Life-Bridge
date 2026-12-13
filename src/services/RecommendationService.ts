@@ -75,7 +75,7 @@ function getAdvancedRecommendations(profile: UserProfile, recommendations: Recom
             description: '複式簿記・貸借対照表等の添付・期限内申告に加え、e-Taxによる送信または優良な電子帳簿保存等の要件を満たすと、最大65万円の所得控除が受けられます（現金給付ではなく、要件により55万円・10万円となります）。青色申告承認申請書は原則としてその年の3月15日まで（1月16日以降の開業は開業日から2ヶ月以内）に提出が必要です。',
             type: 'procedure',
             urgency: 'medium',
-            link: 'https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/shinkoku/annai/1095.htm',
+            link: 'https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/shinkoku/annai/09.htm',
             actionLabel: '国税庁HPへ',
             category: 'startup'
         });

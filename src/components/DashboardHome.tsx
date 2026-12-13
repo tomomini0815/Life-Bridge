@@ -445,6 +445,8 @@ export function DashboardHome({
                           onNavigate('settings');
                         } else if (rec.link?.includes('benefits')) {
                           onNavigate('simulator');
+                        } else if (rec.link?.includes('startup')) {
+                          onSelectEvent('startup' as LifeEventType);
                         } else if (rec.link) {
                           window.open(rec.link, '_blank');
                         }
@@ -534,6 +536,8 @@ export function DashboardHome({
                               onNavigate('settings');
                             } else if (rec.link?.includes('benefits')) {
                               onNavigate('simulator');
+                            } else if (rec.link?.includes('startup')) {
+                              onSelectEvent('startup' as LifeEventType);
                             } else if (rec.link) {
                               window.open(rec.link, '_blank');
                             }

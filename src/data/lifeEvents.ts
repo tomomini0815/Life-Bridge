@@ -274,7 +274,7 @@ export const movingTasks: Task[] = [
     isOnline: true,
     completed: false,
     priority: 'high',
-    officialUrl: 'https://welcometown.post.japanpost.jp/etn/',
+    officialUrl: 'https://lp.jpetn.pf.japanpost.jp/guide/',
   },
   {
     id: 'moving-4',
@@ -674,7 +674,7 @@ export const startupTasks: Task[] = [
     benefitAmount: 4000000,
     completed: false,
     priority: 'high',
-    officialUrl: 'https://www.tokyo-kosha.or.jp/support/josei/setsubi/sogyokassei.html',
+    officialUrl: 'https://startup-station.jp/m2/services/sogyokassei/',
   },
   {
     id: 'startup-20',
