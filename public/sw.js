@@ -67,7 +67,7 @@ self.addEventListener('push', (event) => {
   // src/services/procedureDeepLink.ts.)
   let taskId = null;
   if (!tag.startsWith('sub-') && !tag.startsWith('lifebridge')) {
-    const m = /^(.+?)(?:-\d+d|-catchup)$/.exec(tag);
+    const m = /^(.+?)(?:-\d+d|-catchup|-overdue3|-snooze)$/.exec(tag);
     if (m) taskId = m[1];
   }
   let url = data.url || '/dashboard';

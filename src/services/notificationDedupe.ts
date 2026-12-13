@@ -112,7 +112,10 @@ export function procedureDedupeKey(
   eventId: string | undefined,
   taskId: string,
   deadlineDate: string,
-  daysBefore: number | 'catchup'
+  // 'overdue3' = the single re-notification 3 days past the
+  // deadline; `snooze:<until>` = snooze-end re-notification
+  // (distinct per snooze period, so re-snoozing can fire again).
+  daysBefore: number | 'catchup' | 'overdue3' | `snooze:${string}`
 ): string {
   return `task:${eventId ?? ''}:${taskId}:${deadlineDate}:${daysBefore}`;
 }

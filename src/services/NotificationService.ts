@@ -97,6 +97,9 @@ export class NotificationService {
     if (r.id.endsWith('-catchup')) {
       return procedureDedupeKey(r.eventId, r.targetId, r.deadlineDate, 'catchup');
     }
+    if (r.id.endsWith('-overdue3')) {
+      return procedureDedupeKey(r.eventId, r.targetId, r.deadlineDate, 'overdue3');
+    }
     const m = /-(\d+)d$/.exec(r.id);
     const daysBefore = r.daysBefore ?? (m ? parseInt(m[1]) : null);
     if (daysBefore === null) return null;
@@ -291,7 +294,8 @@ export class NotificationService {
     task: Task,
     eventId: string,
     deadlineDate: Date,
-    eventTitle?: string
+    eventTitle?: string,
+    meta: { snoozeUntil?: string } = {}
   ): void {
     if (!task.deadline || isNaN(deadlineDate.getTime())) return;
 
@@ -302,7 +306,9 @@ export class NotificationService {
     // source of truth, not the in-memory list (which sync
     // removes/recreates).
     const deadlineDateStr = deadlineDate.toISOString().slice(0, 10);
-    const alreadySent = (daysBefore: number | 'catchup') =>
+    const alreadySent = (
+      daysBefore: number | 'catchup' | 'overdue3' | `snooze:${string}`
+    ) =>
       hasNotificationKey(
         localStorage,
         procedureDedupeKey(eventId, task.id, deadlineDateStr, daysBefore)
@@ -313,8 +319,81 @@ export class NotificationService {
 
     const now = new Date();
     const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    // Deadline already passed: do not nag about stale procedures.
+    const atNotificationTime = (date: Date): Date => {
+      const d = new Date(date);
+      if (this.settings.notificationTime?.includes(':')) {
+        const [hours, minutes] = this.settings.notificationTime.split(':');
+        d.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+      } else {
+        d.setHours(9, 0, 0, 0);
+      }
+      return d;
+    };
+    const pushReminder = (
+      id: string,
+      fireTime: number,
+      dedupeKind: 'overdue3' | `snooze:${string}`
+    ) => {
+      this.scheduledReminders.push({
+        id,
+        type: 'task',
+        targetId: task.id,
+        title: task.title,
+        deadline: task.deadline!,
+        deadlineDate: deadlineDateStr,
+        reminderDate: new Date(fireTime),
+        eventId,
+        eventTitle,
+        sent: alreadySent(dedupeKind),
+        dedupeKey: procedureDedupeKey(
+          eventId,
+          task.id,
+          deadlineDateStr,
+          dedupeKind
+        ),
+      });
+    };
+
+    // Snoozed: silent until the snooze ends, then exactly one
+    // re-notification (dedupe key carries the snooze end date,
+    // so a later re-snooze can fire again, this one cannot).
+    if (meta.snoozeUntil) {
+      const until = new Date(`${meta.snoozeUntil}T00:00:00`);
+      if (!isNaN(until.getTime())) {
+        const fire = atNotificationTime(until).getTime();
+        pushReminder(
+          `${task.id}-snooze`,
+          fire > now.getTime() ? fire : now.getTime() + 5000,
+          `snooze:${meta.snoozeUntil}`
+        );
+        this.saveReminders();
+        return;
+      }
+    }
+
+    // Deadline already passed (long-overdue policy): one
+    // re-notification 3 days after the deadline, catch-up while
+    // still within a week, silence after that.
     if (deadlineDate < todayStart) {
+      const daysPast = Math.round(
+        (todayStart.getTime() -
+          new Date(
+            deadlineDate.getFullYear(),
+            deadlineDate.getMonth(),
+            deadlineDate.getDate()
+          ).getTime()) /
+          86400000
+      );
+      if (daysPast <= 7 && !alreadySent('overdue3')) {
+        const renotify = new Date(deadlineDate);
+        renotify.setDate(renotify.getDate() + 3);
+        const fire = atNotificationTime(renotify).getTime();
+        pushReminder(
+          `${task.id}-overdue3`,
+          fire > now.getTime() ? fire : now.getTime() + 5000,
+          'overdue3'
+        );
+      }
       this.saveReminders();
       return;
     }
@@ -577,7 +656,13 @@ export class NotificationService {
           )
         : null;
       const when =
-        daysLeft === null ? '' : daysLeft <= 0 ? '（本日が期限です）' : `（あと${daysLeft}日）`;
+        daysLeft === null
+          ? ''
+          : daysLeft < 0
+            ? `（期限から${-daysLeft}日過ぎています。まだ手続きできる場合があります）`
+            : daysLeft === 0
+              ? '（本日が期限です）'
+              : `（あと${daysLeft}日）`;
       body = `「${reminder.title}」の期限は${dateLabel}です${when}${
         reminder.eventTitle ? `\n${reminder.eventTitle}の手続き` : ''
       }`;

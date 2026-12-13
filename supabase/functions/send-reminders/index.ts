@@ -184,7 +184,18 @@ Deno.serve(async (req: Request) => {
     for (const target of targets ?? []) {
       const daysList: number[] = target.reminder_days ?? [1, 3, 7];
       for (const daysBefore of daysList) {
-        if (addDays(today, daysBefore) !== target.deadline_date) continue;
+        // Negative days_before = after-deadline re-notification
+        // (long-overdue policy): -3 is the single reminder 3 days
+        // past the deadline; other negatives encode a snooze end
+        // (deadline - snoozeUntil). Fire on the day, with a
+        // 4-day catch-up window if the app/server was away; the
+        // send log dedupes so it still fires only once.
+        const fireDate = addDays(target.deadline_date, -daysBefore);
+        const due =
+          daysBefore >= 0
+            ? fireDate === today
+            : today >= fireDate && today <= addDays(fireDate, 4);
+        if (!due) continue;
 
         const { error: logError } = await supabase
           .from("procedure_push_send_log")
@@ -201,7 +212,13 @@ Deno.serve(async (req: Request) => {
         }
 
         const when =
-          daysBefore === 0 ? "本日が期限です" : `あと${daysBefore}日です`;
+          daysBefore === -3
+            ? "期限から3日過ぎています。まだ手続きできる場合があります"
+            : daysBefore < 0
+              ? "期限を過ぎています。まだ手続きできる場合があります"
+              : daysBefore === 0
+                ? "本日が期限です"
+                : `あと${daysBefore}日です`;
         const payload = JSON.stringify({
           title: "手続きの期限リマインダー",
           body: `「${target.title}」の期限は${target.deadline_date}です（${when}）${
@@ -209,7 +226,12 @@ Deno.serve(async (req: Request) => {
           }`,
           // Same tag as the in-app local notification, so the OS
           // replaces rather than duplicates while the app is open.
-          tag: `${target.task_id}-${daysBefore}d`,
+          tag:
+            daysBefore === -3
+              ? `${target.task_id}-overdue3`
+              : daysBefore < 0
+                ? `${target.task_id}-snooze`
+                : `${target.task_id}-${daysBefore}d`,
           // Deep link: tapping opens this task's checklist.
           // (sw.js also derives it from the tag, so older
           // deployments of this function still deep-link.)

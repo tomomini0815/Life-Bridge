@@ -41,7 +41,7 @@ export function eventIdForTask(taskId: string): LifeEventType | null {
  */
 export function taskIdFromNotificationTag(tag: string | undefined): string | null {
   if (!tag || tag.startsWith('sub-') || tag.startsWith('lifebridge')) return null;
-  const m = /^(.+?)(?:-\d+d|-catchup)$/.exec(tag);
+  const m = /^(.+?)(?:-\d+d|-catchup|-overdue3|-snooze)$/.exec(tag);
   return m ? m[1] : null;
 }
 

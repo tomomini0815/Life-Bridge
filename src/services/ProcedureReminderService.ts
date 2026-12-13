@@ -3,6 +3,16 @@ import { LifeEventType, Task } from '@/types/lifeEvent';
 import { supabase } from '@/lib/supabase';
 import { notificationService } from './NotificationService';
 import { profileService } from './ProfileService';
+import {
+  OverdueTier,
+  overdueTier,
+  tierRank,
+  isSnoozed,
+  snoozeUntilStr,
+  toDateStr,
+  daysUntil,
+  OVERDUE_RENOTIFY_AFTER_DAYS,
+} from './overduePolicy';
 
 // Procedure （手続き） reminders.
 //
@@ -47,6 +57,7 @@ export const PROCEDURE_EVENTS: ProcedureEventConfig[] = [
 ];
 
 const ANCHOR_KEY_PREFIX = 'lifebridge_event_anchor_dates_';
+const OVERDUE_KEY_PREFIX = 'lifebridge_procedure_overdue_state_';
 export const PROCEDURE_CHANGED_EVENT = 'procedure-reminders-changed';
 
 export interface ProcedureTarget {
@@ -54,6 +65,27 @@ export interface ProcedureTarget {
   eventTitle: string;
   task: Task;
   deadlineDate: Date;
+  /** Long-overdue policy tier (see overduePolicy.ts) */
+  tier: OverdueTier;
+  /** Snooze end date (YYYY-MM-DD) while snoozed, else undefined */
+  snoozeUntil?: string;
+  /** 「対応しない」 — closed without completing */
+  dismissed?: boolean;
+}
+
+/** Persisted per-item overdue state, keyed event:task:deadline. */
+interface OverdueState {
+  dismissed: Record<string, true>;
+  snoozedUntil: Record<string, string>;
+  cleanupPromptDismissedForCount?: number;
+}
+
+export function overdueKey(
+  eventId: string,
+  taskId: string,
+  deadlineDate: Date
+): string {
+  return `${eventId}:${taskId}:${toDateStr(deadlineDate)}`;
 }
 
 function addDays(date: Date, days: number): Date {
@@ -200,6 +232,79 @@ class ProcedureReminderService {
     this.sync();
   }
 
+  private overdueKey(): string {
+    return `${OVERDUE_KEY_PREFIX}${this.userId ?? 'guest'}`;
+  }
+
+  getOverdueState(): OverdueState {
+    try {
+      const stored = localStorage.getItem(this.overdueKey());
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return {
+          dismissed: parsed.dismissed ?? {},
+          snoozedUntil: parsed.snoozedUntil ?? {},
+          cleanupPromptDismissedForCount:
+            parsed.cleanupPromptDismissedForCount,
+        };
+      }
+    } catch {
+      // fall through to empty state
+    }
+    return { dismissed: {}, snoozedUntil: {} };
+  }
+
+  private saveOverdueState(state: OverdueState): void {
+    try {
+      localStorage.setItem(this.overdueKey(), JSON.stringify(state));
+    } catch (e) {
+      console.warn('Failed to save overdue state:', e);
+    }
+    this.sync();
+  }
+
+  /** 「対応しない」: close without completing; stops reminders. */
+  dismissTarget(target: ProcedureTarget): void {
+    const state = this.getOverdueState();
+    state.dismissed[
+      overdueKey(target.eventId, target.task.id, target.deadlineDate)
+    ] = true;
+    this.saveOverdueState(state);
+  }
+
+  restoreTarget(target: ProcedureTarget): void {
+    const state = this.getOverdueState();
+    delete state.dismissed[
+      overdueKey(target.eventId, target.task.id, target.deadlineDate)
+    ];
+    this.saveOverdueState(state);
+  }
+
+  /** スヌーズ: hide from home, re-notify once in 7 days. */
+  snoozeTarget(target: ProcedureTarget): string {
+    const state = this.getOverdueState();
+    const until = snoozeUntilStr();
+    state.snoozedUntil[
+      overdueKey(target.eventId, target.task.id, target.deadlineDate)
+    ] = until;
+    this.saveOverdueState(state);
+    return until;
+  }
+
+  clearSnooze(target: ProcedureTarget): void {
+    const state = this.getOverdueState();
+    delete state.snoozedUntil[
+      overdueKey(target.eventId, target.task.id, target.deadlineDate)
+    ];
+    this.saveOverdueState(state);
+  }
+
+  dismissCleanupPrompt(longCount: number): void {
+    const state = this.getOverdueState();
+    state.cleanupPromptDismissedForCount = longCount;
+    this.saveOverdueState(state);
+  }
+
   private getCompletedTaskIds(): Record<string, string[]> {
     if (!this.userId) return {};
     try {
@@ -212,10 +317,17 @@ class ProcedureReminderService {
     }
   }
 
-  /** Incomplete, anchored, computable procedure tasks with deadlines. */
-  getTargets(): ProcedureTarget[] {
+  /**
+   * Incomplete, anchored, computable procedure tasks with
+   * deadlines, ordered by overdue-policy priority (upcoming,
+   * recent overdue, mid, long; snoozed after non-snoozed within
+   * a tier). Dismissed （対応しない） items are excluded unless
+   * includeDismissed (for the restore list in settings).
+   */
+  getTargets(includeDismissed = false): ProcedureTarget[] {
     const anchors = this.getAnchors();
     const completed = this.getCompletedTaskIds();
+    const overdue = this.getOverdueState();
     const targets: ProcedureTarget[] = [];
     for (const { eventId } of PROCEDURE_EVENTS) {
       const anchorStr = anchors[eventId];
@@ -229,12 +341,31 @@ class ProcedureReminderService {
         if (!task.deadline || done.has(task.id)) continue;
         const deadlineDate = computeDeadline(task.deadline, anchor);
         if (!deadlineDate) continue;
-        targets.push({ eventId, eventTitle: event.title, task, deadlineDate });
+        const key = overdueKey(eventId, task.id, deadlineDate);
+        const dismissed = !!overdue.dismissed[key];
+        if (dismissed && !includeDismissed) continue;
+        const snoozeUntil = overdue.snoozedUntil[key];
+        targets.push({
+          eventId,
+          eventTitle: event.title,
+          task,
+          deadlineDate,
+          tier: overdueTier(deadlineDate),
+          // Raw value: an expired snooze still owes one
+          // re-notification; UI checks isSnoozed() for display.
+          snoozeUntil,
+          dismissed,
+        });
       }
     }
-    return targets.sort(
-      (a, b) => a.deadlineDate.getTime() - b.deadlineDate.getTime()
-    );
+    return targets.sort((a, b) => {
+      const rank = tierRank(a.tier) - tierRank(b.tier);
+      if (rank !== 0) return rank;
+      const snooze =
+        Number(isSnoozed(a.snoozeUntil)) - Number(isSnoozed(b.snoozeUntil));
+      if (snooze !== 0) return snooze;
+      return a.deadlineDate.getTime() - b.deadlineDate.getTime();
+    });
   }
 
   /**
@@ -258,7 +389,8 @@ class ProcedureReminderService {
         target.task,
         target.eventId,
         target.deadlineDate,
-        target.eventTitle
+        target.eventTitle,
+        { snoozeUntil: target.snoozeUntil }
       );
     }
     if (typeof window !== 'undefined') {
@@ -281,16 +413,40 @@ class ProcedureReminderService {
         .delete()
         .eq('user_id', this.userId);
       if (deleteError) return; // table not deployed yet
-      if (targets.length === 0) return;
+      // Only targets that can still notify go to the server:
+      // upcoming (normal timings), recent overdue (one
+      // re-notification at deadline+3, encoded as days_before
+      // -3), and snoozed items (encoded as the negative offset
+      // deadline - snoozeUntil). Mid/long overdue and dismissed
+      // items stay silent, so they are not mirrored.
+      const pushTargets = targets
+        .map((t) => {
+          let reminderDays: number[] | null = null;
+          if (t.snoozeUntil) {
+            reminderDays = [
+              daysUntil(
+                t.deadlineDate,
+                new Date(`${t.snoozeUntil}T00:00:00`)
+              ),
+            ];
+          } else if (t.tier === 'upcoming') {
+            reminderDays = settings.daysBeforeDeadline;
+          } else if (t.tier === 'recent') {
+            reminderDays = [-OVERDUE_RENOTIFY_AFTER_DAYS];
+          }
+          return reminderDays ? { t, reminderDays } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+      if (pushTargets.length === 0) return;
       await supabase.from('procedure_reminder_targets').insert(
-        targets.map((t) => ({
+        pushTargets.map(({ t, reminderDays }) => ({
           user_id: this.userId,
           event_id: t.eventId,
           event_title: t.eventTitle,
           task_id: t.task.id,
           title: t.task.title,
-          deadline_date: t.deadlineDate.toISOString().slice(0, 10),
-          reminder_days: settings.daysBeforeDeadline,
+          deadline_date: toDateStr(t.deadlineDate),
+          reminder_days: reminderDays,
           updated_at: new Date().toISOString(),
         }))
       );
