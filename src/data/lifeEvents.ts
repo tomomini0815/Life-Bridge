@@ -1103,6 +1103,7 @@ export const financeTasks: Task[] = [
 export const inheritanceTasks: Task[] = [
   {
     id: 'inheritance-7',
+    groupId: 'immediate',
     title: '死亡届の提出・火葬許可の取得',
     description: '死亡の事実を知った日から7日以内に、死亡地・本籍地・届出人の所在地のいずれかの市区町村へ死亡届を提出します。受理されると火葬許可証が交付されます（葬儀社が届出を代行することが多いです）。',
     category: 'government',
@@ -1118,6 +1119,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-8',
+    groupId: 'immediate',
     title: '世帯主変更届の提出',
     description: '亡くなった方が世帯主で、世帯に残る方が2人以上いる場合、新しい世帯主を届け出ます。残る方が1人だけの場合は届出不要です。',
     category: 'government',
@@ -1132,6 +1134,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-9',
+    groupId: 'immediate',
     title: '健康保険・介護保険の資格喪失届と保険証返却',
     description: '国民健康保険・後期高齢者医療・介護保険は市区町村へ資格喪失を届け出て、資格確認書・介護保険被保険者証等を返却します（自治体により死亡届と連動し別途届出が不要な場合あり）。会社の健康保険は勤め先へ速やかに返却してください。保険料の精算（還付）案内が後日届く場合があります。',
     category: 'government',
@@ -1146,6 +1149,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-10',
+    groupId: 'immediate',
     title: '遺族年金・未支給年金の請求',
     description: '年金を受けていた方が亡くなった場合、亡くなった月分までの未支給年金は生計を同じくしていた遺族が請求できます。要件を満たす遺族には遺族基礎年金・遺族厚生年金も支給されます。遅れると年金の過払い返還が必要になるため早めに年金事務所へ相談してください（マイナンバー収録済みの方は年金受給権者死亡届を省略できる場合があります）。',
     category: 'benefit',
@@ -1162,6 +1166,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-11',
+    groupId: 'immediate',
     title: '埋葬料・葬祭費の申請',
     description: '申請しないと受け取れません。会社の健康保険（協会けんぽ等）は埋葬料5万円（生計を維持されていた方へ。いない場合は埋葬を行った方へ5万円上限の実費＝埋葬費、被扶養者の死亡は家族埋葬料5万円）。国民健康保険・後期高齢者医療は葬祭費で、金額は市区町村・広域連合の条例により異なります。表示金額は健康保険の埋葬料です。',
     category: 'benefit',
@@ -1179,6 +1184,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-17',
+    groupId: 'immediate',
     title: '高額療養費の還付請求',
     description: '亡くなる前の入院・治療で1か月の自己負担が上限を超えていた場合、超えた分は高額療養費として相続人が請求できます。支給申請のお知らせが届いていなくても保険者に照会できます。限度額適用認定証を使い窓口で上限までしか払っていない場合は還付はありません。',
     category: 'benefit',
@@ -1194,6 +1200,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-12',
+    groupId: 'immediate',
     title: '預貯金口座の凍結対応・仮払い制度の確認',
     description: '金融機関が死亡を把握すると口座の払戻し等が制限されます。遺産分割前でも、各相続人は口座ごとに「死亡時の残高×1/3×自分の法定相続分」まで（同じ金融機関で上限150万円）を単独で払い戻せる制度があり、葬儀費用や当面の生活費に充てられます。払い戻した分は遺産の一部を取得したものとして扱われます。',
     category: 'private',
@@ -1209,6 +1216,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-16',
+    groupId: 'immediate',
     title: '生命保険金・共済金の請求',
     description: '保険証券や保険会社からの郵便物を確認し、加入していた生命保険・共済の保険金を請求します。請求しないと支払われません。受取人が亡くなった方本人の場合は相続財産として扱われます。',
     category: 'benefit',
@@ -1224,6 +1232,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-13',
+    groupId: 'immediate',
     title: 'クレジットカード・サブスク・携帯電話等の解約',
     description: '亡くなった方名義のクレジットカード、サブスクリプション、携帯電話、公共料金等の契約を解約・名義変更します。放置すると引き落としが続きます。',
     category: 'private',
@@ -1239,6 +1248,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-1',
+    groupId: 'inheritance',
     title: '相続人の確認',
     description: '法定相続人を戸籍謄本で確認します。被相続人の出生から死亡までの連続した戸籍が必要です。',
     category: 'government',
@@ -1254,6 +1264,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-2',
+    groupId: 'inheritance',
     title: '遺言書の有無の確認',
     description: '公正証書遺言は公証役場で検索可能です。自筆証書遺言は原則、家庭裁判所での検認が必要です（法務局の自筆証書遺言書保管制度を利用した場合は検認不要）。',
     category: 'private',
@@ -1269,6 +1280,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-3',
+    groupId: 'inheritance',
     title: '相続財産の調査',
     description: '不動産、預貯金、有価証券、負債など、被相続人の全財産を調査・一覧化します。',
     category: 'private',
@@ -1283,6 +1295,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-14',
+    groupId: 'inheritance',
     title: '相続放棄・限定承認の検討と申述',
     description: '借金等の負債が多い場合は相続放棄（一切受け継がない）、債務の程度が不明な場合は限定承認（相続財産の限度で債務を負担）を、家庭裁判所へ申述します。期間内に調査しても判断できない場合は期間伸長の申立ても可能です。',
     category: 'government',
@@ -1299,6 +1312,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-15',
+    groupId: 'inheritance',
     title: '準確定申告（亡くなった方の確定申告）',
     description: '年の中途で亡くなった方に確定申告の義務がある場合、相続人が1月1日から死亡日までの所得について申告・納税します。医療費控除等で還付になる場合もあります。',
     category: 'government',
@@ -1314,6 +1328,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-4',
+    groupId: 'inheritance',
     title: '遺産分割協議',
     description: '相続人全員で遺産の分割方法を話し合い、遺産分割協議書を作成します。',
     category: 'private',
@@ -1328,6 +1343,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-5',
+    groupId: 'inheritance',
     title: '相続税の申告・納付',
     description: '基礎控除（3,000万円＋600万円×法定相続人数。法定相続人の数は相続放棄がなかったものとして数え、養子は実子がいる場合は1人まで、いない場合は2人まで）を超える場合、相続税の申告が必要です。配偶者の税額軽減により、配偶者の取得財産が1億6,000万円まで、または法定相続分までであれば配偶者の相続税額は0になります（税額0でも特例適用には申告書の提出が必要です）。',
     category: 'government',
@@ -1344,6 +1360,7 @@ export const inheritanceTasks: Task[] = [
   },
   {
     id: 'inheritance-6',
+    groupId: 'inheritance',
     title: '不動産の相続登記',
     description: '2024年4月から相続登記が義務化されました。相続の開始を知り、かつ不動産の所有権取得を知った日から3年以内（遺産分割で取得した場合は分割日から3年以内）に登記が必要です。2024年4月1日前に取得を知っていた未登記不動産は2027年3月31日までが期限です。',
     category: 'government',
@@ -1625,11 +1642,15 @@ export const lifeEvents: LifeEvent[] = [
   },
   {
     id: 'inheritance',
-    title: '相続が発生した',
-    description: '相続人確認から遺産分割・相続税申告まで、期限付き手続きをナビ',
+    title: '家族が亡くなった・相続',
+    description: '死亡直後の届出から遺産分割・相続税申告まで、期限付き手続きをナビ',
     icon: '⚖️',
     color: 'event-inheritance',
     tasks: inheritanceTasks,
     group: 'money',
+    taskGroups: [
+      { id: 'immediate', title: '死亡直後の手続き' },
+      { id: 'inheritance', title: '相続の手続き' }
+    ]
   },
 ];

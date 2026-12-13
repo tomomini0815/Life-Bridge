@@ -350,9 +350,12 @@ export function DashboardLayout() {
           />
         );
       }
-      // Use regular EventDashboard for other events
+      // Use regular EventDashboard for other events.
+      // Keyed by event so tab/filter state (e.g. 購入/売却,
+      // 死亡直後/相続) never leaks into another event's list.
       return (
         <EventDashboard
+          key={selectedEvent.id}
           event={selectedEvent}
           completedTaskIds={completedTasks[selectedEvent.id] || []}
           userUrgentTaskIds={userUrgentTasks[selectedEvent.id] || []}
