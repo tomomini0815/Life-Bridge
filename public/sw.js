@@ -77,7 +77,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: data.body || '',
     icon: '/lb-logo.png',
-    badge: '/lb-logo.png',
+    badge: '/notification-badge.png',
     tag,
     data: { url },
   };

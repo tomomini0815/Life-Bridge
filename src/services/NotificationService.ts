@@ -491,7 +491,7 @@ export class NotificationService {
     const result = await this.showLocalNotification(title, {
       body,
       icon: '/lb-logo.png',
-      badge: '/lb-logo.png',
+      badge: '/notification-badge.png',
       tag: 'lifebridge-test',
       data: { url: '/dashboard' },
     });
@@ -626,7 +626,7 @@ export class NotificationService {
       void this.showLocalNotification(title, {
         body: body,
         icon: '/lb-logo.png',
-        badge: '/lb-logo.png',
+        badge: '/notification-badge.png',
         tag: tag,
         data: {
           type: reminder.type,
