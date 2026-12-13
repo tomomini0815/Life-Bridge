@@ -8,7 +8,7 @@
   "background_color": "#F5F8EF",
   "theme_color": "#08482D",
   "icons": [
-    { "src": "/lb-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/lb-logo.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+    { "src": "/lb-logo.png?v=lb3", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/lb-logo.png?v=lb3", "sizes": "192x192", "type": "image/png", "purpose": "any" }
   ]
 }
