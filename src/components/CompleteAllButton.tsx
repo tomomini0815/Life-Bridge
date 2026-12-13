@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCheck, Undo2 } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -11,8 +11,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { cn } from '@/lib/utils';
 
-interface CompleteAllButtonProps {
+interface CompleteAllCheckboxProps {
   /** Human-readable scope, e.g. このイベント / 購入 / 個人事業主 */
   scopeLabel: string;
   /** All tasks in scope (whole event or current group), not the filtered view. */
@@ -21,22 +22,24 @@ interface CompleteAllButtonProps {
 }
 
 /**
- * 「すべて完了にする」/「すべて未完了に戻す」 for an event checklist.
- * Sits at the right of the progress display. Always confirms first
- * (bulk change), and the toast's 元に戻す flips back exactly the
- * tasks this action changed, restoring prior states.
+ * 「すべて完了にする」 checkbox under the category filter tabs.
+ * Checked = every task in scope is complete; partial completion
+ * shows the indeterminate (dash) state. Toggling always confirms
+ * first (bulk change), and the toast's 元に戻す flips back exactly
+ * the tasks this action changed, restoring prior states.
  */
-export function CompleteAllButton({
+export function CompleteAllCheckbox({
   scopeLabel,
   tasks,
   onBulkSetCompleted,
-}: CompleteAllButtonProps) {
+}: CompleteAllCheckboxProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   if (tasks.length === 0) return null;
 
   const incomplete = tasks.filter((t) => !t.completed);
   const allComplete = incomplete.length === 0;
+  const partial = !allComplete && incomplete.length < tasks.length;
   // Tasks this action will flip.
   const targetIds = allComplete ? tasks.map((t) => t.id) : incomplete.map((t) => t.id);
   const count = targetIds.length;
@@ -60,15 +63,34 @@ export function CompleteAllButton({
     <>
       <button
         type="button"
+        role="checkbox"
+        aria-checked={allComplete ? true : partial ? 'mixed' : false}
+        aria-label={
+          allComplete
+            ? `${scopeLabel}の手続きをすべて未完了に戻す`
+            : `${scopeLabel}の手続きをすべて完了にする`
+        }
         onClick={() => setConfirmOpen(true)}
-        className="btn-sub !h-9 px-3.5 text-[13px] shrink-0 whitespace-nowrap"
+        className="inline-flex items-center gap-2 h-10 px-1 -ml-1 rounded-full text-[13px] font-semibold text-[#101410] dark:text-slate-100 whitespace-nowrap shrink-0 transition-colors hover:text-[#08482d] dark:hover:text-emerald-300"
       >
-        {allComplete ? (
-          <Undo2 className="w-3.5 h-3.5 text-[#5e5e61]" />
-        ) : (
-          <CheckCheck className="w-3.5 h-3.5 text-[#08482d]" />
-        )}
-        {allComplete ? 'すべて未完了に戻す' : 'すべて完了にする'}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'w-[22px] h-[22px] rounded-[7px] border-2 flex items-center justify-center shrink-0 transition-colors',
+            allComplete
+              ? 'bg-[#08482d] border-[#08482d] text-[#f5f8ef]'
+              : partial
+                ? 'bg-[#dae7c7] border-[#08482d] text-[#08482d]'
+                : 'bg-white dark:bg-slate-900 border-[#b9d19b] text-transparent'
+          )}
+        >
+          {allComplete ? (
+            <Check className="w-3.5 h-3.5" strokeWidth={3.5} />
+          ) : partial ? (
+            <Minus className="w-3.5 h-3.5" strokeWidth={3.5} />
+          ) : null}
+        </span>
+        すべて完了にする
       </button>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

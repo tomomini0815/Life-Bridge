@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { LifeEvent } from '@/types/lifeEvent';
 import { TaskItem } from './TaskItem';
 import { ProgressRing } from './ProgressRing';
-import { CompleteAllButton } from './CompleteAllButton';
+import { CompleteAllCheckbox } from './CompleteAllButton';
 import { cn } from '@/lib/utils';
 import { profileService } from '@/services/ProfileService';
 import {
@@ -185,6 +185,14 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                 ))}
             </div>
 
+            {/* Complete-all checkbox, under the filter tabs (left),
+                view switch stays at the right of the same row */}
+            <CompleteAllCheckbox
+                scopeLabel={businessType === 'individual' ? '個人事業主' : '法人'}
+                tasks={currentTasks}
+                onBulkSetCompleted={onBulkSetCompleted}
+            />
+
             <div className="ml-auto flex items-center gap-0.5 p-0.5 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800" role="group" aria-label="表示方法">
                 <button
                     type="button"
@@ -296,17 +304,6 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                     </div>
                 </div>
 
-                {/* Complete-all, right of/below the progress display */}
-                <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-2.5 border-t border-[#d7e2c7] dark:border-slate-800">
-                    <p className="text-xs text-[#5e5e61] dark:text-slate-400 min-w-0">
-                        {businessType === 'individual' ? '個人事業主' : '法人'}の手続き
-                    </p>
-                    <CompleteAllButton
-                        scopeLabel={businessType === 'individual' ? '個人事業主' : '法人'}
-                        tasks={currentTasks}
-                        onBulkSetCompleted={onBulkSetCompleted}
-                    />
-                </div>
             </div>
 
             {/* Business Type Tabs */}
