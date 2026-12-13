@@ -207,9 +207,11 @@ export function DashboardHome({
     };
   });
 
-  // Fully completed events leave the home progress list
-  // (they remain reachable from the sidebar/menu).
-  const progressEvents = allEvents.filter((e) => !e.isComplete);
+  // The progress grid shows every event, including fully completed ones
+  // (Era: すべて完了したイベントもライフイベント別進捗には表示する).
+  const progressEvents = allEvents;
+  // 次の一手, however, only ever points at an incomplete event.
+  const incompleteEvents = allEvents.filter((e) => !e.isComplete);
 
   const totalCompleted = allEvents.reduce((sum, e) => sum + e.completed, 0);
   const totalTasks = allEvents.reduce((sum, e) => sum + e.total, 0);
@@ -223,9 +225,9 @@ export function DashboardHome({
 
   // Next Best Action recommendation for frictionless UX
   const nextRecommendedEvent =
-    progressEvents.find((e) => e.completed > 0) ||
-    progressEvents.find((e) => priorityEvents.includes(e.id)) ||
-    progressEvents[0];
+    incompleteEvents.find((e) => e.completed > 0) ||
+    incompleteEvents.find((e) => priorityEvents.includes(e.id)) ||
+    incompleteEvents[0];
 
   return (
     <div className="space-y-4 animate-fade-in max-w-none mx-auto pb-6">
@@ -817,16 +819,6 @@ export function DashboardHome({
               ) : null}
             </div>
 
-            {progressEvents.length === 0 ? (
-              <div className="rounded-[18px] bg-[#edf3e3]/80 dark:bg-slate-900/70 border border-[#d7e2c7] dark:border-slate-800 px-4 py-5 text-center">
-                <p className="text-sm font-bold text-[#08482d] dark:text-emerald-300">
-                  すべてのライフイベントが完了しています
-                </p>
-                <p className="text-xs text-[#5e5e61] dark:text-slate-400 mt-1">
-                  完了したイベントはメニューからいつでも開けます。
-                </p>
-              </div>
-            ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-2.5 sm:gap-3">
               {(showAllEvents ? progressEvents : progressEvents.slice(0, 6)).map((event) => {
                 const stats = event;
@@ -888,7 +880,6 @@ export function DashboardHome({
                 );
               })}
             </div>
-            )}
           </section>
 
           {/* Daily Tips (2-col on mobile as well) */}
