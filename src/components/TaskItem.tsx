@@ -41,7 +41,7 @@ export function TaskItem({
     <div
       id={`task-${task.id}`}
       className={cn(
-        'group rounded-[18px] border transition-all duration-500 overflow-hidden scroll-mt-24',
+        'group relative rounded-[18px] border transition-all duration-500 overflow-hidden scroll-mt-24',
         task.completed
           ? 'bg-[#edf3e3]/55 dark:bg-slate-900/50 border-[#e4ecd8] dark:border-slate-800/80'
           : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 hover:border-[#08482d]/45 hover:shadow-[0_10px_26px_-16px_rgba(8,72,45,0.14)]',
@@ -49,6 +49,27 @@ export function TaskItem({
           'border-[#b87a2b] ring-4 ring-[#f6ecd8] dark:ring-amber-900/60 shadow-[0_12px_30px_-14px_rgba(184,122,43,0.45)]'
       )}
     >
+      {/* Star sits alone in the card's top-right corner, well
+          away from the chevron in the title row below, so the
+          two are not mis-tapped for each other. */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleUrgent(task.id);
+        }}
+        aria-label={isUrgent ? '要対応から外す' : '要対応に追加'}
+        className={cn(
+          'absolute top-1 right-1 z-10 w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[#f6ecd8] dark:hover:bg-slate-800',
+          isUrgent
+            ? 'text-[#b87a2b] dark:text-amber-400'
+            : 'text-[#c3d4ab] hover:text-[#5e5e61]'
+        )}
+        title={isUrgent ? '要対応タスク' : '要対応に追加'}
+      >
+        <Star className={cn('w-[18px] h-[18px]', isUrgent && 'fill-current')} />
+      </button>
+
       <div className="p-3.5 sm:p-4 cursor-pointer" onClick={() => setIsExpanded(!isExpanded)}>
         <div className="flex items-start gap-3">
           {/* Check Button */}
@@ -72,7 +93,10 @@ export function TaskItem({
           {/* Content */}
           <div className="flex-1 min-w-0">
             {/* Subtle Metadata Row (Larger for crisp legibility) */}
-            <div className="flex items-center gap-2 mb-1.5 flex-wrap text-xs">
+            {/* pr-9 reserves the top-right corner for the star;
+                min-h keeps the title-row chevron's tap area below
+                the star's, even when this row is a single line */}
+            <div className="flex items-center gap-2 mb-2 flex-wrap text-xs pr-9 min-h-[32px]">
               <span className="font-semibold text-[#5e5e61] dark:text-slate-400 bg-[#f5f8ef] dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
                 {categoryLabels[task.category]}
               </span>
@@ -101,28 +125,11 @@ export function TaskItem({
                 {task.title}
               </h4>
 
-              {/* Star and chevron get separate 40px tap targets
-                  with clear space between them, so they are not
-                  mis-tapped for each other. Negative vertical
-                  margin keeps the card header height unchanged. */}
-              <div className="flex items-center gap-2 shrink-0 -my-2 -mr-1.5">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleUrgent(task.id);
-                  }}
-                  aria-label={isUrgent ? '要対応から外す' : '要対応に追加'}
-                  className={cn(
-                    'w-10 h-10 rounded-full flex items-center justify-center transition-colors hover:bg-[#f6ecd8] dark:hover:bg-slate-800',
-                    isUrgent
-                      ? 'text-[#b87a2b] dark:text-amber-400'
-                      : 'text-[#c3d4ab] hover:text-[#5e5e61]'
-                  )}
-                  title={isUrgent ? '要対応タスク' : '要対応に追加'}
-                >
-                  <Star className={cn('w-[18px] h-[18px]', isUrgent && 'fill-current')} />
-                </button>
+              {/* Chevron alone in the title row (40px tap target,
+                  24px icon); the star lives in the top-right
+                  corner. Negative vertical margin keeps the card
+                  header height unchanged. */}
+              <div className="flex items-center shrink-0 -my-2 -mr-1.5">
                 <button
                   type="button"
                   onClick={(e) => {

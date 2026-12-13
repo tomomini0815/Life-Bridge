@@ -56,7 +56,16 @@ export function DashboardHome({
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'overview' | 'timeline'>('overview');
   const [profile, setProfile] = useState<any>(null);
-  const [expandedRecId, setExpandedRecId] = useState<string | null>(null);
+  // Each recommendation card expands independently (like the
+  // event-page task cards): opening one never closes another.
+  const [expandedRecIds, setExpandedRecIds] = useState<Set<string>>(new Set());
+  const toggleRecExpanded = (id: string) =>
+    setExpandedRecIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const [showAllRecommendations, setShowAllRecommendations] = useState(false);
   const [showAllUrgentTasks, setShowAllUrgentTasks] = useState(false);
   const [showAllEvents, setShowAllEvents] = useState(false);
@@ -516,7 +525,7 @@ export function DashboardHome({
 
               <div
                 className={cn(
-                  'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4',
+                  'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 items-start',
                   !showAllRecommendations && visibleRecommendations.length > 2
                     ? 'hidden md:grid'
                     : 'grid'
@@ -555,7 +564,7 @@ export function DashboardHome({
                       <p
                         className={cn(
                           'text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400 mb-4 leading-relaxed',
-                          expandedRecId !== rec.id && 'line-clamp-2'
+                          !expandedRecIds.has(rec.id) && 'line-clamp-2'
                         )}
                       >
                         {rec.description}
@@ -588,11 +597,11 @@ export function DashboardHome({
                         {rec.details && (
                           <button
                             type="button"
-                            onClick={() => setExpandedRecId(expandedRecId === rec.id ? null : rec.id)}
+                            onClick={() => toggleRecExpanded(rec.id)}
                             className="inline-flex items-center text-xs font-medium text-[#5e5e61] hover:text-[#101410] bg-transparent border-0 p-0 cursor-pointer"
                           >
-                            {expandedRecId === rec.id ? '閉じる' : '要件'}
-                            {expandedRecId === rec.id ? (
+                            {expandedRecIds.has(rec.id) ? '閉じる' : '要件'}
+                            {expandedRecIds.has(rec.id) ? (
                               <ChevronUp className="w-3.5 h-3.5 ml-0.5" />
                             ) : (
                               <ChevronDown className="w-3.5 h-3.5 ml-0.5" />
@@ -601,7 +610,7 @@ export function DashboardHome({
                         )}
                       </div>
 
-                      {rec.details && expandedRecId === rec.id && (
+                      {rec.details && expandedRecIds.has(rec.id) && (
                         <div className="mt-4 pt-4 border-t border-[#edf3e3] dark:border-slate-800 space-y-3">
                           <div>
                             <p className="text-[11px] font-bold text-[#101410] dark:text-slate-100 mb-1">
