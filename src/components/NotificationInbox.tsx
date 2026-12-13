@@ -121,12 +121,9 @@ export function NotificationInbox({ onNavigate, variant = 'mobile' }: Notificati
         aria-expanded={open}
         className={cn(
           'relative flex items-center justify-center transition-colors',
-          variant === 'mobile' ? 'w-10 h-10 rounded-full' : 'w-9 h-9 rounded-full border',
-          open
-            ? 'bg-[#08482d] border-[#08482d] text-[#f5f8ef] hover:bg-[#08482d] hover:text-[#f5f8ef]'
-            : variant === 'mobile'
-              ? 'hover:bg-[#dae7c7]/70 hover:text-[#08482d] text-[#101410] dark:text-slate-300'
-              : 'bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800 hover:bg-[#edf3e3] text-[#08482d] dark:text-slate-200'
+          variant === 'mobile'
+            ? 'w-10 h-10 rounded-full hover:bg-[#dae7c7]/70 hover:text-[#08482d] text-[#101410] dark:text-slate-300'
+            : 'w-9 h-9 rounded-full bg-white dark:bg-slate-900 border border-[#d7e2c7] dark:border-slate-800 hover:bg-[#edf3e3] text-[#08482d] dark:text-slate-200'
         )}
       >
         <Bell className={variant === 'mobile' ? 'w-5 h-5' : 'w-4 h-4'} />
@@ -229,7 +226,7 @@ export function NotificationInbox({ onNavigate, variant = 'mobile' }: Notificati
           <button
             type="button"
             onClick={goToReminders}
-            className="w-full flex items-center justify-center gap-1 px-4 py-3 border-t border-[#d7e2c7] dark:border-slate-800 bg-[#f5f8ef] dark:bg-slate-800/60 text-sm font-bold text-[#08482d] dark:text-emerald-300 hover:bg-[#edf3e3] dark:hover:bg-slate-800 transition-colors"
+            className="w-full flex items-center justify-center gap-1 px-4 py-3 border-t border-[#08482d] bg-[#08482d] text-sm font-bold text-[#f5f8ef] hover:bg-[#0c5c3a] transition-colors"
           >
             通知の設定・履歴を見る
             <ChevronRight className="w-4 h-4" />
