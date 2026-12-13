@@ -531,7 +531,7 @@ export function DashboardHome({
                     : 'grid'
                 )}
               >
-                {(showAllRecommendations ? visibleRecommendations : visibleRecommendations.slice(0, 6)).map((rec, recIndex) => (
+                {(showAllRecommendations ? visibleRecommendations : visibleRecommendations.slice(0, 3)).map((rec, recIndex) => (
                   <div
                     key={rec.id}
                     className={cn(

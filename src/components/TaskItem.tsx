@@ -127,9 +127,13 @@ export function TaskItem({
 
               {/* Chevron alone in the title row (40px tap target,
                   24px icon); the star lives in the top-right
-                  corner. Negative vertical margin keeps the card
-                  header height unchanged. */}
-              <div className="flex items-center shrink-0 -my-2 -mr-1.5">
+                  corner. The negative right margin aligns the
+                  chevron glyph's right edge with the star
+                  glyph's right edge above it (the chevron glyph
+                  sits narrower inside its icon box than the
+                  star glyph does). Negative vertical margin
+                  keeps the card header height unchanged. */}
+              <div className="flex items-center shrink-0 -my-2 -mr-[11.25px] sm:-mr-[13.25px]">
                 <button
                   type="button"
                   onClick={(e) => {
