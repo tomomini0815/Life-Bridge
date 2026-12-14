@@ -48,6 +48,23 @@ const eventImageMap: Record<string, string> = {
   finance: '/assets/images/finance.jpg',
 };
 
+// The expanded card already shows rec.description in full, so
+// the 概要 block must not repeat it (subsidy recommendations
+// historically carried the same text in both places). Returns
+// the overview text to show, or null when it adds nothing.
+function detailOverview(rec: RecommendationItem): string | null {
+  const detail = rec.details?.description?.trim();
+  if (!detail) return null;
+  const body = rec.description.trim();
+  if (!body) return detail;
+  if (detail === body || body.includes(detail)) return null;
+  if (detail.includes(body)) {
+    const rest = detail.replace(body, '').trim();
+    return rest || null;
+  }
+  return detail;
+}
+
 export function DashboardHome({
   onSelectEvent,
   onNavigate,
@@ -625,14 +642,16 @@ export function DashboardHome({
 
                       {rec.details && expandedRecIds.has(rec.id) && (
                         <div className="mt-4 pt-4 border-t border-[#edf3e3] dark:border-slate-800 space-y-3">
-                          <div>
-                            <p className="text-[11px] font-bold text-[#101410] dark:text-slate-100 mb-1">
-                              概要
-                            </p>
-                            <p className="text-xs text-[#5e5e61] dark:text-slate-400 leading-relaxed">
-                              {rec.details.description}
-                            </p>
-                          </div>
+                          {detailOverview(rec) && (
+                            <div>
+                              <p className="text-[11px] font-bold text-[#101410] dark:text-slate-100 mb-1">
+                                概要
+                              </p>
+                              <p className="text-xs text-[#5e5e61] dark:text-slate-400 leading-relaxed">
+                                {detailOverview(rec)}
+                              </p>
+                            </div>
+                          )}
                           <div>
                             <p className="text-[11px] font-bold text-[#101410] dark:text-slate-100 mb-1">
                               計算式
@@ -679,7 +698,7 @@ export function DashboardHome({
                                   <p className="mb-1 text-[11px] font-bold text-[#101410] dark:text-slate-200">
                                     手続きの流れ
                                   </p>
-                                  <p className="text-xs leading-relaxed text-[#5e5e61] dark:text-slate-300 bg-white dark:bg-slate-900 p-2.5 rounded-lg">
+                                  <p className="text-xs leading-relaxed whitespace-pre-line text-[#5e5e61] dark:text-slate-300 bg-white dark:bg-slate-900 p-2.5 rounded-lg">
                                     {rec.details.applicationSteps}
                                   </p>
                                 </div>

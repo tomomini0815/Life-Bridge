@@ -782,6 +782,26 @@ export const startupTasks: Task[] = [
     completed: false,
     priority: 'high',
   },
+  // Both tabs: shown for 個人事業主 and 法人 (see BusinessStartup)
+  {
+    id: 'startup-21',
+    title: '小規模企業共済への加入',
+    description: '個人事業主・小規模な会社の役員が、廃業や退職時の生活資金を積み立てる国の制度です（運営は中小機構）。掛金は月1,000〜70,000円（500円単位）で、全額が所得控除（小規模企業共済等掛金控除）になります。現金給付ではなく、自分で積み立てる退職金です。任意解約は納付240か月（20年）未満だと元本割れし、12か月未満は戻りません。長く続ける前提で掛金を決めてください。',
+    category: 'government',
+    deadline: '期限なし（年内に払い込んだ掛金がその年の所得控除の対象）',
+    estimatedTime: '30分',
+    methods: ['窓口'],
+    workTime: '約30分〜1時間',
+    leadTime: '申込後、掛金の引落開始まで約1〜2か月程度（窓口・時期により異なります）',
+    methodNote: '加入手続きは金融機関・商工会・商工会議所などの委託機関窓口で行います（オンライン申込はできません）。掛金は口座振替で、加入後に増額・減額もできます。任意解約の解約手当金は納付240か月未満で掛金合計を下回り、65歳未満の任意解約は一時所得の扱いになります（掛金は控除済みのため、一時所得の計算で差し引くことはできません）。',
+    requiredDocs: ['加入申込書', '掛金預金口座振替申出書', '本人確認書類', '開業届の控え・確定申告書等（個人事業主）／登記簿謄本等（法人役員）'],
+    submitTo: '金融機関・商工会・商工会議所等の委託機関窓口',
+    isOnline: false,
+    benefitAmount: 0, // 掛金の所得控除・積立であり給付金ではないため合計に含めない
+    completed: false,
+    priority: 'medium',
+    officialUrl: 'https://www.smrj.go.jp/kyosai/skyosai/',
+  },
   // Individual Business Subsidies & Grants (個人事業主向け補助金・助成金)
   {
     id: 'startup-13',

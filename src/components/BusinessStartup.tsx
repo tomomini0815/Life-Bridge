@@ -59,7 +59,9 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
     useEffect(() => {
         if (!highlightTaskId) return;
         const taskNum = parseInt(highlightTaskId.split('-')[1]);
-        if (!isNaN(taskNum)) {
+        // startup-21 （小規模企業共済） is on both tabs, so keep
+        // the current tab instead of switching.
+        if (!isNaN(taskNum) && taskNum !== 21) {
             setBusinessType(
                 (taskNum >= 1 && taskNum <= 5) || (taskNum >= 13 && taskNum <= 15)
                     ? 'individual'
@@ -77,10 +79,12 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
 
     // Individual business tasks: startup-1 to startup-5 (basic tasks) + startup-13 to startup-15 (subsidies)
     // Corporate business tasks: startup-6 to startup-12 (basic tasks) + startup-16 to startup-20 (subsidies)
+    // startup-21 （小規模企業共済への加入） applies to both, so it
+    // appears on both tabs (same task id, one completion state).
     const individualTasks = useMemo(() => {
         return event.tasks.filter(task => {
             const taskNum = parseInt(task.id.split('-')[1]);
-            return (taskNum >= 1 && taskNum <= 5) || (taskNum >= 13 && taskNum <= 15);
+            return (taskNum >= 1 && taskNum <= 5) || (taskNum >= 13 && taskNum <= 15) || taskNum === 21;
         }).map(task => ({
             ...task,
             completed: completedTaskIds.includes(task.id)
@@ -90,7 +94,7 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
     const corporateTasks = useMemo(() => {
         return event.tasks.filter(task => {
             const taskNum = parseInt(task.id.split('-')[1]);
-            return (taskNum >= 6 && taskNum <= 12) || (taskNum >= 16 && taskNum <= 20);
+            return (taskNum >= 6 && taskNum <= 12) || (taskNum >= 16 && taskNum <= 20) || taskNum === 21;
         }).map(task => ({
             ...task,
             completed: completedTaskIds.includes(task.id)
