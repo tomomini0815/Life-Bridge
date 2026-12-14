@@ -1,235 +1,280 @@
-import { Memo, CheckboxItem } from '@/types/memo';
+import { useState } from 'react';
+import { Memo } from '@/types/memo';
 import { cn } from '@/lib/utils';
-import {
-    Pin,
-    MoreVertical,
-    Check,
-    X,
-    StickyNote,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Pin, Palette, Archive, ArchiveRestore, Trash2, Check } from 'lucide-react';
 
-const MEMO_COLORS = [
-    { name: 'default', bg: 'bg-white dark:bg-zinc-900', border: 'border-gray-200 dark:border-zinc-700' },
-    { name: 'red', bg: 'bg-red-50 dark:bg-red-950/30', border: 'border-red-200 dark:border-red-900' },
-    { name: 'orange', bg: 'bg-orange-50 dark:bg-orange-950/30', border: 'border-orange-200 dark:border-orange-900' },
-    { name: 'yellow', bg: 'bg-yellow-50 dark:bg-yellow-950/30', border: 'border-yellow-200 dark:border-yellow-900' },
-    { name: 'green', bg: 'bg-green-50 dark:bg-green-950/30', border: 'border-green-200 dark:border-green-900' },
-    { name: 'blue', bg: 'bg-blue-50 dark:bg-blue-950/30', border: 'border-blue-200 dark:border-blue-900' },
-    { name: 'purple', bg: 'bg-purple-50 dark:bg-purple-950/30', border: 'border-purple-200 dark:border-purple-900' },
-];
+// Keep-style pale palette, tuned to the app's tone (soft mint / warm ochre).
+export const MEMO_COLORS = [
+  { key: 'white', label: '白', bg: '#ffffff', border: '#d7e2c7' },
+  { key: 'mint', label: 'ミント', bg: '#edf3e3', border: '#c8d8b4' },
+  { key: 'sage', label: 'セージ', bg: '#dae7c7', border: '#b9d19b' },
+  { key: 'cream', label: 'クリーム', bg: '#f6ecd8', border: '#e7d5b0' },
+  { key: 'peach', label: 'ピーチ', bg: '#fbe9dd', border: '#f0cdb2' },
+  { key: 'pink', label: 'ピンク', bg: '#fbe4ec', border: '#f0c3d4' },
+  { key: 'sky', label: 'スカイ', bg: '#e1eef7', border: '#bcd6ea' },
+  { key: 'lavender', label: 'ラベンダー', bg: '#e9e4f5', border: '#cfc3e8' },
+  { key: 'gray', label: 'グレー', bg: '#eef0ea', border: '#d4d8cc' },
+] as const;
 
-interface MemoCardProps {
-    memo: Memo;
-    isEditing: boolean;
-    editTitle: string;
-    editContent: string;
-    onEditTitleChange: (value: string) => void;
-    onEditContentChange: (value: string) => void;
-    onSave: () => void;
-    onCancel: () => void;
-    onEditStart: (memo: Memo) => void;
-    onDelete: (id: string) => void;
-    onTogglePin: (id: string) => void;
-    onToggleCheckbox: (memoId: string, itemId: string) => void;
-    onContentUpdate?: (memoId: string, content: string) => void;
+export type MemoColorKey = (typeof MEMO_COLORS)[number]['key'];
+
+export function memoColor(key?: string) {
+  return MEMO_COLORS.find((c) => c.key === key) ?? MEMO_COLORS[0];
 }
 
+interface MemoCardProps {
+  memo: Memo;
+  colorKey?: string;
+  archived?: boolean;
+  onOpen: (memo: Memo) => void;
+  onTogglePin: (id: string) => void;
+  onColorChange: (id: string, color: MemoColorKey) => void;
+  onToggleArchive: (id: string) => void;
+  onDelete: (memo: Memo) => void;
+  onToggleCheckbox: (memoId: string, itemId: string) => void;
+  onContentUpdate: (memoId: string, content: string) => void;
+}
+
+const actionBtn =
+  'flex h-10 w-10 items-center justify-center rounded-full text-[#5e5e61] transition-colors hover:bg-black/5 hover:text-[#08482d] active:bg-black/10 dark:text-slate-300 dark:hover:bg-white/10';
+
 export function MemoCard({
-    memo,
-    isEditing,
-    editTitle,
-    editContent,
-    onEditTitleChange,
-    onEditContentChange,
-    onSave,
-    onCancel,
-    onEditStart,
-    onDelete,
-    onTogglePin,
-    onToggleCheckbox,
-    onContentUpdate
+  memo,
+  colorKey,
+  archived,
+  onOpen,
+  onTogglePin,
+  onColorChange,
+  onToggleArchive,
+  onDelete,
+  onToggleCheckbox,
+  onContentUpdate,
 }: MemoCardProps) {
-    const colorScheme = MEMO_COLORS[0]; // Default color for now
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const color = memoColor(colorKey);
+  const title = memo.title && memo.title !== '無題のメモ' ? memo.title : '';
 
-    // Helper to toggle inline markdown checkbox
-    const handleToggleInline = (index: number, line: string) => {
-        if (!onContentUpdate) return;
+  const toggleInline = (index: number, line: string) => {
+    const lines = memo.content.split('\n');
+    if (lines[index] !== line) return;
+    const next = /^[-*] \[x\]/.test(line) ? ' ' : 'x';
+    lines[index] = line.replace(/^([-*] \[)[ x](\])/, `$1${next}$2`);
+    onContentUpdate(memo.id, lines.join('\n'));
+  };
 
-        const lines = memo.content.split('\n');
-        // Check if line matches pattern
-        if (lines[index] !== line) return; // safety check
+  return (
+    <div
+      className="group relative mb-3 break-inside-avoid rounded-[14px] border p-3.5 pb-1.5 transition-shadow hover:shadow-[0_4px_16px_rgba(8,72,45,0.12)] dark:!bg-slate-900"
+      style={{ backgroundColor: color.bg, borderColor: color.border }}
+    >
+      {/* Pin (top-right, Keep style) */}
+      <button
+        type="button"
+        aria-label={memo.isPinned ? 'ピン留めを解除' : 'ピン留め'}
+        onClick={(e) => {
+          e.stopPropagation();
+          onTogglePin(memo.id);
+        }}
+        className={cn(
+          'absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10',
+          memo.isPinned
+            ? 'text-[#08482d] dark:text-emerald-300'
+            : 'text-[#8a9186] opacity-70 hover:opacity-100'
+        )}
+      >
+        <Pin className={cn('h-[18px] w-[18px]', memo.isPinned && 'fill-current')} />
+      </button>
 
-        const isChecked = /^[-*] \[x\]/.test(line);
-        const newStatus = isChecked ? ' ' : 'x';
-        lines[index] = line.replace(/^([-*] \[)[ x](\])/, `$1${newStatus}$2`);
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => onOpen(memo)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') onOpen(memo);
+        }}
+        className="cursor-pointer pr-8"
+      >
+        {title && (
+          <h3 className="mb-1 break-words text-[15px] font-bold leading-snug text-[#101410] dark:text-slate-100">
+            {title}
+          </h3>
+        )}
 
-        onContentUpdate(memo.id, lines.join('\n'));
-    }
-
-    // Helper to render content with checkboxes
-    const renderContent = (content: string) => {
-        return content.split('\n').map((line, i) => {
-            const checkboxMatch = line.match(/^([-*] \[)([ x])(\]) (.*)$/);
-            if (checkboxMatch) {
-                const isChecked = checkboxMatch[2] === 'x';
-                const text = checkboxMatch[4];
-                return (
-                    <div key={i} className="flex items-start gap-2 min-h-[1.5em] group/line cursor-pointer" onClick={(e) => {
-                        e.stopPropagation();
-                        handleToggleInline(i, line);
-                    }}>
-                        <div className={cn(
-                            "mt-1 w-4 h-4 rounded border flex items-center justify-center transition-colors shrink-0",
-                            isChecked ? "bg-blue-500 border-blue-500 text-white" : "border-gray-300 bg-white dark:bg-zinc-800"
-                        )}>
-                            {isChecked && <Check className="w-3 h-3" />}
-                        </div>
-                        <span className={cn(
-                            "text-sm flex-1 break-words leading-relaxed",
-                            isChecked && "line-through text-muted-foreground opacity-70"
-                        )}>
-                            {text}
-                        </span>
-                    </div>
-                );
+        {memo.content &&
+          memo.content.split('\n').map((line, i) => {
+            const m = line.match(/^([-*] \[)([ x])(\]) (.*)$/);
+            if (m) {
+              const checked = m[2] === 'x';
+              return (
+                <div
+                  key={i}
+                  className="flex min-h-[28px] items-start gap-2 py-0.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleInline(i, line);
+                  }}
+                >
+                  <span
+                    className={cn(
+                      'mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors',
+                      checked
+                        ? 'border-[#08482d] bg-[#08482d] text-[#f5f8ef]'
+                        : 'border-[#9aa393] bg-white/70'
+                    )}
+                  >
+                    {checked && <Check className="h-3 w-3" strokeWidth={3} />}
+                  </span>
+                  <span
+                    className={cn(
+                      'flex-1 break-words text-sm leading-relaxed text-[#101410] dark:text-slate-200',
+                      checked && 'text-[#8a9186] line-through'
+                    )}
+                  >
+                    {m[4]}
+                  </span>
+                </div>
+              );
             }
             return (
-                <p key={i} className="text-sm text-foreground/80 whitespace-pre-wrap break-words min-h-[1.2em]">
-                    {line || '\u00A0'}
-                </p>
+              <p
+                key={i}
+                className="min-h-[1.4em] whitespace-pre-wrap break-words text-sm leading-relaxed text-[#333a33] dark:text-slate-200"
+              >
+                {line || ' '}
+              </p>
             );
-        });
-    };
+          })}
 
-    return (
-        <div
-            className={cn(
-                "group rounded-xl border transition-all duration-200 hover:shadow-md",
-                colorScheme.bg,
-                colorScheme.border
-            )}
+        {memo.checkboxItems && memo.checkboxItems.length > 0 && (
+          <div className={cn(title || memo.content ? 'mt-1' : '')}>
+            {memo.checkboxItems.map((item) => (
+              <div
+                key={item.id}
+                className="flex min-h-[28px] items-start gap-2 py-0.5"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleCheckbox(memo.id, item.id);
+                }}
+              >
+                <span
+                  className={cn(
+                    'mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors',
+                    item.checked
+                      ? 'border-[#08482d] bg-[#08482d] text-[#f5f8ef]'
+                      : 'border-[#9aa393] bg-white/70'
+                  )}
+                >
+                  {item.checked && <Check className="h-3 w-3" strokeWidth={3} />}
+                </span>
+                <span
+                  className={cn(
+                    'flex-1 break-words text-sm leading-relaxed text-[#101410] dark:text-slate-200',
+                    item.checked && 'text-[#8a9186] line-through'
+                  )}
+                >
+                  {item.text}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {!title && !memo.content && !(memo.checkboxItems?.length) && (
+          <p className="text-sm text-[#8a9186]">空のメモ</p>
+        )}
+
+        {memo.tags && memo.tags.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {memo.tags.map((tag, idx) => (
+              <span
+                key={idx}
+                className="rounded-full bg-black/5 px-2 py-0.5 text-[11px] text-[#5e5e61] dark:bg-white/10 dark:text-slate-300"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Action bar */}
+      <div className="relative -ml-2 mt-1 flex items-center">
+        <button
+          type="button"
+          aria-label="背景色を変更"
+          onClick={(e) => {
+            e.stopPropagation();
+            setPaletteOpen((v) => !v);
+          }}
+          className={actionBtn}
         >
-            {isEditing ? (
-                // Edit Mode
-                <div className="p-4 space-y-3">
-                    <input
-                        type="text"
-                        value={editTitle}
-                        onChange={(e) => onEditTitleChange(e.target.value)}
-                        placeholder="タイトル"
-                        className="w-full px-0 py-1 bg-transparent border-0 text-base font-medium focus:outline-none placeholder:text-muted-foreground"
-                        autoFocus
-                    />
-                    <textarea
-                        value={editContent}
-                        onChange={(e) => onEditContentChange(e.target.value)}
-                        placeholder="メモを入力..."
-                        rows={4}
-                        className="w-full px-0 py-1 bg-transparent border-0 text-sm focus:outline-none resize-none placeholder:text-muted-foreground"
-                    />
-                    <div className="flex gap-2 justify-end pt-2">
-                        <Button size="sm" variant="ghost" onClick={onCancel}>
-                            キャンセル
-                        </Button>
-                        <Button size="sm" onClick={onSave}>
-                            完了
-                        </Button>
-                    </div>
-                </div>
-            ) : (
-                // View Mode
-                <div className="p-4">
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                        <h3 className="font-medium text-base flex-1 break-words">
-                            {memo.title}
-                        </h3>
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button
-                                onClick={() => onTogglePin(memo.id)}
-                                className={cn(
-                                    "p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors",
-                                    memo.isPinned && "opacity-100"
-                                )}
-                                title={memo.isPinned ? "ピン解除" : "ピン留め"}
-                            >
-                                <Pin className={cn("w-4 h-4", memo.isPinned && "fill-current")} />
-                            </button>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <button className="p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-                                        <MoreVertical className="w-4 h-4" />
-                                    </button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem onClick={() => onEditStart(memo)}>
-                                        編集
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        onClick={() => onDelete(memo.id)}
-                                        className="text-red-600"
-                                    >
-                                        削除
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-                    </div>
+          <Palette className="h-[18px] w-[18px]" />
+        </button>
+        <button
+          type="button"
+          aria-label={archived ? 'アーカイブから戻す' : 'アーカイブ'}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleArchive(memo.id);
+          }}
+          className={actionBtn}
+        >
+          {archived ? (
+            <ArchiveRestore className="h-[18px] w-[18px]" />
+          ) : (
+            <Archive className="h-[18px] w-[18px]" />
+          )}
+        </button>
+        <button
+          type="button"
+          aria-label="削除"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(memo);
+          }}
+          className={cn(actionBtn, 'hover:text-red-600')}
+        >
+          <Trash2 className="h-[18px] w-[18px]" />
+        </button>
 
-                    {/* Content */}
-                    {memo.content && (
-                        <div className="space-y-0.5 mb-3">
-                            {renderContent(memo.content)}
-                        </div>
-                    )}
-
-                    {/* Old Checkbox Items (Legacy support) */}
-                    {memo.checkboxItems && memo.checkboxItems.length > 0 && (
-                        <div className="space-y-1.5 mt-2 border-t pt-2 border-border/20">
-                            {memo.checkboxItems.map((item) => (
-                                <label
-                                    key={item.id}
-                                    className="flex items-start gap-2 cursor-pointer group/item"
-                                >
-                                    <input
-                                        type="checkbox"
-                                        checked={item.checked}
-                                        onChange={() => onToggleCheckbox(memo.id, item.id)}
-                                        className="mt-0.5 w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                                    />
-                                    <span
-                                        className={cn(
-                                            "text-sm flex-1 break-words",
-                                            item.checked && "line-through text-muted-foreground"
-                                        )}
-                                    >
-                                        {item.text}
-                                    </span>
-                                </label>
-                            ))}
-                        </div>
-                    )}
-
-                    {memo.tags && memo.tags.length > 0 && (
-                        <div className="flex gap-1 mt-3 flex-wrap">
-                            {memo.tags.map((tag, idx) => (
-                                <span
-                                    key={idx}
-                                    className="text-xs px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/5 text-foreground/60"
-                                >
-                                    {tag}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            )}
-        </div>
-    );
+        {paletteOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-10"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPaletteOpen(false);
+              }}
+            />
+            <div className="absolute bottom-11 left-0 z-20 flex max-w-[calc(100vw-48px)] flex-wrap gap-1.5 rounded-[14px] border border-[#d7e2c7] bg-white p-2 shadow-[0_10px_30px_rgba(8,72,45,0.18)] dark:border-slate-700 dark:bg-slate-900">
+              {MEMO_COLORS.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  aria-label={c.label}
+                  title={c.label}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onColorChange(memo.id, c.key);
+                    setPaletteOpen(false);
+                  }}
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-full border-2 transition-transform hover:scale-110',
+                    (colorKey ?? 'white') === c.key
+                      ? 'border-[#08482d]'
+                      : 'border-black/10'
+                  )}
+                  style={{ backgroundColor: c.bg }}
+                >
+                  {(colorKey ?? 'white') === c.key && (
+                    <Check className="h-4 w-4 text-[#08482d]" strokeWidth={3} />
+                  )}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
