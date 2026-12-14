@@ -461,7 +461,7 @@ export function DashboardLayout() {
                   {activeEvent === null && activePage === null && (
                     <div className="flex items-center gap-3 animate-fade-in select-none">
                       <div className="flex flex-col">
-                        <h1 className="text-[15px] font-bold text-[#101410] dark:text-slate-100 leading-tight tracking-[-0.015em]">
+                        <h1 className="whitespace-nowrap text-[15px] font-bold text-[#101410] dark:text-slate-100 leading-tight tracking-[-0.015em]">
                           こんにちは、{userName}さん
                         </h1>
                         <p className="text-xs text-[#5e5e61] dark:text-slate-400 hidden lg:block leading-none mt-0.5">
@@ -502,7 +502,7 @@ export function DashboardLayout() {
                 {/* Desktop: Action Buttons & Search */}
                 <div className="hidden md:flex items-center gap-2.5">
                   {/* Search Bar */}
-                  <div className="relative w-72 group">
+                  <div className="relative w-72 group md:max-lg:w-44">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#5e5e61] group-focus-within:text-[#08482d] transition-colors" />
                     <Input
                       placeholder="手続き・給付金・ページを検索..."
