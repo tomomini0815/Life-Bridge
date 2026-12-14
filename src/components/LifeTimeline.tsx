@@ -465,7 +465,7 @@ export function LifeTimeline() {
     ] as const;
 
     return (
-        <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl md:max-w-5xl mx-auto w-full">
+        <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-none mx-auto w-full">
             {/* Header: underline tabs (mobile only — md+ shows both
                 futures side by side), add and the AI icon button. */}
             <div className="mb-6 flex items-end gap-2 border-b border-[#d7e2c7] dark:border-slate-800">
