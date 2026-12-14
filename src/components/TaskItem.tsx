@@ -104,7 +104,7 @@ export function TaskItem({
           </button>
 
           {/* Content */}
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 flex flex-col min-h-[222px] sm:min-h-[190px]">
             {/* Subtle Metadata Row (Larger for crisp legibility) */}
             {/* Right padding reserves the top-right corner for the
                 star (plus the 優先度高 label left of it when present)
@@ -138,7 +138,7 @@ export function TaskItem({
             <div className="flex items-center justify-between gap-2.5">
               <h4
                 className={cn(
-                  'font-bold text-base text-[#101410] dark:text-slate-100 leading-snug',
+                  'font-bold text-base text-[#101410] dark:text-slate-100 leading-snug line-clamp-2 min-h-[2.8em]',
                   task.completed && 'line-through text-[#5e5e61] dark:text-slate-500'
                 )}
               >
@@ -177,13 +177,13 @@ export function TaskItem({
             <p
               className={cn(
                 'text-sm text-[#5e5e61] dark:text-slate-400 mt-1 leading-relaxed',
-                !isExpanded && 'line-clamp-2'
+                !isExpanded && 'line-clamp-2 min-h-[3.25em]'
               )}
             >
               {task.description}
             </p>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-auto pt-2 text-xs sm:text-[13px] text-[#5e5e61] dark:text-slate-400">
               {task.methods && task.methods.length > 0 ? (
                 <>
                   <span className="flex flex-wrap items-center gap-1">
@@ -236,7 +236,7 @@ export function TaskItem({
         )}
       >
         <div className="overflow-hidden px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <h5 className="text-xs font-bold text-[#5e5e61] dark:text-slate-400 uppercase tracking-wider">
                 {task.category === 'private' ? '準備するもの' : '必要書類'}
