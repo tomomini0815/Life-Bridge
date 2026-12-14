@@ -1,27 +1,43 @@
-import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from "@google/generative-ai";
 import { AiMessage, UserContext, ChatMode } from "./AiConciergeService";
+import { supabase } from "../lib/supabase";
 
-// Helper to get API Key safely
-const getApiKey = () => {
-    const key = import.meta.env.VITE_GEMINI_API_KEY;
-    if (!key || key === 'your_gemini_api_key_here' || key === '') return null;
-    return key;
-};
+// The Gemini API key lives only on the server (Supabase Edge Function
+// "gemini-proxy", secret GEMINI_API_KEY). A key embedded in this
+// public bundle gets detected by Google and deleted automatically,
+// so the browser must never hold it. The model is chosen server-side
+// (GEMINI_MODEL secret, default gemini-3.5-flash-lite).
+const SAFETY_SETTINGS = [
+    'HARM_CATEGORY_HARASSMENT',
+    'HARM_CATEGORY_HATE_SPEECH',
+    'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+    'HARM_CATEGORY_DANGEROUS_CONTENT',
+].map(category => ({ category, threshold: 'BLOCK_MEDIUM_AND_ABOVE' }));
 
-// gemini-1.5-flash was retired by Google, and gemini-2.5-flash
-// returns 404 "no longer available to new users" for this project's
-// API key. Google's own error message for that key instructs to use
-// models/gemini-3.5-flash-lite, so that is the default. It can be
-// overridden without a code change via VITE_GEMINI_MODEL.
-const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
-const getModelName = () => {
-    const model = import.meta.env.VITE_GEMINI_MODEL;
-    if (!model || model === '') return FALLBACK_MODEL;
-    return model;
+interface ProxyResult { text: string; finishReason: string | null }
+
+const callProxy = async (body: Record<string, unknown>): Promise<ProxyResult> => {
+    const { data, error } = await supabase.functions.invoke('gemini-proxy', { body });
+    if (error) {
+        // Surface the server's error message when available.
+        let message = error.message || 'AI proxy error';
+        try {
+            const ctx = (error as any).context;
+            if (ctx && typeof ctx.json === 'function') {
+                const parsed = await ctx.json();
+                if (parsed?.error) message = String(parsed.error);
+            }
+        } catch { /* keep default message */ }
+        throw new Error(message);
+    }
+    if (!data || typeof data.text !== 'string') {
+        throw new Error(data?.error ? String(data.error) : 'AI proxy returned no text');
+    }
+    return data as ProxyResult;
 };
 
 export const GeminiService = {
-    isEnabled: () => !!getApiKey(),
+    // AI is available whenever Supabase is configured; the key is server-side.
+    isEnabled: () => !!import.meta.env.VITE_SUPABASE_URL,
 
     sendMessage: async (
         message: string,
@@ -29,19 +45,6 @@ export const GeminiService = {
         context: UserContext,
         mode: ChatMode
     ): Promise<string> => {
-        const apiKey = getApiKey();
-        if (!apiKey) throw new Error("API Key missing");
-
-        // Secure debug log of API Key used in production
-        const maskedKey = apiKey.length > 8 
-            ? `${apiKey.substring(0, 4)}...${apiKey.substring(apiKey.length - 4)}` 
-            : 'too_short';
-        console.warn("[DEBUG] Gemini API Key Used:", maskedKey);
-
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel(
-            { model: getModelName() }
-        );
 
         // 1. Construct System Prompt based on Mode and Context
         const contextInfo: Record<string, string> = {
@@ -127,62 +130,34 @@ IMPORTANT RESPONSE GUIDELINES:
             parts: [{ text: msg.content }]
         }));
 
-        // 3. Start Chat (or generate content with history)
-        // Using startChat gives better continuity
-        const chat = model.startChat({
-            history: [
-                {
-                    role: 'user',
-                    parts: [{ text: `SYSTEM_INSTRUCTION: ${systemInstruction}` }]
-                },
-                {
-                    role: 'model',
-                    parts: [{ text: "Understood. I am ready to act as LifeBridge Concierge." }]
-                },
-                ...chatHistory
-            ],
-            generationConfig: {
-                maxOutputTokens: 2000, // Increased from 500 to allow longer responses
-                temperature: mode === 'empathy' ? 0.7 : 0.3, // Higher creativity for empathy
-                topP: 0.95,
-                topK: 40,
-            },
-            safetySettings: [
-                {
-                    category: HarmCategory.HARM_CATEGORY_HARASSMENT,
-                    threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                },
-                {
-                    category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-                    threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                },
-                {
-                    category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-                    threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                },
-                {
-                    category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-                    threshold: HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE,
-                },
-            ],
-        });
-
+        // 3. Generate via the server proxy (key never reaches the browser)
         try {
-            const result = await chat.sendMessage(message);
-            const response = result.response;
+            const result = await callProxy({
+                contents: [
+                    {
+                        role: 'user',
+                        parts: [{ text: `SYSTEM_INSTRUCTION: ${systemInstruction}` }]
+                    },
+                    {
+                        role: 'model',
+                        parts: [{ text: "Understood. I am ready to act as LifeBridge Concierge." }]
+                    },
+                    ...chatHistory,
+                    { role: 'user', parts: [{ text: message }] }
+                ],
+                generationConfig: {
+                    maxOutputTokens: 2000,
+                    temperature: mode === 'empathy' ? 0.7 : 0.3,
+                    topP: 0.95,
+                    topK: 40,
+                },
+                safetySettings: SAFETY_SETTINGS,
+            });
 
-            // Check if response was truncated
-            const finishReason = response.candidates?.[0]?.finishReason;
-            if (finishReason && finishReason !== 'STOP') {
-                console.warn('Response may be incomplete. Finish reason:', finishReason);
-                // If truncated due to length, append a note
-                if (finishReason === 'MAX_TOKENS') {
-                    const text = response.text();
-                    return text + '\n\n(続きがある場合は「続きを教えて」とお尋ねください)';
-                }
+            if (result.finishReason === 'MAX_TOKENS') {
+                return result.text + '\n\n(続きがある場合は「続きを教えて」とお尋ねください)';
             }
-
-            return response.text();
+            return result.text;
         } catch (error: any) {
             console.error("Gemini Error:", error);
             const errorMessage = error?.message || error?.toString() || '';
@@ -232,11 +207,6 @@ IMPORTANT RESPONSE GUIDELINES:
     },
 
     generateText: async (prompt: string, systemInstruction?: string, requireJson: boolean = false): Promise<string> => {
-        const apiKey = getApiKey();
-        if (!apiKey) throw new Error("API Key missing");
-
-        const genAI = new GoogleGenerativeAI(apiKey);
-
         // The timeline prompt asks for 10-16 events with tasks.
         // Without an explicit limit the JSON can be truncated
         // mid-array and JSON.parse fails, so request full output.
@@ -244,31 +214,10 @@ IMPORTANT RESPONSE GUIDELINES:
         if (requireJson) {
             config.responseMimeType = "application/json";
         }
-
-        const req: any = {
+        const result = await callProxy({
             contents: [{ role: 'user', parts: [{ text: systemInstruction ? `SYSTEM: ${systemInstruction}\n\nUSER: ${prompt}` : prompt }] }],
-            generationConfig: config
-        };
-
-        const primaryModel = getModelName();
-        try {
-            const model = genAI.getGenerativeModel({ model: primaryModel });
-            const result = await model.generateContent(req);
-            return result.response.text();
-        } catch (error: any) {
-            // If the configured model was retired or is not available
-            // to this API key (404), retry once with the fallback
-            // model Google currently directs new users to.
-            const message = String(error?.message || error || '');
-            const isModelUnavailable = message.includes('404') || message.toLowerCase().includes('not found') || message.includes('no longer available');
-            if (isModelUnavailable && primaryModel !== FALLBACK_MODEL) {
-                console.warn(`Gemini model ${primaryModel} unavailable, retrying with ${FALLBACK_MODEL}`);
-                const fallback = genAI.getGenerativeModel({ model: FALLBACK_MODEL });
-                const result = await fallback.generateContent(req);
-                return result.response.text();
-            }
-            console.error("Gemini Generation Error:", error);
-            throw error;
-        }
+            generationConfig: config,
+        });
+        return result.text;
     }
 };
