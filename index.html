@@ -48,10 +48,55 @@
   <meta name="twitter:image" content="https://lifebridgeapp.jp/og-image.png" />
 
   <link rel="canonical" href="https://lifebridgeapp.jp/" />
+  <!-- Inline splash styles: shown before JS loads (mobile/PWA). Keep in sync with src/index.css -->
+  <style>
+    /* lb-splash: keep in sync between index.html (inline, pre-JS) and src/index.css (LoadingScreen) */
+    html{background:#F5F8EF}
+    html.lb-dark{background:#0f172a}
+    .lb-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#F5F8EF;font-family:Outfit,"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",sans-serif;transition:opacity .35s ease;user-select:none;-webkit-user-select:none}
+    .lb-splash.lb-splash-hide{opacity:0;pointer-events:none}
+    .lb-splash-logo{width:88px;height:88px;border-radius:22px;box-shadow:0 16px 36px -12px rgba(8,72,45,.45);animation:lb-splash-pulse 1.6s ease-in-out infinite}
+    .lb-splash-wordmark{margin-top:22px;font-size:27px;font-weight:700;letter-spacing:.04em;line-height:1.2;color:#08482D}
+    .lb-splash-tagline{margin-top:6px;font-size:12.5px;letter-spacing:.08em;color:#5E5E61}
+    .lb-splash-bar{margin-top:30px;width:min(200px,56vw);height:6px;border-radius:999px;background:#DAE7C7;overflow:hidden}
+    .lb-splash-bar-fill{width:40%;height:100%;border-radius:999px;background:linear-gradient(90deg,#0B5436,#08482D);animation:lb-splash-slide 1.15s ease-in-out infinite alternate}
+    .lb-splash-status{margin-top:14px;display:flex;align-items:baseline;font-size:13px;letter-spacing:.12em;color:#5E5E61}
+    .lb-splash-dot{display:inline-block;animation:lb-splash-dot 1.2s ease-in-out infinite}
+    .lb-splash-dot:nth-child(2){animation-delay:.15s}
+    .lb-splash-dot:nth-child(3){animation-delay:.3s}
+    html.lb-dark .lb-splash,.dark .lb-splash{background:#0f172a}
+    html.lb-dark .lb-splash-wordmark,.dark .lb-splash-wordmark{color:#EDF3E3}
+    html.lb-dark .lb-splash-tagline,.dark .lb-splash-tagline,html.lb-dark .lb-splash-status,.dark .lb-splash-status{color:#94a3b8}
+    html.lb-dark .lb-splash-bar,.dark .lb-splash-bar{background:rgba(218,231,199,.18)}
+    html.lb-dark .lb-splash-bar-fill,.dark .lb-splash-bar-fill{background:linear-gradient(90deg,#2fa36b,#3cb179)}
+    @keyframes lb-splash-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+    @keyframes lb-splash-slide{0%{transform:translateX(-15%)}100%{transform:translateX(165%)}}
+    @keyframes lb-splash-dot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}
+    @media (prefers-reduced-motion:reduce){.lb-splash-logo,.lb-splash-bar-fill,.lb-splash-dot{animation:none}.lb-splash-bar-fill{transform:translateX(75%);opacity:.85}.lb-splash-dot{opacity:.6}.lb-splash{transition:none}}
+  </style>
 </head>
 
 <body>
   <div id="root"></div>
+  <script>
+    // Match splash to saved/system theme before first paint
+    try {
+      var lbTheme = localStorage.getItem('lifebridge_theme');
+      if (lbTheme === 'dark' || (!lbTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('lb-dark');
+      }
+    } catch (e) { /* ignore */ }
+  </script>
+  <!-- Splash: pure HTML/CSS so it shows before the JS bundle loads.
+       Removed with a fade by src/main.tsx after React mounts;
+       LoadingScreen uses identical markup/classes for a seamless handoff. -->
+  <div id="lb-splash" class="lb-splash" role="status" aria-label="読み込み中">
+    <img class="lb-splash-logo" src="/lb-logo.png?v=lb3" alt="" width="88" height="88" />
+    <div class="lb-splash-wordmark">LifeBridge</div>
+    <div class="lb-splash-tagline">人生の転機に寄り添うAIパートナー</div>
+    <div class="lb-splash-bar" aria-hidden="true"><div class="lb-splash-bar-fill"></div></div>
+    <div class="lb-splash-status" aria-hidden="true">読み込み中<span class="lb-splash-dot">.</span><span class="lb-splash-dot">.</span><span class="lb-splash-dot">.</span></div>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

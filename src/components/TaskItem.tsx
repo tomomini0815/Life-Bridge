@@ -35,7 +35,12 @@ export function TaskItem({
     }
   };
 
-  const isUrgent = isUserUrgent || task.priority === 'high';
+  // The corner star is filled when the user marked the task
+  // 要対応 or the procedure is inherently 優先度高. The small
+  // 優先度高 label left of the star shows only for the latter,
+  // so a manually starred normal task has no label.
+  const isPriorityHigh = task.priority === 'high';
+  const isUrgent = isUserUrgent || isPriorityHigh;
 
   return (
     <div
@@ -70,6 +75,14 @@ export function TaskItem({
         <Star className={cn('w-[18px] h-[18px]', isUrgent && 'fill-current')} />
       </button>
 
+      {/* 優先度高 label sits immediately left of the corner star,
+          vertically centred with it (same 40px height band). */}
+      {isPriorityHigh && (
+        <span className="absolute top-1 right-11 z-10 h-10 inline-flex items-center text-[11px] font-semibold text-[#9a631d] dark:text-amber-300 whitespace-nowrap pointer-events-none">
+          優先度高
+        </span>
+      )}
+
       <div className="p-3.5 sm:p-4 cursor-pointer" onClick={() => setIsExpanded(!isExpanded)}>
         <div className="flex items-start gap-3">
           {/* Check Button */}
@@ -93,10 +106,17 @@ export function TaskItem({
           {/* Content */}
           <div className="flex-1 min-w-0">
             {/* Subtle Metadata Row (Larger for crisp legibility) */}
-            {/* pr-9 reserves the top-right corner for the star;
+            {/* Right padding reserves the top-right corner for the
+                star (plus the 優先度高 label left of it when present)
+                so meta chips/deadline never slide underneath;
                 min-h keeps the title-row chevron's tap area below
                 the star's, even when this row is a single line */}
-            <div className="flex items-center gap-2 mb-2 flex-wrap text-xs pr-9 min-h-[32px]">
+            <div
+              className={cn(
+                'flex items-center gap-2 mb-2 flex-wrap text-xs min-h-[32px]',
+                isPriorityHigh ? 'pr-[92px]' : 'pr-9'
+              )}
+            >
               <span className="font-semibold text-[#5e5e61] dark:text-slate-400 bg-[#f5f8ef] dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
                 {categoryLabels[task.category]}
               </span>

@@ -69,6 +69,9 @@ export function DashboardLayout() {
     care: [],
   });
   const [priorityEvents, setPriorityEvents] = useState<string[]>([]);
+  // Events hidden from the home screen via the eye button on
+  // the event detail header. The sidebar menu still opens them.
+  const [hiddenEvents, setHiddenEvents] = useState<string[]>([]);
   const [showGlobalScanner, setShowGlobalScanner] = useState(false);
   const [isScannerMinimized, setIsScannerMinimized] = useState(false);
 
@@ -114,10 +117,12 @@ export function DashboardLayout() {
       const completedKey = `lifebridge_completed_tasks_${user.id}`;
       const urgentKey = `lifebridge_urgent_tasks_${user.id}`;
       const priorityEvtsKey = `lifebridge_priority_events_${user.id}`;
-      
+      const hiddenEvtsKey = `lifebridge_hidden_events_${user.id}`;
+
       const storedCompleted = localStorage.getItem(completedKey);
       const storedUrgent = localStorage.getItem(urgentKey);
       const storedPriorityEvts = localStorage.getItem(priorityEvtsKey);
+      const storedHiddenEvts = localStorage.getItem(hiddenEvtsKey);
 
       if (storedCompleted) {
         try { setCompletedTasks(JSON.parse(storedCompleted)); } catch (e) { console.error(e); }
@@ -136,6 +141,12 @@ export function DashboardLayout() {
       } else {
         setPriorityEvents([]);
       }
+
+      if (storedHiddenEvts) {
+        try { setHiddenEvents(JSON.parse(storedHiddenEvts)); } catch (e) { console.error(e); }
+      } else {
+        setHiddenEvents([]);
+      }
     }
 
     return () => {
@@ -149,11 +160,12 @@ export function DashboardLayout() {
       localStorage.setItem(`lifebridge_completed_tasks_${user.id}`, JSON.stringify(completedTasks));
       localStorage.setItem(`lifebridge_urgent_tasks_${user.id}`, JSON.stringify(userUrgentTasks));
       localStorage.setItem(`lifebridge_priority_events_${user.id}`, JSON.stringify(priorityEvents));
+      localStorage.setItem(`lifebridge_hidden_events_${user.id}`, JSON.stringify(hiddenEvents));
       // Completing a procedure cancels its reminders (and
       // un-completing brings them back).
       procedureReminderService.sync();
     }
-  }, [completedTasks, userUrgentTasks, priorityEvents, user]);
+  }, [completedTasks, userUrgentTasks, priorityEvents, hiddenEvents, user]);
 
   // Scroll to top when navigating between events or pages
   // (not on a deep link — the task scrolls itself into view).
@@ -296,10 +308,41 @@ export function DashboardLayout() {
   }, []);
 
   const handleTogglePriorityEvent = useCallback((eventId: string) => {
-    setPriorityEvents(prev => 
+    setPriorityEvents(prev =>
       prev.includes(eventId) ? prev.filter(id => id !== eventId) : [...prev, eventId]
     );
   }, []);
+
+  // Hide/show an event on the home screen. No confirmation:
+  // the toast's 元に戻す flips it straight back.
+  const handleToggleHiddenEvent = useCallback(
+    (eventId: string, eventTitle: string) => {
+      const hiding = !hiddenEvents.includes(eventId);
+      setHiddenEvents(prev =>
+        hiding ? [...prev, eventId] : prev.filter(id => id !== eventId)
+      );
+      toast(
+        hiding
+          ? `「${eventTitle}」をホームから非表示にしました`
+          : `「${eventTitle}」をホームに表示しました`,
+        {
+          description: hiding
+            ? 'メニューからは今まで通り開けます。'
+            : undefined,
+          action: {
+            label: '元に戻す',
+            onClick: () =>
+              setHiddenEvents(current =>
+                hiding
+                  ? current.filter(id => id !== eventId)
+                  : Array.from(new Set([...current, eventId]))
+              ),
+          },
+        }
+      );
+    },
+    [hiddenEvents]
+  );
 
   const handleGlobalScanComplete = (data: any) => {
     toast.success("スキャン完了！", {
@@ -342,10 +385,12 @@ export function DashboardLayout() {
             completedTaskIds={completedTasks[selectedEvent.id] || []}
             userUrgentTaskIds={userUrgentTasks[selectedEvent.id] || []}
             isPriorityEvent={priorityEvents.includes(selectedEvent.id)}
+            isHiddenEvent={hiddenEvents.includes(selectedEvent.id)}
             onToggleTask={(taskId) => handleToggleTask(selectedEvent.id, taskId)}
             onBulkSetCompleted={(taskIds, completed) => handleBulkSetCompleted(selectedEvent.id, taskIds, completed)}
             onToggleUrgentTask={(taskId) => handleToggleUrgentTask(selectedEvent.id, taskId)}
             onTogglePriorityEvent={() => handleTogglePriorityEvent(selectedEvent.id)}
+            onToggleHiddenEvent={() => handleToggleHiddenEvent(selectedEvent.id, selectedEvent.title)}
             highlightTaskId={highlightTaskId}
           />
         );
@@ -360,10 +405,12 @@ export function DashboardLayout() {
           completedTaskIds={completedTasks[selectedEvent.id] || []}
           userUrgentTaskIds={userUrgentTasks[selectedEvent.id] || []}
           isPriorityEvent={priorityEvents.includes(selectedEvent.id)}
+          isHiddenEvent={hiddenEvents.includes(selectedEvent.id)}
           onToggleTask={(taskId) => handleToggleTask(selectedEvent.id, taskId)}
             onBulkSetCompleted={(taskIds, completed) => handleBulkSetCompleted(selectedEvent.id, taskIds, completed)}
           onToggleUrgentTask={(taskId) => handleToggleUrgentTask(selectedEvent.id, taskId)}
           onTogglePriorityEvent={() => handleTogglePriorityEvent(selectedEvent.id)}
+          onToggleHiddenEvent={() => handleToggleHiddenEvent(selectedEvent.id, selectedEvent.title)}
           highlightTaskId={highlightTaskId}
         />
       );
@@ -375,6 +422,7 @@ export function DashboardLayout() {
         completedTasks={completedTasks}
         userUrgentTasks={userUrgentTasks}
         priorityEvents={priorityEvents}
+        hiddenEvents={hiddenEvents}
       />
     );
   };

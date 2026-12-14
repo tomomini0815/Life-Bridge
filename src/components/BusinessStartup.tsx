@@ -19,8 +19,8 @@ import {
     Building2,
     Landmark,
     Building,
-    Star,
 } from 'lucide-react';
+import { EventHeaderActions } from './EventHeaderActions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 
@@ -29,10 +29,12 @@ interface BusinessStartupProps {
     completedTaskIds: string[];
     userUrgentTaskIds: string[];
     isPriorityEvent?: boolean;
+    isHiddenEvent?: boolean;
     onToggleTask: (taskId: string) => void;
     onBulkSetCompleted: (taskIds: string[], completed: boolean) => void;
     onToggleUrgentTask: (taskId: string) => void;
     onTogglePriorityEvent?: () => void;
+    onToggleHiddenEvent?: () => void;
     highlightTaskId?: string | null;
 }
 
@@ -40,7 +42,7 @@ type FilterType = 'all' | 'government' | 'benefit' | 'private';
 type ViewType = 'list' | 'timeline';
 type BusinessType = 'individual' | 'corporate';
 
-export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, isPriorityEvent, onToggleTask, onBulkSetCompleted, onToggleUrgentTask, onTogglePriorityEvent, highlightTaskId }: BusinessStartupProps) {
+export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, isPriorityEvent, isHiddenEvent, onToggleTask, onBulkSetCompleted, onToggleUrgentTask, onTogglePriorityEvent, onToggleHiddenEvent, highlightTaskId }: BusinessStartupProps) {
     const [filter, setFilter] = useState<FilterType>('all');
     const [view, setView] = useState<ViewType>('list');
     const [businessType, setBusinessType] = useState<BusinessType>(() => {
@@ -241,21 +243,12 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                             </h1>
                         </div>
 
-                        {onTogglePriorityEvent && (
-                            <button
-                                type="button"
-                                onClick={onTogglePriorityEvent}
-                                className={cn(
-                                    "h-8 sm:h-9 px-2.5 sm:px-4 rounded-full text-[11px] sm:text-[13px] font-semibold inline-flex items-center gap-1 sm:gap-1.5 transition-colors border shrink-0 whitespace-nowrap",
-                                    isPriorityEvent
-                                        ? "bg-[#f6ecd8] border-[#e7d5b0] text-[#9a631d]"
-                                        : "bg-[#f5f8ef] dark:bg-slate-800 border-[#d7e2c7] dark:border-slate-700 text-[#5e5e61] hover:text-[#101410]"
-                                )}
-                            >
-                                <Star className={cn("w-3 h-3 sm:w-3.5 sm:h-3.5", isPriorityEvent ? "fill-current" : "")} />
-                                {isPriorityEvent ? '優先イベント: ON' : '優先イベントに設定'}
-                            </button>
-                        )}
+                        <EventHeaderActions
+                            isPriorityEvent={isPriorityEvent}
+                            onTogglePriorityEvent={onTogglePriorityEvent}
+                            isHiddenEvent={isHiddenEvent}
+                            onToggleHiddenEvent={onToggleHiddenEvent}
+                        />
                     </div>
                     <p className="text-[#5e5e61] dark:text-slate-400 text-xs sm:text-[15px] leading-relaxed mt-1.5 sm:mt-1 max-w-3xl">
                         {event.description}
