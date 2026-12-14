@@ -33,7 +33,7 @@ const yearOf = (event: TimelineEvent) => {
 
 export function LifeTimeline() {
     const { user } = useAuth();
-    const [events, setEvents] = useState<TimelineEvent[]>([]);
+    const [eventsByScenario, setEventsByScenario] = useState<Record<TimelineScenario, TimelineEvent[]>>({ current: [], ideal: [] });
     const [scenario, setScenario] = useState<TimelineScenario>('current');
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingEvent, setEditingEvent] = useState<TimelineEvent | null>(null);
@@ -42,7 +42,7 @@ export function LifeTimeline() {
     // State for task details expansion
     const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
     const [birthDate, setBirthDate] = useState<string | undefined>(() => profileService.getProfile().birthDate);
-    const [pastExpanded, setPastExpanded] = useState<boolean | null>(null);
+    const [pastExpanded, setPastExpanded] = useState<Record<TimelineScenario, boolean | null>>({ current: null, ideal: null });
     const nowRef = useRef<HTMLDivElement | null>(null);
     const scrolledForScenario = useRef<string | null>(null);
     const currentYear = new Date().getFullYear();
@@ -58,25 +58,25 @@ export function LifeTimeline() {
         }
     }, [user]);
 
-    useEffect(() => {
-        loadEvents();
-    }, [scenario]);
 
     const loadEvents = () => {
         // Since loadEvents in service is async but getEvents is sync (from cache),
         // we can still use getEvents nicely, assuming data is loaded.
         // But to be safe, we could re-fetch?
         // Actually, helper setUser calls loadEvents inside service.
-        setEvents(timelineService.getEvents(scenario));
+        setEventsByScenario({
+            current: timelineService.getEvents('current'),
+            ideal: timelineService.getEvents('ideal'),
+        });
     };
 
-    const handleOpenAdd = () => {
+    const handleOpenAdd = (target: TimelineScenario = scenario) => {
         setEditingEvent(null);
         setFormData({
             year: new Date().getFullYear().toString(),
             status: 'future',
             iconName: 'star',
-            scenario: scenario
+            scenario: target
         });
         setIsDialogOpen(true);
     };
@@ -94,7 +94,12 @@ export function LifeTimeline() {
             return;
         }
 
-        const eventData = { ...formData, scenario } as Omit<TimelineEvent, 'id'>;
+        // Keep the event's own scenario: editing from either column
+        // must never move it to the other future.
+        const eventData = {
+            ...formData,
+            scenario: editingEvent ? editingEvent.scenario : (formData.scenario ?? scenario),
+        } as Omit<TimelineEvent, 'id'>;
 
         if (editingEvent) {
             await timelineService.updateEvent(editingEvent.id, eventData);
@@ -119,9 +124,10 @@ export function LifeTimeline() {
         // For now, we'll just log and not change state, as the service doesn't support task updates directly yet.
     };
 
-    const pastEvents = events.filter((e) => yearOf(e) < currentYear && e.status === 'completed');
-    const restEvents = events.filter((e) => !pastEvents.includes(e));
-    const showPast = pastExpanded ?? pastEvents.length <= 3;
+    const events = eventsByScenario[scenario];
+    const anyEvents = eventsByScenario.current.length + eventsByScenario.ideal.length > 0;
+    const pastOf = (list: TimelineEvent[]) => list.filter((e) => yearOf(e) < currentYear && e.status === 'completed');
+    const pastEvents = pastOf(events);
     // Decade jump chips: age decades when a birthdate is known,
     // calendar decades otherwise.
     const decades = useMemo(() => {
@@ -143,10 +149,10 @@ export function LifeTimeline() {
     }, [events, birthYear]);
 
     const jumpToEvent = (id: string) => {
-        if (pastEvents.some((e) => e.id === id)) setPastExpanded(true);
+        if (pastEvents.some((e) => e.id === id)) setPastExpanded((prev) => ({ ...prev, [scenario]: true }));
         requestAnimationFrame(() => {
             setTimeout(() => {
-                document.getElementById(`tl-event-${id}`)
+                document.getElementById(`tl-event-m-${id}`)
                     ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 60);
         });
@@ -155,6 +161,7 @@ export function LifeTimeline() {
     // On open (and on scenario switch) scroll to the 今ここ line once.
     useEffect(() => {
         if (events.length === 0 || scrolledForScenario.current === scenario) return;
+        if (window.matchMedia('(min-width: 768px)').matches) return;
         const t = setTimeout(() => {
             if (nowRef.current) {
                 nowRef.current.scrollIntoView({ block: 'start' });
@@ -165,7 +172,7 @@ export function LifeTimeline() {
     }, [events, scenario]);
 
 
-    const renderEvent = (event: TimelineEvent) => {
+    const renderEvent = (event: TimelineEvent, variant: 'm' | 'd') => {
                 const IconComponent = ICON_MAP[event.iconName] || Star;
                 const totalTasks = event.tasks?.length ?? 0;
                 const doneTasks = event.tasks?.filter((t) => t.completed).length ?? 0;
@@ -174,7 +181,7 @@ export function LifeTimeline() {
             const age = !Number.isNaN(birthYear) && !Number.isNaN(eventYear) ? eventYear - birthYear : NaN;
 
                 return (
-                    <div key={event.id} id={`tl-event-${event.id}`} className="flex scroll-mt-28 gap-2 sm:gap-3">
+                    <div key={event.id} id={`tl-event-${variant}-${event.id}`} className="flex scroll-mt-28 gap-2 sm:gap-3">
                         {/* Year + rail column: the year sits on
                             top, the dot and the line run under it */}
                         <div className="flex w-11 shrink-0 flex-col items-center pt-1.5 sm:w-[52px]">
@@ -383,10 +390,8 @@ export function LifeTimeline() {
                         );
     };
 
-    const nowIndex = restEvents.findIndex((e) => yearOf(e) >= currentYear);
-
-    const nowLine = (
-        <div ref={nowRef} className="flex scroll-mt-28 items-center gap-2 pb-4" aria-label={`今ここ ${currentYear}年`}>
+    const renderNowLine = (variant: 'm' | 'd') => (
+        <div ref={variant === 'm' ? nowRef : undefined} className="flex scroll-mt-28 items-center gap-2 pb-4" aria-label={`今ここ ${currentYear}年`}>
             <span className="flex w-11 shrink-0 justify-center sm:w-[52px]">
                 <span className="rounded-full bg-[#b87a2b] px-2 py-0.5 text-[10px] font-bold text-white">今ここ</span>
             </span>
@@ -395,17 +400,77 @@ export function LifeTimeline() {
         </div>
     );
 
+    // One scenario's feed. Mobile shows the tab-selected scenario;
+    // md+ shows both columns side by side.
+    const renderFeed = (scen: TimelineScenario, variant: 'm' | 'd') => {
+        const list = eventsByScenario[scen];
+        const past = pastOf(list);
+        const rest = list.filter((e) => !past.includes(e));
+        const showPast = pastExpanded[scen] ?? past.length <= 3;
+        const nowIndex = rest.findIndex((e) => yearOf(e) >= currentYear);
+        const setExpanded = (v: boolean) => setPastExpanded((prev) => ({ ...prev, [scen]: v }));
+        if (list.length === 0) {
+            return (
+                <div className="text-center py-14 animate-fade-in">
+                    <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#dae7c7] dark:bg-slate-800">
+                        <Calendar className="h-6 w-6 text-[#08482d] dark:text-emerald-300" />
+                    </div>
+                    <p className="text-sm font-semibold text-[#101410] dark:text-slate-100">まだイベントがありません</p>
+                    <p className="mx-auto mt-1 max-w-[280px] text-xs leading-relaxed text-muted-foreground">
+                        右上のAIボタンから、あなたの未来をシミュレーションしてみましょう。
+                    </p>
+                </div>
+            );
+        }
+        return (
+            <>
+                {past.length > 0 && (showPast ? (
+                    <>
+                        {past.map((e) => renderEvent(e, variant))}
+                        {past.length > 3 && (
+                            <button
+                                type="button"
+                                onClick={() => setExpanded(false)}
+                                className="mb-4 flex w-full items-center justify-center gap-1 rounded-full border border-[#d7e2c7] bg-white py-2 text-xs font-bold text-[#08482d] dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
+                            >
+                                過去のイベントを折りたたむ
+                                <ChevronUp className="h-3.5 w-3.5" />
+                            </button>
+                        )}
+                    </>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={() => setExpanded(true)}
+                        className="mb-4 flex w-full items-center justify-center gap-1 rounded-full border border-[#d7e2c7] bg-[#edf3e3] py-2.5 text-xs font-bold text-[#08482d] dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300"
+                    >
+                        過去のイベント {past.length}件を表示
+                        <ChevronDown className="h-3.5 w-3.5" />
+                    </button>
+                ))}
+                {rest.map((event, i) => (
+                    <div key={event.id}>
+                        {i === nowIndex && renderNowLine(variant)}
+                        {renderEvent(event, variant)}
+                    </div>
+                ))}
+                {nowIndex === -1 && renderNowLine(variant)}
+            </>
+        );
+    };
+
+    const SCENARIOS = [
+        { value: 'current', label: '現状の未来' },
+        { value: 'ideal', label: '理想の未来' },
+    ] as const;
+
     return (
-        <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl mx-auto w-full">
-            {/* Header: everything in one row — underline tabs on the
-                left (sharing the row's baseline), add (filled main
-                button) and the AI icon button at the right end. */}
+        <div className="relative py-2 sm:py-3 px-1 sm:px-2 max-w-2xl md:max-w-5xl mx-auto w-full">
+            {/* Header: underline tabs (mobile only — md+ shows both
+                futures side by side), add and the AI icon button. */}
             <div className="mb-6 flex items-end gap-2 border-b border-[#d7e2c7] dark:border-slate-800">
-                <div className="flex min-w-0 flex-1" role="tablist" aria-label="シナリオ切替">
-                    {([
-                        { value: 'current', label: '現状の未来' },
-                        { value: 'ideal', label: '理想の未来' },
-                    ] as const).map((option) => (
+                <div className="flex min-w-0 flex-1 md:hidden" role="tablist" aria-label="シナリオ切替">
+                    {SCENARIOS.map((option) => (
                         <button
                             key={option.value}
                             type="button"
@@ -423,8 +488,11 @@ export function LifeTimeline() {
                         </button>
                     ))}
                 </div>
+                <p className="hidden pb-2.5 text-sm font-semibold text-[#5e5e61] dark:text-slate-400 md:block">
+                    現状の未来と理想の未来を並べて見比べられます
+                </p>
                 <div className="ml-auto flex shrink-0 items-center gap-2 pb-1.5">
-                    <button type="button" onClick={handleOpenAdd} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-br from-[#0b5436] to-[#08482d] px-4 text-[13px] font-bold text-[#f5f8ef] shadow-sm transition-all hover:brightness-110 active:scale-[0.98]">
+                    <button type="button" onClick={() => handleOpenAdd()} className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-br from-[#0b5436] to-[#08482d] px-4 text-[13px] font-bold text-[#f5f8ef] shadow-sm transition-all hover:brightness-110 active:scale-[0.98] md:hidden">
                         <Plus className="w-4 h-4" />
                         追加
                     </button>
@@ -432,14 +500,14 @@ export function LifeTimeline() {
                 </div>
             </div>
 
-            {!birthDate && events.length > 0 && (
+            {!birthDate && anyEvents && (
                 <p className="mb-4 rounded-[14px] border border-dashed border-[#b9d19b] bg-[#fafcf7] px-4 py-3 text-[13px] leading-relaxed text-[#5e5e61] dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
                     <span className="whitespace-nowrap">設定で生年月日を入れると、</span><span className="whitespace-nowrap">各イベントに年齢が表示されます</span><span className="whitespace-nowrap">（例：2030年・35歳）。</span>
                 </p>
             )}
 
             {decades.length >= 2 && (
-                <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1" aria-label="年代ジャンプ">
+                <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1 md:hidden" aria-label="年代ジャンプ">
                     {decades.map((d) => (
                         <button
                             key={d.label}
@@ -453,57 +521,31 @@ export function LifeTimeline() {
                 </div>
             )}
 
-            {/* Event feed: single left rail with a date column and
-                full-width cards — the schedule-view pattern used by
-                popular calendar / life-log apps. Replaces the old
-                center-line zigzag, which was hard to scan. */}
-            <div className="min-h-[300px]">
-                {events.length === 0 ? (
-                    <div className="text-center py-14 animate-fade-in">
-                        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#dae7c7] dark:bg-slate-800">
-                            <Calendar className="h-6 w-6 text-[#08482d] dark:text-emerald-300" />
-                        </div>
-                        <p className="text-sm font-semibold text-[#101410] dark:text-slate-100">まだイベントがありません</p>
-                        <p className="mx-auto mt-1 max-w-[280px] text-xs leading-relaxed text-muted-foreground">
-                            右上のAIボタンから、あなたの未来をシミュレーションしてみましょう。
-                        </p>
-                    </div>
-                ) : (
-                    <>
-                        {pastEvents.length > 0 && (showPast ? (
-                            <>
-                                {pastEvents.map(renderEvent)}
-                                {pastEvents.length > 3 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setPastExpanded(false)}
-                                        className="mb-4 flex w-full items-center justify-center gap-1 rounded-full border border-[#d7e2c7] bg-white py-2 text-xs font-bold text-[#08482d] dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
-                                    >
-                                        過去のイベントを折りたたむ
-                                        <ChevronUp className="h-3.5 w-3.5" />
-                                    </button>
-                                )}
-                            </>
-                        ) : (
+            {/* Mobile: tab-selected scenario only */}
+            <div className="min-h-[300px] md:hidden">
+                {renderFeed(scenario, 'm')}
+            </div>
+
+            {/* Tablet / PC: both futures side by side */}
+            <div className="hidden min-h-[300px] md:grid md:grid-cols-2 md:items-start md:gap-6">
+                {SCENARIOS.map((option) => (
+                    <section key={option.value} aria-label={option.label} className="min-w-0">
+                        <div className="mb-4 flex items-center justify-between gap-2 border-b-2 border-[#08482d] pb-2 dark:border-emerald-400">
+                            <h2 className="text-[15px] font-bold text-[#08482d] dark:text-emerald-300">{option.label}</h2>
                             <button
                                 type="button"
-                                onClick={() => setPastExpanded(true)}
-                                className="mb-4 flex w-full items-center justify-center gap-1 rounded-full border border-[#d7e2c7] bg-[#edf3e3] py-2.5 text-xs font-bold text-[#08482d] dark:border-slate-700 dark:bg-slate-800 dark:text-emerald-300"
+                                onClick={() => handleOpenAdd(option.value)}
+                                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-gradient-to-br from-[#0b5436] to-[#08482d] px-4 text-[13px] font-bold text-[#f5f8ef] shadow-sm transition-all hover:brightness-110 active:scale-[0.98]"
                             >
-                                過去のイベント {pastEvents.length}件を表示
-                                <ChevronDown className="h-3.5 w-3.5" />
+                                <Plus className="w-4 h-4" />
+                                追加
                             </button>
-                        ))}
-                        {restEvents.map((event, i) => (
-                            <div key={event.id}>
-                                {i === nowIndex && nowLine}
-                                {renderEvent(event)}
-                            </div>
-                        ))}
-                        {nowIndex === -1 && nowLine}
-                    </>
-                )}
+                        </div>
+                        {renderFeed(option.value, 'd')}
+                    </section>
+                ))}
             </div>
+
 
             {/* Footer */}
             <div className="text-center mt-8 animate-fade-in">
@@ -516,7 +558,7 @@ export function LifeTimeline() {
                 <DialogContent className="sm:max-w-[460px] bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-800">
                     <DialogHeader className="text-left pr-6">
                         <DialogTitle className="text-[#101410] dark:text-slate-100">
-                            {editingEvent ? 'イベントを編集' : '新しいイベントを追加'}
+                            {editingEvent ? 'イベントを編集' : `${formData.scenario === 'ideal' ? '理想の未来' : '現状の未来'}にイベントを追加`}
                         </DialogTitle>
                         <DialogDescription className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400">
                             あなたの人生のタイムラインに新しいページを追加しましょう。
