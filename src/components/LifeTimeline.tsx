@@ -430,6 +430,12 @@ export function LifeTimeline() {
                 </div>
             </div>
 
+            {!birthDate && events.length > 0 && (
+                <p className="mb-4 rounded-[14px] border border-dashed border-[#b9d19b] bg-[#fafcf7] px-4 py-3 text-[13px] leading-relaxed text-[#5e5e61] dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
+                    設定で生年月日を入れると、各イベントに年齢（例：2030年・35歳）が表示されます。
+                </p>
+            )}
+
             {decades.length >= 2 && (
                 <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1" aria-label="年代ジャンプ">
                     {decades.map((d) => (

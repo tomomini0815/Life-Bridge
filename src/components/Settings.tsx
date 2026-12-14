@@ -251,7 +251,7 @@ export function Settings() {
                                     id="birthDate"
                                     type="date"
                                     value={profile.birthDate || ''}
-                                    onChange={(e) => setProfile({ ...profile, birthDate: e.target.value })}
+                                    onChange={(e) => { const v = e.target.value; setProfile({ ...profile, birthDate: v }); profileService.updateProfile({ birthDate: v }); }}
                                     className="h-11 sm:h-10 text-base sm:text-sm bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                 />
                                 <p className="text-xs sm:text-sm text-muted-foreground">
