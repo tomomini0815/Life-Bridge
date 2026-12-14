@@ -212,7 +212,21 @@ export function LifeTimeline() {
                                 <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-foreground [overflow-wrap:anywhere]">
                                     {event.title}
                                 </h3>
-                                <div className="-mr-2 -mt-1.5 flex shrink-0 gap-1">
+                            </div>
+                            <div className="mt-0.5 flex items-center justify-between">
+                                {event.status === 'completed' && (
+                                    <span className="shrink-0 rounded-full bg-[#dae7c7] px-2 py-0.5 text-[10px] font-bold text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
+                                )}
+                                {event.status === 'active' && (
+                                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#f6ecd8] px-2 py-0.5 text-[10px] font-bold text-[#9a631d] dark:bg-amber-950 dark:text-amber-300">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#b87a2b] animate-pulse" />
+                                        現在
+                                    </span>
+                                )}
+                                {event.status === 'future' && (
+                                    <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
+                                )}
+                                <div className="-mr-2 flex shrink-0 gap-1">
                                     <button
                                         onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
                                         aria-label="イベントを編集"
@@ -229,21 +243,7 @@ export function LifeTimeline() {
                                     </button>
                                 </div>
                             </div>
-                            <div className="mt-1.5 flex">
-                                {event.status === 'completed' && (
-                                    <span className="shrink-0 rounded-full bg-[#dae7c7] px-2 py-0.5 text-[10px] font-bold text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
-                                )}
-                                {event.status === 'active' && (
-                                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-[#f6ecd8] px-2 py-0.5 text-[10px] font-bold text-[#9a631d] dark:bg-amber-950 dark:text-amber-300">
-                                        <span className="h-1.5 w-1.5 rounded-full bg-[#b87a2b] animate-pulse" />
-                                        現在
-                                    </span>
-                                )}
-                                {event.status === 'future' && (
-                                    <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
-                                )}
-                            </div>
-                            <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                            <p className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">
                                 {event.description}
                             </p>
 
@@ -434,7 +434,7 @@ export function LifeTimeline() {
 
             {!birthDate && events.length > 0 && (
                 <p className="mb-4 rounded-[14px] border border-dashed border-[#b9d19b] bg-[#fafcf7] px-4 py-3 text-[13px] leading-relaxed text-[#5e5e61] dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">
-                    設定で生年月日を入れると、各イベントに年齢（例：2030年・35歳）が表示されます。
+                    <span className="whitespace-nowrap">設定で生年月日を入れると、</span><span className="whitespace-nowrap">各イベントに年齢が表示されます</span><span className="whitespace-nowrap">（例：2030年・35歳）。</span>
                 </p>
             )}
 
