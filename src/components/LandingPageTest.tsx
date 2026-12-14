@@ -768,9 +768,9 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   {
                     left: petal.left,
                     '--dx': petal.dx,
+                    '--ps': petal.scale,
                     animationDuration: petal.duration,
                     animationDelay: petal.delay,
-                    transform: `scale(${petal.scale})`,
                   } as React.CSSProperties
                 }
               />
