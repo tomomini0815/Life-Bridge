@@ -279,7 +279,7 @@ export function MemoManager() {
   const others = active.filter((m) => !m.isPinned);
 
   const renderGrid = (list: Memo[], archived = false) => (
-    <div className="columns-2 gap-3 md:columns-3 xl:columns-4">
+    <div className="columns-2 gap-2.5 sm:gap-3 md:columns-3 xl:columns-4">
       {list.map((memo) => (
         <MemoCard
           key={memo.id}
@@ -305,7 +305,7 @@ export function MemoManager() {
   );
 
   return (
-    <div className="mx-auto max-w-none animate-fade-in space-y-4 pb-6">
+    <div className="mx-auto max-w-none animate-fade-in space-y-3 pb-6 sm:space-y-4">
       {/* Search + archive toggle (Keep style) */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
@@ -315,7 +315,7 @@ export function MemoManager() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="メモを検索"
-            className="h-11 w-full rounded-full border border-[#d7e2c7] bg-white pl-11 pr-10 text-sm text-[#101410] placeholder:text-[#8a9186] focus:border-[#08482d] focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+            className="h-11 w-full rounded-full border border-[#d7e2c7] bg-white pl-11 pr-10 text-base sm:text-sm text-[#101410] placeholder:text-[#8a9186] focus:border-[#08482d] focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
           />
           {searchQuery && (
             <button
@@ -333,14 +333,14 @@ export function MemoManager() {
           onClick={() => setShowArchived((v) => !v)}
           aria-pressed={showArchived}
           className={cn(
-            'flex h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-colors sm:px-4',
+            'flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border text-[13px] font-semibold transition-colors sm:w-auto sm:px-4',
             showArchived
               ? 'border-[#08482d] bg-[#08482d] text-[#f5f8ef]'
               : 'border-[#d7e2c7] bg-white text-[#5e5e61] hover:border-[#08482d]/50 hover:text-[#08482d] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
           )}
         >
           <Archive className="h-4 w-4" />
-          アーカイブ
+          <span className="hidden sm:inline">アーカイブ</span>
           {archivedMemos.length > 0 && (
             <span className="tabular-nums opacity-70">{archivedMemos.length}</span>
           )}
@@ -424,7 +424,7 @@ export function MemoManager() {
 
 function EmptyState({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
-    <div className="flex flex-col items-center gap-3 py-20 text-[#b9c4a8] dark:text-slate-600">
+    <div className="flex flex-col items-center gap-3 py-14 sm:py-20 text-[#b9c4a8] dark:text-slate-600">
       {icon}
       <p className="text-sm font-medium text-[#8a9186]">{text}</p>
     </div>
@@ -531,7 +531,7 @@ function QuickInput({
         onChange={(e) => setTitle(e.target.value)}
         placeholder="タイトル"
         autoFocus={!checklist}
-        className="w-full bg-transparent pr-10 text-[15px] font-bold text-[#101410] placeholder:text-[#8a9186] focus:outline-none dark:text-slate-100"
+        className="h-10 w-full bg-transparent pr-10 text-base font-bold sm:h-auto sm:text-[15px] text-[#101410] placeholder:text-[#8a9186] focus:outline-none dark:text-slate-100"
       />
       {checklist ? (
         <ChecklistEditor items={items} onChange={setItems} autoFocus />
@@ -541,7 +541,7 @@ function QuickInput({
           onChange={(e) => setContent(e.target.value)}
           placeholder="メモを入力…"
           rows={3}
-          className="mt-1 w-full resize-none bg-transparent text-sm leading-relaxed text-[#101410] placeholder:text-[#8a9186] focus:outline-none dark:text-slate-100"
+          className="mt-1 w-full resize-none bg-transparent text-base leading-relaxed text-[#101410] placeholder:text-[#8a9186] focus:outline-none dark:text-slate-100 sm:text-sm"
         />
       )}
       <div className="flex items-center justify-between">
@@ -602,11 +602,11 @@ function ChecklistEditor({
             type="button"
             aria-label={item.checked ? '未完了に戻す' : '完了にする'}
             onClick={() => update(item.id, { checked: !item.checked })}
-            className="flex h-9 w-7 shrink-0 items-center justify-center"
+            className="flex h-10 w-9 shrink-0 items-center justify-center sm:h-9 sm:w-7"
           >
             <span
               className={cn(
-                'flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border-2 transition-colors',
+                'flex h-5 w-5 items-center justify-center rounded-[5px] border-2 transition-colors sm:h-[18px] sm:w-[18px]',
                 item.checked
                   ? 'border-[#08482d] bg-[#08482d] text-[#f5f8ef]'
                   : 'border-[#9aa393] bg-white/70'
@@ -641,7 +641,7 @@ function ChecklistEditor({
             }}
             placeholder="リスト項目"
             className={cn(
-              'h-9 min-w-0 flex-1 bg-transparent text-sm text-[#101410] placeholder:text-[#8a9186] focus:outline-none dark:text-slate-100',
+              'h-10 min-w-0 flex-1 bg-transparent text-base text-[#101410] sm:h-9 sm:text-sm placeholder:text-[#8a9186] focus:outline-none dark:text-slate-100',
               item.checked && 'text-[#8a9186] line-through'
             )}
           />
@@ -649,7 +649,7 @@ function ChecklistEditor({
             type="button"
             aria-label="項目を削除"
             onClick={() => onChange(items.filter((i) => i.id !== item.id))}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#8a9186] transition-colors hover:bg-black/5 hover:text-[#101410]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#8a9186] sm:h-9 sm:w-9 transition-colors hover:bg-black/5 hover:text-[#101410]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -658,7 +658,7 @@ function ChecklistEditor({
       <button
         type="button"
         onClick={() => addAfter(items.length - 1)}
-        className="flex h-9 items-center gap-2 pl-1 text-sm font-medium text-[#5e5e61] transition-colors hover:text-[#08482d] dark:text-slate-300"
+        className="flex h-10 items-center gap-2 pl-1 text-sm font-medium sm:h-9 text-[#5e5e61] transition-colors hover:text-[#08482d] dark:text-slate-300"
       >
         <Plus className="h-4 w-4" />
         項目を追加
@@ -742,11 +742,11 @@ function MemoEditDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && handleClose()}>
       <DialogContent
-        className="max-h-[88dvh] w-[calc(100vw-32px)] max-w-lg overflow-y-auto rounded-[18px] border p-0 dark:!bg-slate-900 [&>button]:hidden"
+        className="flex max-h-[92dvh] w-[calc(100vw-16px)] max-w-lg flex-col overflow-hidden rounded-[18px] border p-0 dark:!bg-slate-900 sm:max-h-[88dvh] sm:w-[calc(100vw-32px)] [&>button]:hidden"
         style={{ backgroundColor: color.bg, borderColor: color.border }}
       >
         <DialogTitle className="sr-only">メモを編集</DialogTitle>
-        <div className="relative p-5 pb-2">
+        <div className="relative min-h-0 flex-1 overflow-y-auto p-4 pb-2 sm:p-5 sm:pb-2">
           <button
             type="button"
             aria-label={memo.isPinned ? 'ピン留めを解除' : 'ピン留め'}
@@ -787,7 +787,7 @@ function MemoEditDialog({
               }}
               placeholder="メモを入力…"
               rows={Math.min(14, Math.max(4, content.split('\n').length + 1))}
-              className="mt-2 w-full resize-none bg-transparent text-sm leading-relaxed text-[#101410] placeholder:text-[#8a9186] focus:outline-none dark:text-slate-100"
+              className="mt-2 w-full resize-none bg-transparent text-base leading-relaxed sm:text-sm text-[#101410] placeholder:text-[#8a9186] focus:outline-none dark:text-slate-100"
             />
           )}
           <p className="mt-2 text-right text-[11px] text-[#8a9186]">
@@ -796,7 +796,7 @@ function MemoEditDialog({
         </div>
 
         {/* Color palette */}
-        <div className="flex flex-wrap gap-1.5 px-5 pb-1">
+        <div className="flex shrink-0 flex-nowrap items-center justify-between gap-1 px-4 pb-1 pt-1 sm:flex-wrap sm:justify-start sm:gap-1.5 sm:px-5">
           {MEMO_COLORS.map((c) => (
             <button
               key={c.key}
@@ -805,7 +805,7 @@ function MemoEditDialog({
               title={c.label}
               onClick={() => onColorChange(memo.id, c.key)}
               className={cn(
-                'flex h-9 w-9 items-center justify-center rounded-full border-2 transition-transform hover:scale-110',
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-transform hover:scale-110 sm:h-9 sm:w-9',
                 (colorKey ?? 'white') === c.key
                   ? 'border-[#08482d]'
                   : 'border-black/10'
@@ -819,7 +819,7 @@ function MemoEditDialog({
           ))}
         </div>
 
-        <div className="flex items-center justify-between px-3 pb-3">
+        <div className="flex shrink-0 items-center justify-between px-3 pb-3">
           <div className="flex items-center">
             <button
               type="button"

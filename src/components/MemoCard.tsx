@@ -53,6 +53,15 @@ export function MemoCard({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const color = memoColor(colorKey);
   const title = memo.title && memo.title !== '無題のメモ' ? memo.title : '';
+  // Long memos must not stretch the masonry column forever on
+  // mobile (a 14-line memo measured 1385px at 430px wide):
+  // cap the visible body and fade the cut edge. Full text is
+  // one tap away in the edit dialog. PC keeps full height.
+  const bodyLong =
+    memo.content.length > 200 ||
+    memo.content.split('\n').length > 8 ||
+    (memo.checkboxItems?.length ?? 0) > 6;
+  const hiddenItemCount = Math.max(0, (memo.checkboxItems?.length ?? 0) - 6);
 
   const toggleInline = (index: number, line: string) => {
     const lines = memo.content.split('\n');
@@ -64,7 +73,7 @@ export function MemoCard({
 
   return (
     <div
-      className="group relative mb-3 break-inside-avoid rounded-[14px] border p-3.5 pb-1.5 transition-shadow hover:shadow-[0_4px_16px_rgba(8,72,45,0.12)] dark:!bg-slate-900"
+      className="group relative mb-2.5 break-inside-avoid rounded-[14px] border p-3 pb-1 sm:mb-3 sm:p-3.5 sm:pb-1.5 transition-shadow hover:shadow-[0_4px_16px_rgba(8,72,45,0.12)] dark:!bg-slate-900"
       style={{ backgroundColor: color.bg, borderColor: color.border }}
     >
       {/* Pin (top-right, Keep style) */}
@@ -95,11 +104,12 @@ export function MemoCard({
         className="cursor-pointer pr-8"
       >
         {title && (
-          <h3 className="mb-1 break-words text-[15px] font-bold leading-snug text-[#101410] dark:text-slate-100">
+          <h3 className="mb-1 line-clamp-2 break-words text-[15px] font-bold leading-snug text-[#101410] dark:text-slate-100">
             {title}
           </h3>
         )}
 
+        <div className={cn('relative', bodyLong && 'max-h-[272px] overflow-hidden sm:max-h-none sm:overflow-visible')}>
         {memo.content &&
           memo.content.split('\n').map((line, i) => {
             const m = line.match(/^([-*] \[)([ x])(\]) (.*)$/);
@@ -108,7 +118,7 @@ export function MemoCard({
               return (
                 <div
                   key={i}
-                  className="flex min-h-[28px] items-start gap-2 py-0.5"
+                  className="flex min-h-[36px] items-center gap-2 py-1 sm:min-h-[28px] sm:items-start sm:py-0.5"
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleInline(i, line);
@@ -116,7 +126,7 @@ export function MemoCard({
                 >
                   <span
                     className={cn(
-                      'mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors',
+                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors sm:mt-0.5 sm:h-[18px] sm:w-[18px]',
                       checked
                         ? 'border-[#08482d] bg-[#08482d] text-[#f5f8ef]'
                         : 'border-[#9aa393] bg-white/70'
@@ -126,7 +136,7 @@ export function MemoCard({
                   </span>
                   <span
                     className={cn(
-                      'flex-1 break-words text-sm leading-relaxed text-[#101410] dark:text-slate-200',
+                      'flex-1 break-words text-sm leading-[1.55] text-[#101410] sm:leading-relaxed dark:text-slate-200',
                       checked && 'text-[#8a9186] line-through'
                     )}
                   >
@@ -138,7 +148,7 @@ export function MemoCard({
             return (
               <p
                 key={i}
-                className="min-h-[1.4em] whitespace-pre-wrap break-words text-sm leading-relaxed text-[#333a33] dark:text-slate-200"
+                className="min-h-[1.4em] whitespace-pre-wrap break-words text-sm leading-[1.55] text-[#333a33] sm:leading-relaxed dark:text-slate-200"
               >
                 {line || ' '}
               </p>
@@ -147,10 +157,10 @@ export function MemoCard({
 
         {memo.checkboxItems && memo.checkboxItems.length > 0 && (
           <div className={cn(title || memo.content ? 'mt-1' : '')}>
-            {memo.checkboxItems.map((item) => (
+            {memo.checkboxItems.map((item, itemIndex) => (
               <div
                 key={item.id}
-                className="flex min-h-[28px] items-start gap-2 py-0.5"
+                className={cn('flex min-h-[36px] items-center gap-2 py-1 sm:min-h-[28px] sm:items-start sm:py-0.5', itemIndex >= 6 && 'hidden sm:flex')}
                 onClick={(e) => {
                   e.stopPropagation();
                   onToggleCheckbox(memo.id, item.id);
@@ -158,7 +168,7 @@ export function MemoCard({
               >
                 <span
                   className={cn(
-                    'mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors',
+                    'flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border-2 transition-colors sm:mt-0.5 sm:h-[18px] sm:w-[18px]',
                     item.checked
                       ? 'border-[#08482d] bg-[#08482d] text-[#f5f8ef]'
                       : 'border-[#9aa393] bg-white/70'
@@ -168,7 +178,7 @@ export function MemoCard({
                 </span>
                 <span
                   className={cn(
-                    'flex-1 break-words text-sm leading-relaxed text-[#101410] dark:text-slate-200',
+                    'flex-1 break-words text-sm leading-[1.55] text-[#101410] sm:leading-relaxed dark:text-slate-200',
                     item.checked && 'text-[#8a9186] line-through'
                   )}
                 >
@@ -183,6 +193,13 @@ export function MemoCard({
           <p className="text-sm text-[#8a9186]">空のメモ</p>
         )}
 
+        {bodyLong && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-10 sm:hidden" style={{ background: `linear-gradient(to bottom, transparent, ${color.bg})` }} />
+        )}
+        </div>
+        {hiddenItemCount > 0 && (
+          <p className="mt-1 text-xs font-medium text-[#8a9186] sm:hidden">他 {hiddenItemCount} 件</p>
+        )}
         {memo.tags && memo.tags.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
             {memo.tags.map((tag, idx) => (
@@ -232,7 +249,7 @@ export function MemoCard({
             e.stopPropagation();
             onDelete(memo);
           }}
-          className={cn(actionBtn, 'hover:text-red-600')}
+          className={cn(actionBtn, 'ml-auto hover:text-red-600')}
         >
           <Trash2 className="h-[18px] w-[18px]" />
         </button>
@@ -246,7 +263,7 @@ export function MemoCard({
                 setPaletteOpen(false);
               }}
             />
-            <div className="absolute bottom-11 left-0 z-20 flex max-w-[calc(100vw-48px)] flex-wrap gap-1.5 rounded-[14px] border border-[#d7e2c7] bg-white p-2 shadow-[0_10px_30px_rgba(8,72,45,0.18)] dark:border-slate-700 dark:bg-slate-900">
+            <div className="absolute bottom-11 left-0 z-20 grid grid-cols-5 gap-1.5 rounded-[14px] border border-[#d7e2c7] bg-white p-2 shadow-[0_10px_30px_rgba(8,72,45,0.18)] dark:border-slate-700 dark:bg-slate-900">
               {MEMO_COLORS.map((c) => (
                 <button
                   key={c.key}
