@@ -71,7 +71,6 @@ export function DashboardHome({
     });
   const [showAllRecommendations, setShowAllRecommendations] = useState(false);
   const [showAllUrgentTasks, setShowAllUrgentTasks] = useState(false);
-  const [showAllEvents, setShowAllEvents] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
   const [menuVisibility, setMenuVisibility] = useState<Record<string, boolean>>({});
   const [toolsOpen, setToolsOpen] = useState(false);
@@ -806,29 +805,11 @@ export function DashboardHome({
                   ライフイベント別進捗
                 </h2>
               </div>
-              {progressEvents.length > 6 ? (
-                <button
-                  type="button"
-                  onClick={() => setShowAllEvents((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#08482d] dark:text-emerald-300 hover:underline shrink-0"
-                >
-                  {showAllEvents ? (
-                    <>
-                      折りたたむ
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    </>
-                  ) : (
-                    <>
-                      すべて見る（全{progressEvents.length}件）
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </>
-                  )}
-                </button>
-              ) : progressEvents.length > 0 ? (
+              {progressEvents.length > 0 && (
                 <span className="text-xs text-[#5e5e61] dark:text-slate-400">
                   選択して詳細へ
                 </span>
-              ) : null}
+              )}
             </div>
 
             {progressEvents.length === 0 && (
@@ -837,7 +818,7 @@ export function DashboardHome({
               </p>
             )}
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-2.5 sm:gap-3">
-              {(showAllEvents ? progressEvents : progressEvents.slice(0, 6)).map((event) => {
+              {progressEvents.map((event) => {
                 const stats = event;
                 const thumb = eventImageMap[event.id];
 

@@ -140,7 +140,7 @@ export function BusinessStartup({ event, completedTaskIds, userUrgentTaskIds, is
                     aria-selected={businessType === tab.value}
                     onClick={() => setBusinessType(tab.value)}
                     className={cn(
-                        'relative flex-1 h-11 text-[15px] font-bold tracking-[-0.01em] whitespace-nowrap transition-colors',
+                        'relative flex-1 sm:flex-none sm:px-6 h-11 text-[15px] font-bold tracking-[-0.01em] whitespace-nowrap transition-colors',
                         businessType === tab.value
                             ? 'text-[#08482d] dark:text-emerald-300'
                             : 'text-[#8a9186] hover:text-[#101410] dark:hover:text-slate-100'

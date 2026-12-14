@@ -134,7 +134,7 @@ export function LifeTimeline() {
 
     const events = eventsByScenario[scenario];
     const anyEvents = eventsByScenario.current.length + eventsByScenario.ideal.length > 0;
-    const pastOf = (list: TimelineEvent[]) => list.filter((e) => yearOf(e) < currentYear && e.status === 'completed');
+    const pastOf = (list: TimelineEvent[]) => list.filter((e) => yearOf(e) < currentYear);
     const pastEvents = pastOf(events);
     // Decade jump chips: age decades when a birthdate is known,
     // calendar decades otherwise.
@@ -435,7 +435,7 @@ export function LifeTimeline() {
                 {past.length > 0 && (showPast ? (
                     <>
                         {past.map((e) => renderEvent(e, variant))}
-                        {past.length > 3 && (
+                        {past.length > 0 && (
                             <button
                                 type="button"
                                 onClick={() => setExpanded(false)}
