@@ -117,11 +117,19 @@ export function LifeTimeline() {
         }
     };
 
-    // Mock handler for toggling task completion
-    const onToggleTask = (_eventId: string, taskId: string) => {
-        // In a real application, this would update the task's 'completed' status in the service
-        console.log('Toggled task:', taskId);
-        // For now, we'll just log and not change state, as the service doesn't support task updates directly yet.
+    const onToggleTask = async (event: TimelineEvent, taskId: string) => {
+        const tasks = (event.tasks ?? []).map((t) =>
+            t.id === taskId ? { ...t, completed: !t.completed } : t
+        );
+        // Optimistic local update so the check responds immediately.
+        setEventsByScenario((prev) => ({
+            ...prev,
+            [event.scenario]: prev[event.scenario].map((e) =>
+                e.id === event.id ? { ...e, tasks } : e
+            ),
+        }));
+        const saved = await timelineService.updateEvent(event.id, { tasks });
+        if (!saved) loadEvents();
     };
 
     const events = eventsByScenario[scenario];
@@ -271,8 +279,8 @@ export function LifeTimeline() {
                                     <div key={task.id} className="py-2.5">
                                         <div className="flex items-start gap-3">
                                             <button
-                                                onClick={(e) => { e.stopPropagation(); onToggleTask(event.id, task.id); }}
-                                                className="mt-0.5 text-slate-400 hover:text-[#0c5c3a] transition-colors shrink-0"
+                                                onClick={(e) => { e.stopPropagation(); onToggleTask(event, task.id); }}
+                                                className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:text-[#0c5c3a] active:bg-[#edf3e3]"
                                             >
                                                 {task.completed ? (
                                                     <CheckCircle2 className="w-5 h-5 text-[#08482d]" />
