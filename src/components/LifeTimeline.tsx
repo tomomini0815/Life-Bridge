@@ -202,16 +202,34 @@ export function LifeTimeline() {
                                 : "border-[#d7e2c7] dark:border-slate-800",
                             event.status === 'completed' && "bg-[#fafcf7] dark:bg-slate-900/60"
                         )}>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-start gap-2">
                                 <IconComponent className={cn(
-                                    "h-5 w-5 shrink-0",
+                                    "mt-0.5 h-5 w-5 shrink-0",
                                     event.status === 'completed' && "text-[#08482d] dark:text-emerald-300",
                                     event.status === 'active' && "text-[#9a631d] dark:text-amber-300",
                                     event.status === 'future' && "text-[#5e5e61] dark:text-slate-400"
                                 )} />
-                                <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-foreground">
+                                <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-foreground [overflow-wrap:anywhere]">
                                     {event.title}
                                 </h3>
+                                <div className="-mr-2 -mt-1.5 flex shrink-0 gap-1">
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
+                                        aria-label="イベントを編集"
+                                        className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-[#edf3e3] hover:text-[#08482d] active:bg-[#edf3e3] dark:hover:bg-slate-800"
+                                    >
+                                        <Pencil className="h-[18px] w-[18px]" />
+                                    </button>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); handleDelete(event.id); }}
+                                        aria-label="イベントを削除"
+                                        className="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500 active:bg-red-50 dark:hover:bg-red-950"
+                                    >
+                                        <Trash2 className="h-[18px] w-[18px]" />
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="mt-1.5 flex">
                                 {event.status === 'completed' && (
                                     <span className="shrink-0 rounded-full bg-[#dae7c7] px-2 py-0.5 text-[10px] font-bold text-[#08482d] dark:bg-emerald-950 dark:text-emerald-300">完了</span>
                                 )}
@@ -224,22 +242,6 @@ export function LifeTimeline() {
                                 {event.status === 'future' && (
                                     <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
                                 )}
-                                <div className="flex shrink-0 gap-0.5">
-                                    <button
-                                        onClick={(e) => { e.stopPropagation(); handleOpenEdit(event); }}
-                                        aria-label="イベントを編集"
-                                        className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-[#edf3e3] hover:text-[#08482d] dark:hover:bg-slate-800"
-                                    >
-                                        <Pencil className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                        onClick={(e) => { e.stopPropagation(); handleDelete(event.id); }}
-                                        aria-label="イベントを削除"
-                                        className="rounded-full p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950"
-                                    >
-                                        <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
-                                </div>
                             </div>
                             <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
                                 {event.description}
