@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Settings as SettingsIcon, EyeOff, Save, Heart, Baby, Briefcase, Rocket, Home, HandHeart, StickyNote, Calculator, Bell, Calendar, HeartCrack, GraduationCap, Truck, PiggyBank, Building2, Scale } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Settings as SettingsIcon, EyeOff, Check, Heart, Baby, Briefcase, Rocket, Home, HandHeart, StickyNote, Calculator, Bell, Calendar, HeartCrack, GraduationCap, Truck, PiggyBank, Building2, Scale } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -79,8 +79,13 @@ const THEME_KEY = 'lifebridge_theme';
 export function Settings() {
     const { user } = useAuth();
     const [settings, setSettings] = useState<MenuVisibilitySettings>(DEFAULT_SETTINGS);
-    const [hasChanges, setHasChanges] = useState(false);
     const [profile, setProfile] = useState<UserProfile>(profileService.getProfile());
+    // Auto-save status shown in place of the old save buttons.
+    const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+    const profileRef = useRef(profile);
+    const pendingRef = useRef<Partial<UserProfile>>({});
+    const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
     // Initialize settings and theme from profile or defaults
@@ -101,7 +106,9 @@ export function Settings() {
     // Subscribe to profile updates
     useEffect(() => {
         const unsubscribe = profileService.subscribe((updatedProfile) => {
-            setProfile(updatedProfile);
+            const merged = { ...updatedProfile, ...pendingRef.current };
+            profileRef.current = merged;
+            setProfile(merged);
         });
         return unsubscribe;
     }, []);
@@ -129,48 +136,87 @@ export function Settings() {
         }
     }, [profile.theme]);
 
-    const handleToggle = (id: keyof MenuVisibilitySettings) => {
-        setSettings(prev => ({
-            ...prev,
-            [id]: !prev[id]
-        }));
-        setHasChanges(true);
+    const persist = useCallback(async (data: Partial<UserProfile>) => {
+        setSaveState('saving');
+        await profileService.updateProfile(data);
+        setSaveState('saved');
+        if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+        savedTimerRef.current = setTimeout(() => setSaveState('idle'), 2500);
+    }, []);
+
+    const flushPending = useCallback(() => {
+        if (debounceRef.current) {
+            clearTimeout(debounceRef.current);
+            debounceRef.current = null;
+        }
+        const pending = pendingRef.current;
+        if (Object.keys(pending).length > 0) {
+            pendingRef.current = {};
+            void persist(pending);
+        }
+    }, [persist]);
+
+    // Flush any debounced text edit when leaving the page.
+    useEffect(() => () => {
+        if (debounceRef.current) clearTimeout(debounceRef.current);
+        if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+        const pending = pendingRef.current;
+        if (Object.keys(pending).length > 0) {
+            pendingRef.current = {};
+            void profileService.updateProfile(pending);
+        }
+    }, []);
+
+    // Immediate fields (switches, choices, dates) save at once;
+    // text/number fields debounce ~800ms and flush on blur.
+    const applyProfile = (partial: Partial<UserProfile>, mode: 'immediate' | 'debounced' = 'immediate') => {
+        const next = { ...profileRef.current, ...partial };
+        profileRef.current = next;
+        setProfile(next);
+        if (mode === 'immediate') {
+            const data = { ...pendingRef.current, ...partial };
+            pendingRef.current = {};
+            if (debounceRef.current) {
+                clearTimeout(debounceRef.current);
+                debounceRef.current = null;
+            }
+            void persist(data);
+        } else {
+            pendingRef.current = { ...pendingRef.current, ...partial };
+            setSaveState('saving');
+            if (debounceRef.current) clearTimeout(debounceRef.current);
+            debounceRef.current = setTimeout(flushPending, 800);
+        }
     };
 
-    const handleSave = () => {
-        // Save settings to profile
-        profileService.updateProfile({
-            settings: settings,
-            theme: theme
-        });
-
-        setHasChanges(false);
-        toast.success('設定を保存しました', {
-            description: 'サイドメニューの表示設定を更新しました',
-        });
+    const handleToggle = (id: keyof MenuVisibilitySettings) => {
+        const next = { ...settings, [id]: !settings[id] };
+        setSettings(next);
+        void persist({ settings: next, theme });
     };
 
     const handleReset = () => {
         setSettings(DEFAULT_SETTINGS);
-        setHasChanges(true);
-        toast.info('デフォルト設定に戻しました', {
-            description: '保存ボタンを押して確定してください',
-        });
+        void persist({ settings: DEFAULT_SETTINGS, theme });
+        toast.info('デフォルト設定に戻しました');
     };
 
-    const handleSaveProfile = () => {
-        profileService.updateProfile(profile);
-        toast.success('プロフィールを更新しました', {
-            description: 'おすすめ情報が更新されます',
-        });
-    };
+    const saveIndicator = saveState === 'idle' ? (
+        <span className="inline-flex items-center gap-1 text-xs text-[#8a9186] dark:text-slate-500">
+            <Check className="w-3.5 h-3.5" /> 保存済み
+        </span>
+    ) : (
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#08482d] dark:text-emerald-300" aria-live="polite">
+            <Check className="w-3.5 h-3.5" /> {saveState === 'saving' ? '保存中…' : '保存しました'}
+        </span>
+    );
 
     const toggleTheme = () => {
         const newTheme = theme === 'light' ? 'dark' : 'light';
         setTheme(newTheme);
 
         // Update profile immediately for theme
-        profileService.updateProfile({ theme: newTheme });
+        void persist({ theme: newTheme });
 
         // Also keep localStorage as backup/cache for immediate load on refresh
         localStorage.setItem(THEME_KEY, newTheme);
@@ -224,9 +270,7 @@ export function Settings() {
                     <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
                         <div className="flex items-center justify-between mb-4">
                             <h2 className="text-lg font-bold text-[#101410] dark:text-slate-100">プロフィール設定</h2>
-                            <Button onClick={handleSaveProfile} size="sm" className="rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] px-5">
-                                保存
-                            </Button>
+                            {saveIndicator}
                         </div>
                         <Separator className="mb-6 bg-[#edf3e3]" />
 
@@ -236,7 +280,8 @@ export function Settings() {
                                 <Input
                                     id="name"
                                     value={profile.name || ''}
-                                    onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                                    onChange={(e) => applyProfile({ name: e.target.value }, 'debounced')}
+                                    onBlur={flushPending}
                                     placeholder="あなたの名前"
                                     className="h-11 sm:h-10 text-base sm:text-sm bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                 />
@@ -251,7 +296,7 @@ export function Settings() {
                                     id="birthDate"
                                     type="date"
                                     value={profile.birthDate || ''}
-                                    onChange={(e) => { const v = e.target.value; setProfile({ ...profile, birthDate: v }); profileService.updateProfile({ birthDate: v }); }}
+                                    onChange={(e) => applyProfile({ birthDate: e.target.value })}
                                     className="h-11 sm:h-10 text-base sm:text-sm bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                 />
                                 <p className="text-xs sm:text-sm text-muted-foreground">
@@ -270,7 +315,8 @@ export function Settings() {
                                             value={profile.annualIncome}
                                             emptyWhenZero
                                             min={0}
-                                            onValueChange={(val) => setProfile({ ...profile, annualIncome: val })}
+                                            onValueChange={(val) => applyProfile({ annualIncome: val }, 'debounced')}
+                                            onBlur={flushPending}
                                             placeholder="5000000"
                                             className="pr-10 h-11 sm:h-10 bg-[#fafcf7] dark:bg-slate-950 border-[#d7e2c7] dark:border-slate-700 rounded-xl"
                                         />
@@ -308,7 +354,7 @@ export function Settings() {
                                                             newStatus = [...current, type.id];
                                                         }
                                                     }
-                                                    setProfile({ ...profile, employmentStatus: newStatus });
+                                                    applyProfile({ employmentStatus: newStatus });
                                                 }}
                                                 aria-pressed={profile.employmentStatus.includes(type.id)}
                                                 className={cn(
@@ -337,7 +383,7 @@ export function Settings() {
                                                 id="businessStartDate"
                                                 type="date"
                                                 value={profile.businessStartDate || ''}
-                                                onChange={(e) => setProfile({ ...profile, businessStartDate: e.target.value })}
+                                                onChange={(e) => applyProfile({ businessStartDate: e.target.value })}
                                                 className="w-full max-w-full min-w-0 h-11 sm:h-10 text-base sm:text-sm bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-700 text-[#101410] dark:text-slate-100 rounded-xl"
                                             />
                                         </div>
@@ -351,7 +397,7 @@ export function Settings() {
                                             <Switch
                                                 id="blueTax"
                                                 checked={profile.hasBlueTaxReturn || false}
-                                                onCheckedChange={(checked) => setProfile({ ...profile, hasBlueTaxReturn: checked })}
+                                                onCheckedChange={(checked) => applyProfile({ hasBlueTaxReturn: checked })}
                                             />
                                         </div>
                                     )}
@@ -363,7 +409,7 @@ export function Settings() {
                                         <Switch
                                             id="mutualAid"
                                             checked={profile.isSmallBusinessMutualAidJoined || false}
-                                            onCheckedChange={(checked) => setProfile({ ...profile, isSmallBusinessMutualAidJoined: checked })}
+                                            onCheckedChange={(checked) => applyProfile({ isSmallBusinessMutualAidJoined: checked })}
                                         />
                                     </div>
                                 </div>
@@ -377,7 +423,7 @@ export function Settings() {
                                 <label className="flex items-center gap-2 cursor-pointer">
                                     <Switch
                                         checked={profile.hasSpouse}
-                                        onCheckedChange={(checked) => setProfile({ ...profile, hasSpouse: checked })}
+                                        onCheckedChange={(checked) => applyProfile({ hasSpouse: checked })}
                                     />
                                     <span>配偶者あり</span>
                                 </label>
@@ -390,8 +436,7 @@ export function Settings() {
                                                 variant="outline" size="icon" className="h-8 w-8"
                                                 onClick={() => {
                                                     const newCount = Math.max(0, profile.numberOfChildren - 1);
-                                                    setProfile({
-                                                        ...profile,
+                                                    applyProfile({
                                                         numberOfChildren: newCount,
                                                         childrenAges: profile.childrenAges.slice(0, newCount)
                                                     });
@@ -403,8 +448,7 @@ export function Settings() {
                                                 variant="outline" size="icon" className="h-8 w-8"
                                                 onClick={() => {
                                                     const newCount = Math.min(10, profile.numberOfChildren + 1);
-                                                    setProfile({
-                                                        ...profile,
+                                                    applyProfile({
                                                         numberOfChildren: newCount,
                                                         childrenAges: [...profile.childrenAges, 0]
                                                     });
@@ -427,8 +471,9 @@ export function Settings() {
                                                         onValueChange={(val) => {
                                                             const newAges = [...profile.childrenAges];
                                                             newAges[idx] = val;
-                                                            setProfile({ ...profile, childrenAges: newAges });
+                                                            applyProfile({ childrenAges: newAges }, 'debounced');
                                                         }}
+                                                        onBlur={flushPending}
                                                         placeholder="0"
                                                         className="h-10 sm:h-9 min-w-0"
                                                     />
@@ -476,9 +521,7 @@ export function Settings() {
                                 <Button variant="outline" onClick={handleReset} className="gap-2 h-8">
                                     <EyeOff className="w-4 h-4" /> リセット
                                 </Button>
-                                <Button onClick={handleSave} disabled={!hasChanges} className="gap-2 bg-primary h-8">
-                                    <Save className="w-4 h-4" /> 保存
-                                </Button>
+                                <span className="inline-flex items-center h-8">{saveIndicator}</span>
                             </div>
                         </div>
 
@@ -573,23 +616,6 @@ export function Settings() {
                 </TabsContent>
             </Tabs>
 
-            {
-                hasChanges && (
-                    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 animate-slide-up">
-                        <div className="glass-medium rounded-full px-6 py-3 border border-primary/20 shadow-xl flex items-center gap-3">
-                            <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                            <p className="text-sm font-medium">変更が保存されていません</p>
-                            <Button
-                                size="sm"
-                                onClick={handleSave}
-                                className="bg-primary hover:bg-primary/90 h-8"
-                            >
-                                保存
-                            </Button>
-                        </div>
-                    </div>
-                )
-            }
         </div >
     );
 }
