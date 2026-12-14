@@ -25,41 +25,13 @@ import { TimelineGenerator } from './TimelineGenerator';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { profileService } from '@/services/ProfileService';
-import type { LifeEventType } from '@/types/lifeEvent';
-
-// Map a timeline event to the matching procedure checklist, where it
-// can be identified from the title (icon as a hint). Unmapped events
-// keep their plain card behaviour.
-const EVENT_KEYWORDS: { id: LifeEventType; words: string[]; icons?: string[] }[] = [
-    { id: 'divorce', words: ['離婚'] },
-    { id: 'inheritance', words: ['相続', '遺産'] },
-    { id: 'startup', words: ['起業', '開業', '独立', '法人化', '会社設立', '創業'] },
-    { id: 'homePurchase', words: ['マイホーム', '住宅購入', '家を買', 'マンション購入', '住宅ローン', '売却'], icons: ['home'] },
-    { id: 'moving', words: ['引越し', '引っ越し', '転居'] },
-    { id: 'exam', words: ['受験', '入学', '進学'] },
-    { id: 'birth', words: ['出産', '妊娠', '赤ちゃん', '子どもが生', '子供が生', '育児'], icons: ['baby'] },
-    { id: 'marriage', words: ['結婚', '入籍', '婚約'], icons: ['marriage'] },
-    { id: 'care', words: ['介護'] },
-    { id: 'job', words: ['転職', '退職', '就職', '入社', '再就職'], icons: ['job'] },
-    { id: 'finance', words: ['家計', '資産形成', '貯金', '投資', '年金'] },
-];
-
-function mapToLifeEvent(event: TimelineEvent): LifeEventType | null {
-    for (const rule of EVENT_KEYWORDS) {
-        if (rule.words.some((w) => event.title.includes(w))) return rule.id;
-    }
-    for (const rule of EVENT_KEYWORDS) {
-        if (rule.icons?.includes(event.iconName)) return rule.id;
-    }
-    return null;
-}
 
 const yearOf = (event: TimelineEvent) => {
     const m = String(event.year).match(/\d{4}/);
     return m ? parseInt(m[0], 10) : NaN;
 };
 
-export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: LifeEventType) => void }) {
+export function LifeTimeline() {
     const { user } = useAuth();
     const [events, setEvents] = useState<TimelineEvent[]>([]);
     const [scenario, setScenario] = useState<TimelineScenario>('current');
@@ -74,6 +46,7 @@ export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: Life
     const [pastExpanded, setPastExpanded] = useState<boolean | null>(null);
     const nowRef = useRef<HTMLDivElement | null>(null);
     const scrolledForScenario = useRef<string | null>(null);
+    const pendingJumpId = useRef<string | null>(null);
     const currentYear = new Date().getFullYear();
     const birthYear = birthDate ? parseInt(birthDate.slice(0, 4), 10) : NaN;
 
@@ -153,9 +126,13 @@ export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: Life
     const restEvents = events.filter((e) => !pastEvents.includes(e));
     const showPast = pastExpanded ?? pastEvents.length <= 3;
     const bothScenarios = events.length > 0 && otherEvents.length > 0;
-    const otherTitles = useMemo(
-        () => new Set(otherEvents.map((e) => e.title.trim())),
-        [otherEvents]
+    const currentEvents = scenario === 'current' ? events : otherEvents;
+    const idealEvents = scenario === 'ideal' ? events : otherEvents;
+    const idealOnly = idealEvents.filter(
+        (e) => !currentEvents.some((c) => c.title.trim() === e.title.trim())
+    );
+    const currentOnly = currentEvents.filter(
+        (e) => !idealEvents.some((c) => c.title.trim() === e.title.trim())
     );
 
     // Decade jump chips: age decades when a birthdate is known,
@@ -188,6 +165,27 @@ export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: Life
         });
     };
 
+    const goToDiffEvent = (target: TimelineScenario, id: string) => {
+        if (target === scenario) {
+            jumpToEvent(id);
+            return;
+        }
+        pendingJumpId.current = id;
+        // Don't let the auto-scroll-to-now effect override this jump.
+        scrolledForScenario.current = target;
+        setScenario(target);
+    };
+
+    useEffect(() => {
+        if (!pendingJumpId.current || events.length === 0) return;
+        const id = pendingJumpId.current;
+        if (!events.some((e) => e.id === id)) return;
+        pendingJumpId.current = null;
+        const t = setTimeout(() => jumpToEvent(id), 120);
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [events, scenario]);
+
     // On open (and on scenario switch) scroll to the 今ここ line once.
     useEffect(() => {
         if (events.length === 0 || scrolledForScenario.current === scenario) return;
@@ -206,12 +204,8 @@ export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: Life
                 const totalTasks = event.tasks?.length ?? 0;
                 const doneTasks = event.tasks?.filter((t) => t.completed).length ?? 0;
                 const taskPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
-            const mappedEventId = onSelectEvent ? mapToLifeEvent(event) : null;
             const eventYear = yearOf(event);
             const age = !Number.isNaN(birthYear) && !Number.isNaN(eventYear) ? eventYear - birthYear : NaN;
-            const diffBadge = bothScenarios && !otherTitles.has(event.title.trim())
-                ? (scenario === 'ideal' ? '理想のみ' : '現状のみ')
-                : null;
 
                 return (
                     <div key={event.id} id={`tl-event-${event.id}`} className="flex scroll-mt-28 gap-2 sm:gap-3">
@@ -235,10 +229,8 @@ export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: Life
 
                         {/* Card */}
                         <div
-                            onClick={mappedEventId ? () => onSelectEvent?.(mappedEventId) : undefined}
                             className={cn(
                             "mb-4 min-w-0 flex-1 rounded-[18px] border bg-white p-4 shadow-[0_4px_12px_-4px_rgba(8,72,45,0.08)] dark:bg-slate-900",
-                            mappedEventId && "cursor-pointer transition-shadow hover:shadow-[0_6px_16px_-4px_rgba(8,72,45,0.16)]",
                             event.status === 'active'
                                 ? "border-[#e7d5b0] ring-1 ring-[#f6ecd8] dark:border-amber-900/60 dark:ring-amber-950"
                                 : "border-[#d7e2c7] dark:border-slate-800",
@@ -265,12 +257,6 @@ export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: Life
                                 )}
                                 {event.status === 'future' && (
                                     <span className="shrink-0 rounded-full bg-[#edf3e3] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:bg-slate-800 dark:text-slate-400">予定</span>
-                                )}
-                                {diffBadge === '理想のみ' && (
-                                    <span className="shrink-0 rounded-full bg-[#b87a2b] px-2 py-0.5 text-[10px] font-bold text-white">理想のみ</span>
-                                )}
-                                {diffBadge === '現状のみ' && (
-                                    <span className="shrink-0 rounded-full border border-[#d7e2c7] px-2 py-0.5 text-[10px] font-bold text-[#5e5e61] dark:border-slate-700 dark:text-slate-400">現状のみ</span>
                                 )}
                                 <div className="flex shrink-0 gap-0.5">
                                     <button
@@ -424,12 +410,6 @@ export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: Life
                                     </div>
                                 ))}
                             </div>
-                            {mappedEventId && (
-                                <p className="mt-2 flex items-center justify-end gap-0.5 text-[11px] font-bold text-[#08482d] dark:text-emerald-300">
-                                    手続きチェックリストを開く
-                                    <ChevronRight className="h-3.5 w-3.5" />
-                                </p>
-                            )}
                         </div>
                     </div>
                         );
@@ -483,6 +463,57 @@ export function LifeTimeline({ onSelectEvent }: { onSelectEvent?: (eventId: Life
                     <TimelineGenerator onGenerate={loadEvents} />
                 </div>
             </div>
+
+            {bothScenarios && (
+                <section aria-label="2つの未来の違い" className="mb-4 rounded-[18px] border border-[#d7e2c7] bg-[#fafcf7] p-4 dark:border-slate-800 dark:bg-slate-900/60">
+                    <h2 className="text-[13px] font-bold text-[#08482d] dark:text-emerald-300">
+                        {scenario === 'ideal' ? '現状の未来との違い' : '理想の未来との違い'}
+                    </h2>
+                    {idealOnly.length === 0 && currentOnly.length === 0 ? (
+                        <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                            2つの未来は同じ内容です。
+                        </p>
+                    ) : (
+                        <div className="mt-2 space-y-2 text-[13px] leading-relaxed">
+                            {idealOnly.length > 0 && (
+                                <p className="text-[#101410] dark:text-slate-100">
+                                    <span className="font-semibold text-[#9a631d] dark:text-amber-300">理想にあって、現状にはない：</span>{' '}
+                                    {idealOnly.map((e, i) => (
+                                        <span key={e.id}>
+                                            {i > 0 && '、'}
+                                            <button
+                                                type="button"
+                                                onClick={() => goToDiffEvent('ideal', e.id)}
+                                                className="font-semibold text-[#08482d] underline decoration-[#b9d19b] underline-offset-2 dark:text-emerald-300"
+                                            >
+                                                {e.title}（{e.year}年）
+                                            </button>
+                                        </span>
+                                    ))}
+                                </p>
+                            )}
+                            {currentOnly.length > 0 && (
+                                <p className="text-[#101410] dark:text-slate-100">
+                                    <span className="font-semibold text-[#5e5e61] dark:text-slate-400">現状にあって、理想にはない：</span>{' '}
+                                    {currentOnly.map((e, i) => (
+                                        <span key={e.id}>
+                                            {i > 0 && '、'}
+                                            <button
+                                                type="button"
+                                                onClick={() => goToDiffEvent('current', e.id)}
+                                                className="font-semibold text-[#08482d] underline decoration-[#b9d19b] underline-offset-2 dark:text-emerald-300"
+                                            >
+                                                {e.title}（{e.year}年）
+                                            </button>
+                                        </span>
+                                    ))}
+                                </p>
+                            )}
+                            <p className="text-[11px] text-muted-foreground">名前を押すと、その未来に切り替わってイベントまで移動します。</p>
+                        </div>
+                    )}
+                </section>
+            )}
 
             {decades.length >= 2 && (
                 <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1" aria-label="年代ジャンプ">
