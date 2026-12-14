@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Memo, CheckboxItem } from '@/types/memo';
 import { memoService } from '@/services/MemoService';
+import { userStateService } from '@/services/UserStateService';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Search,
@@ -25,11 +26,46 @@ import {
 } from '@/components/ui/dialog';
 import { MemoCard, MEMO_COLORS, MemoColorKey, memoColor } from './MemoCard';
 
-// Card color / archive have no DB columns, so they live in a localStorage
-// overlay keyed by memo id (existing memo data is untouched).
+// Card color / archive have no DB columns, so they live in an overlay
+// keyed by memo id (existing memo data is untouched), stored in
+// localStorage and synced across devices via user_state.memoOverlay.
 interface MemoOverlay {
   colors: Record<string, string>;
   archived: string[];
+  // Last local change (epoch ms); decides merge direction so an
+  // un-archive on one device is not undone by a stale copy.
+  updatedAt?: number;
+}
+
+const asOverlay = (value: unknown): MemoOverlay | null => {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Partial<MemoOverlay>;
+  return {
+    colors:
+      v.colors && typeof v.colors === 'object' ? v.colors : {},
+    archived: Array.isArray(v.archived) ? v.archived : [],
+    updatedAt: typeof v.updatedAt === 'number' ? v.updatedAt : undefined,
+  };
+};
+
+// Newer overlay wins for the archived list (so restoring a memo
+// sticks); colors merge per memo with the newer side winning.
+function mergeOverlay(local: MemoOverlay, server: MemoOverlay): MemoOverlay {
+  const localAt = local.updatedAt ?? 0;
+  const serverAt = server.updatedAt ?? 0;
+  if (localAt === 0 && serverAt === 0) {
+    return {
+      colors: { ...local.colors, ...server.colors },
+      archived: Array.from(new Set([...local.archived, ...server.archived])),
+    };
+  }
+  const newer = serverAt > localAt ? server : local;
+  const older = serverAt > localAt ? local : server;
+  return {
+    colors: { ...older.colors, ...newer.colors },
+    archived: newer.archived,
+    updatedAt: Math.max(localAt, serverAt),
+  };
 }
 
 const overlayKey = (userId: string) => `lifebridge_memo_overlay_${userId}`;
@@ -39,10 +75,7 @@ function loadOverlay(userId: string): MemoOverlay {
     const raw = localStorage.getItem(overlayKey(userId));
     if (raw) {
       const parsed = JSON.parse(raw);
-      return {
-        colors: parsed.colors ?? {},
-        archived: Array.isArray(parsed.archived) ? parsed.archived : [],
-      };
+      return asOverlay(parsed) ?? { colors: {}, archived: [] };
     }
   } catch {
     /* ignore */
@@ -70,8 +103,28 @@ export function MemoManager() {
 
   useEffect(() => {
     if (user) {
-      setOverlay(loadOverlay(user.id));
+      const uid = user.id;
+      setOverlay(loadOverlay(uid));
       loadMemos();
+      // Merge with the server copy so color/archive set on
+      // another device appear here (and vice versa).
+      userStateService.setUser(uid);
+      void userStateService.load().then((server) => {
+        const local = loadOverlay(uid);
+        const serverOverlay = asOverlay(server?.memoOverlay);
+        const merged = serverOverlay ? mergeOverlay(local, serverOverlay) : local;
+        const stamped: MemoOverlay = {
+          ...merged,
+          updatedAt: merged.updatedAt ?? Date.now(),
+        };
+        setOverlay(stamped);
+        try {
+          localStorage.setItem(overlayKey(uid), JSON.stringify(stamped));
+        } catch {
+          /* ignore */
+        }
+        userStateService.patch({ memoOverlay: stamped });
+      });
     } else {
       setMemos([]);
       setIsLoading(false);
@@ -95,13 +148,16 @@ export function MemoManager() {
 
   const saveOverlay = useCallback(
     (next: MemoOverlay) => {
-      setOverlay(next);
+      const stamped: MemoOverlay = { ...next, updatedAt: Date.now() };
+      setOverlay(stamped);
       if (user) {
         try {
-          localStorage.setItem(overlayKey(user.id), JSON.stringify(next));
+          localStorage.setItem(overlayKey(user.id), JSON.stringify(stamped));
         } catch {
           /* ignore */
         }
+        userStateService.setUser(user.id);
+        userStateService.patch({ memoOverlay: stamped });
       }
     },
     [user]

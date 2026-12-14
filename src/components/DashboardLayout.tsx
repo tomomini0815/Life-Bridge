@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { LifeEventType } from '@/types/lifeEvent';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
@@ -37,11 +37,53 @@ import {
   TaskCompletionDetail,
 } from '@/services/ProcedureReminderService';
 import { profileService } from '@/services/ProfileService';
+import { userStateService } from '@/services/UserStateService';
 import {
   OPEN_TASK_EVENT,
   OpenTaskDetail,
   eventIdForTask,
 } from '@/services/procedureDeepLink';
+
+
+// ---- cross-device sync helpers (user_state) ----
+type TaskMap = Record<string, string[]>;
+
+const parseTaskMap = (raw: string | null): TaskMap => {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const parseStringArray = (raw: string | null): string[] | null => {
+  if (raw === null) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const asTaskMap = (value: unknown): TaskMap | null =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as TaskMap)
+    : null;
+
+const asStringArray = (value: unknown): string[] | null =>
+  Array.isArray(value) ? (value as string[]) : null;
+
+// Union per event so a check made on either device is kept.
+const unionTaskMaps = (a: TaskMap, b: TaskMap): TaskMap => {
+  const merged: TaskMap = {};
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    merged[key] = Array.from(new Set([...(a[key] ?? []), ...(b[key] ?? [])]));
+  }
+  return merged;
+};
 
 export function DashboardLayout() {
   const { user } = useAuth();
@@ -72,6 +114,12 @@ export function DashboardLayout() {
   // Events hidden from the home screen via the eye button on
   // the event detail header. The sidebar menu still opens them.
   const [hiddenEvents, setHiddenEvents] = useState<string[]>([]);
+  // Cross-device sync guards: don't persist before the local
+  // load ran, and don't push to the server before the initial
+  // server merge finished (an empty state must never overwrite
+  // another device's checks).
+  const localLoadedForRef = useRef<string | null>(null);
+  const syncReadyForRef = useRef<string | null>(null);
   const [showGlobalScanner, setShowGlobalScanner] = useState(false);
   const [isScannerMinimized, setIsScannerMinimized] = useState(false);
 
@@ -112,41 +160,81 @@ export function DashboardLayout() {
       setProfile(updatedProfile);
     });
 
-    // Load completed tasks and urgent tasks from localStorage
-    if (user?.id) {
-      const completedKey = `lifebridge_completed_tasks_${user.id}`;
-      const urgentKey = `lifebridge_urgent_tasks_${user.id}`;
-      const priorityEvtsKey = `lifebridge_priority_events_${user.id}`;
-      const hiddenEvtsKey = `lifebridge_hidden_events_${user.id}`;
+    // Load completed tasks etc. from localStorage first (fast
+    // paint, works offline), then merge with the server copy so
+    // checks made on another device show up here. Once per user:
+    // re-running on auth-object refreshes could resurrect a
+    // just-unchecked task from the not-yet-flushed server copy.
+    if (user?.id && localLoadedForRef.current !== user.id) {
+      const uid = user.id;
+      const completedKey = `lifebridge_completed_tasks_${uid}`;
+      const urgentKey = `lifebridge_urgent_tasks_${uid}`;
+      const priorityEvtsKey = `lifebridge_priority_events_${uid}`;
+      const hiddenEvtsKey = `lifebridge_hidden_events_${uid}`;
 
-      const storedCompleted = localStorage.getItem(completedKey);
-      const storedUrgent = localStorage.getItem(urgentKey);
-      const storedPriorityEvts = localStorage.getItem(priorityEvtsKey);
-      const storedHiddenEvts = localStorage.getItem(hiddenEvtsKey);
+      const localCompleted = parseTaskMap(localStorage.getItem(completedKey));
+      const localUrgent = parseTaskMap(localStorage.getItem(urgentKey));
+      const localPriority = parseStringArray(localStorage.getItem(priorityEvtsKey));
+      const localHidden = parseStringArray(localStorage.getItem(hiddenEvtsKey));
 
-      if (storedCompleted) {
-        try { setCompletedTasks(JSON.parse(storedCompleted)); } catch (e) { console.error(e); }
-      } else {
-        setCompletedTasks({ marriage: [], birth: [], job: [], startup: [], moving: [], care: [] });
-      }
+      setCompletedTasks(localCompleted);
+      setUserUrgentTasks(localUrgent);
+      setPriorityEvents(localPriority ?? []);
+      setHiddenEvents(localHidden ?? []);
+      localLoadedForRef.current = uid;
+      syncReadyForRef.current = null;
 
-      if (storedUrgent) {
-        try { setUserUrgentTasks(JSON.parse(storedUrgent)); } catch (e) { console.error(e); }
-      } else {
-        setUserUrgentTasks({ marriage: [], birth: [], job: [], startup: [], moving: [], care: [] });
-      }
+      userStateService.setUser(uid);
+      void userStateService.load().then((server) => {
+        // Re-read local values: the user may have toggled
+        // something while the fetch was in flight (the persist
+        // effect keeps localStorage current).
+        const curCompleted = parseTaskMap(localStorage.getItem(completedKey));
+        const curUrgent = parseTaskMap(localStorage.getItem(urgentKey));
+        const curPriority = parseStringArray(localStorage.getItem(priorityEvtsKey));
+        const curHidden = parseStringArray(localStorage.getItem(hiddenEvtsKey));
 
-      if (storedPriorityEvts) {
-        try { setPriorityEvents(JSON.parse(storedPriorityEvts)); } catch (e) { console.error(e); }
-      } else {
-        setPriorityEvents([]);
-      }
+        const serverCompleted = asTaskMap(server?.completedTasks);
+        const serverUrgent = asTaskMap(server?.userUrgentTasks);
+        const serverPriority = asStringArray(server?.priorityEvents);
+        const serverHidden = asStringArray(server?.hiddenEvents);
 
-      if (storedHiddenEvts) {
-        try { setHiddenEvents(JSON.parse(storedHiddenEvts)); } catch (e) { console.error(e); }
-      } else {
-        setHiddenEvents([]);
-      }
+        const mergedCompleted = serverCompleted
+          ? unionTaskMaps(curCompleted, serverCompleted)
+          : curCompleted;
+        const mergedUrgent = serverUrgent
+          ? unionTaskMaps(curUrgent, serverUrgent)
+          : curUrgent;
+        // Priority/hidden: server wins when it has a value,
+        // unless this device changed it during the load.
+        const priorityChangedDuringLoad =
+          JSON.stringify(curPriority) !== JSON.stringify(localPriority);
+        const hiddenChangedDuringLoad =
+          JSON.stringify(curHidden) !== JSON.stringify(localHidden);
+        const mergedPriority =
+          serverPriority && !priorityChangedDuringLoad
+            ? serverPriority
+            : curPriority ?? [];
+        const mergedHidden =
+          serverHidden && !hiddenChangedDuringLoad
+            ? serverHidden
+            : curHidden ?? [];
+
+        setCompletedTasks(mergedCompleted);
+        setUserUrgentTasks(mergedUrgent);
+        setPriorityEvents(mergedPriority);
+        setHiddenEvents(mergedHidden);
+        syncReadyForRef.current = uid;
+        // Upload the merged result (also seeds the server from
+        // this device's local data on first sync). No-ops when
+        // the user_state table does not exist yet.
+        userStateService.patch({
+          completedTasks: mergedCompleted,
+          userUrgentTasks: mergedUrgent,
+          priorityEvents: mergedPriority,
+          hiddenEvents: mergedHidden,
+        });
+      });
     }
 
     return () => {
@@ -154,13 +242,23 @@ export function DashboardLayout() {
     };
   }, [user]);
 
-  // Persist completed tasks and urgent tasks when they change
+  // Persist completed tasks and urgent tasks when they change:
+  // localStorage immediately, server via debounced sync once the
+  // initial merge for this user has finished.
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && localLoadedForRef.current === user.id) {
       localStorage.setItem(`lifebridge_completed_tasks_${user.id}`, JSON.stringify(completedTasks));
       localStorage.setItem(`lifebridge_urgent_tasks_${user.id}`, JSON.stringify(userUrgentTasks));
       localStorage.setItem(`lifebridge_priority_events_${user.id}`, JSON.stringify(priorityEvents));
       localStorage.setItem(`lifebridge_hidden_events_${user.id}`, JSON.stringify(hiddenEvents));
+      if (syncReadyForRef.current === user.id) {
+        userStateService.patch({
+          completedTasks,
+          userUrgentTasks,
+          priorityEvents,
+          hiddenEvents,
+        });
+      }
       // Completing a procedure cancels its reminders (and
       // un-completing brings them back).
       procedureReminderService.sync();
