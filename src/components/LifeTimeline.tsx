@@ -189,11 +189,11 @@ export function LifeTimeline() {
             const age = !Number.isNaN(birthYear) && !Number.isNaN(eventYear) ? eventYear - birthYear : NaN;
 
                 return (
-                    <div key={event.id} id={`tl-event-${variant}-${event.id}`} className="flex scroll-mt-28 gap-2 sm:gap-3">
+                    <div key={event.id} id={`tl-event-${variant}-${event.id}`} className="flex scroll-mt-28 gap-2 sm:gap-3 md:max-lg:gap-1.5">
                         {/* Year + rail column: the year sits on
                             top, the dot and the line run under it */}
-                        <div className="flex w-11 shrink-0 flex-col items-center pt-1.5 sm:w-[52px]">
-                            <p className="font-display text-[13px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100 sm:text-[15px]">
+                        <div className="flex w-11 shrink-0 flex-col items-center pt-1.5 sm:w-[52px] md:max-lg:w-10">
+                            <p className="font-display text-[13px] font-bold leading-none tabular-nums text-[#101410] dark:text-slate-100 sm:text-[15px] md:max-lg:text-[13px]">
                                 {event.year}
                             </p>
                             {age >= 0 && age <= 120 && (
@@ -211,7 +211,7 @@ export function LifeTimeline() {
                         {/* Card */}
                         <div
                             className={cn(
-                            "mb-4 min-w-0 flex-1 rounded-[18px] border bg-white p-4 shadow-[0_4px_12px_-4px_rgba(8,72,45,0.08)] dark:bg-slate-900",
+                            "mb-4 min-w-0 flex-1 rounded-[18px] border bg-white p-4 md:max-lg:p-3 shadow-[0_4px_12px_-4px_rgba(8,72,45,0.08)] dark:bg-slate-900",
                             event.status === 'active'
                                 ? "border-[#e7d5b0] ring-1 ring-[#f6ecd8] dark:border-amber-900/60 dark:ring-amber-950"
                                 : "border-[#d7e2c7] dark:border-slate-800",
@@ -219,7 +219,7 @@ export function LifeTimeline() {
                         )}>
                             <div className="flex items-start gap-2">
                                 <IconComponent className={cn(
-                                    "mt-0.5 h-5 w-5 shrink-0",
+                                    "mt-0.5 h-5 w-5 shrink-0 md:max-lg:hidden",
                                     event.status === 'completed' && "text-[#08482d] dark:text-emerald-300",
                                     event.status === 'active' && "text-[#9a631d] dark:text-amber-300",
                                     event.status === 'future' && "text-[#5e5e61] dark:text-slate-400"
@@ -400,8 +400,8 @@ export function LifeTimeline() {
 
     const renderNowLine = (variant: 'm' | 'd') => (
         <div ref={variant === 'm' ? nowRef : undefined} className="flex scroll-mt-28 items-center gap-2 pb-4" aria-label={`今ここ ${currentYear}年`}>
-            <span className="flex w-11 shrink-0 justify-center sm:w-[52px]">
-                <span className="rounded-full bg-[#b87a2b] px-2 py-0.5 text-[10px] font-bold text-white">今ここ</span>
+            <span className="flex w-11 shrink-0 justify-center sm:w-[52px] md:max-lg:w-10">
+                <span className="whitespace-nowrap rounded-full bg-[#b87a2b] px-2 py-0.5 text-[10px] font-bold text-white md:max-lg:px-1.5">今ここ</span>
             </span>
             <span className="h-0.5 flex-1 rounded bg-[#b87a2b]/60" />
             <span className="font-display text-[13px] font-bold tabular-nums text-[#9a631d] dark:text-amber-300">{currentYear}年</span>
@@ -535,7 +535,7 @@ export function LifeTimeline() {
             </div>
 
             {/* Tablet / PC: both futures side by side */}
-            <div className="hidden min-h-[300px] md:grid md:grid-cols-2 md:items-start md:gap-6">
+            <div className="hidden min-h-[300px] md:grid md:grid-cols-2 md:items-start md:gap-6 md:max-lg:gap-3">
                 {SCENARIOS.map((option) => (
                     <section key={option.value} aria-label={option.label} className="min-w-0">
                         <div className="mb-4 flex items-center justify-between gap-2 border-b-2 border-[#08482d] pb-2 dark:border-emerald-400">
