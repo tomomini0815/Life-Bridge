@@ -11,6 +11,7 @@ import {
 } from './notificationDedupe';
 import { toast } from 'sonner';
 import { openProcedureTask, procedureTaskUrl } from './procedureDeepLink';
+import { userStateService } from './UserStateService';
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -43,6 +44,11 @@ export interface ScheduledReminder {
 
 const STORAGE_KEY = 'lifebridge_reminder_settings';
 const REMINDERS_KEY = 'lifebridge_scheduled_reminders';
+// When this device last changed the reminder settings, so the
+// cross-device copy in user_state can resolve last-write-wins
+// instead of a stale device overwriting newer settings at
+// startup (syncSettingsToServer runs every session).
+const SETTINGS_UPDATED_KEY = 'lifebridge_reminder_settings_updated_at';
 
 export class NotificationService {
   private static instance: NotificationService;
@@ -55,6 +61,8 @@ export class NotificationService {
   /** Cached: this device has a Web Push subscription, so the
    *  server push will banner even while the app is open. */
   private pushSubscriptionActive = false;
+  /** User whose server settings copy has been merged this session. */
+  private settingsMergedFor: string | null = null;
 
   private constructor() {
     this.settings = this.loadSettings();
@@ -173,6 +181,12 @@ export class NotificationService {
       return;
     }
     this.saveSettings();
+    try {
+      localStorage.setItem(SETTINGS_UPDATED_KEY, new Date().toISOString());
+    } catch {
+      // Stamp is best-effort; the server patch below still runs.
+    }
+    void this.patchSettingsToUserState();
     // Let schedulers (e.g. SubscriptionService) re-schedule with
     // the new settings — otherwise a changed notification time
     // never reaches already-scheduled reminders.
@@ -189,11 +203,72 @@ export class NotificationService {
   // user_reminder_settings row, so a user who never touched the
   // settings screen (or switched devices) would silently never
   // receive background push.
+  /** Mirror the full settings (incl. 通知タイミング, which the
+   *  user_reminder_settings table does not hold) into user_state
+   *  so another device adopts them instead of its stale copy. */
+  private async patchSettingsToUserState(): Promise<void> {
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return;
+      userStateService.setUser(data.user.id);
+      userStateService.patch({
+        reminderSettings: {
+          ...this.settings,
+          updatedAt:
+            localStorage.getItem(SETTINGS_UPDATED_KEY) ??
+            new Date().toISOString(),
+        },
+      });
+    } catch {
+      // Offline / signed out — local settings still apply here.
+    }
+  }
+
   syncSettingsToServer(): void {
     (async () => {
       try {
         const { data } = await supabase.auth.getUser();
         if (!data.user) return;
+        // Once per user per session, merge the cross-device copy
+        // before mirroring anything: a device with stale (or
+        // default) local settings must adopt the newer server
+        // copy, not overwrite it at startup.
+        if (this.settingsMergedFor !== data.user.id) {
+          this.settingsMergedFor = data.user.id;
+          userStateService.setUser(data.user.id);
+          const server = await userStateService.load();
+          const remote = server?.reminderSettings as
+            | (ReminderSettings & { updatedAt?: string })
+            | undefined;
+          const localUpdatedAt = localStorage.getItem(SETTINGS_UPDATED_KEY);
+          const localHasSettings = localStorage.getItem(STORAGE_KEY) !== null;
+          if (
+            remote &&
+            typeof remote === 'object' &&
+            (!localHasSettings ||
+              (remote.updatedAt ?? '') > (localUpdatedAt ?? ''))
+          ) {
+            const { updatedAt, ...remoteSettings } = remote;
+            this.settings = { ...this.settings, ...remoteSettings };
+            this.saveSettings();
+            if (updatedAt) {
+              try {
+                localStorage.setItem(SETTINGS_UPDATED_KEY, updatedAt);
+              } catch {
+                // best-effort stamp
+              }
+            }
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(
+                new CustomEvent('reminder-settings-changed')
+              );
+            }
+          } else if (localHasSettings) {
+            // This device holds the newer copy (or the server has
+            // none yet): seed/refresh the server copy from here.
+            void this.patchSettingsToUserState();
+          }
+        }
         const { error } = await supabase.from('user_reminder_settings').upsert({
           user_id: data.user.id,
           enabled: this.settings.enabled,

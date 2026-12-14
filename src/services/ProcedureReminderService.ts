@@ -3,6 +3,7 @@ import { LifeEventType, Task } from '@/types/lifeEvent';
 import { supabase } from '@/lib/supabase';
 import { notificationService } from './NotificationService';
 import { profileService } from './ProfileService';
+import { userStateService } from './UserStateService';
 import {
   OverdueTier,
   overdueTier,
@@ -172,13 +173,95 @@ export function computableTasks(eventId: LifeEventType): Task[] {
 class ProcedureReminderService {
   private userId: string | null = null;
   private listening = false;
+  // Cross-device sync (user_state): anchor dates and overdue
+  // snooze state used to live only in this device's localStorage,
+  // so another device showed every anchor as 未設定 — and its
+  // startup syncTargetsToServer() replace-all then deleted the
+  // server targets the first device had mirrored, silently
+  // killing closed-app procedure push. Until the initial server
+  // merge for this user finishes, syncTargetsToServer() is held
+  // back so an empty local state can never wipe the server copy.
+  private syncReadyFor: string | null = null;
+  private mergeStartedFor: string | null = null;
 
   setUser(userId: string | null): void {
+    const changed = this.userId !== userId;
     this.userId = userId;
     if (!this.listening && typeof window !== 'undefined') {
       this.listening = true;
       // 通知タイミング / 通知時刻 / ON-OFF changes re-schedule.
       window.addEventListener('reminder-settings-changed', () => this.sync());
+    }
+    if (userId && changed && this.mergeStartedFor !== userId) {
+      this.mergeStartedFor = userId;
+      this.syncReadyFor = null;
+      const uid = userId;
+      const localAnchorsAtStart = this.getAnchors();
+      const localOverdueAtStart = this.getOverdueState();
+      userStateService.setUser(uid);
+      void userStateService.load().then((server) => {
+        if (this.userId !== uid) return;
+        const curAnchors = this.getAnchors();
+        const curOverdue = this.getOverdueState();
+        const serverAnchors =
+          server?.procedureAnchors &&
+          typeof server.procedureAnchors === 'object' &&
+          !Array.isArray(server.procedureAnchors)
+            ? (server.procedureAnchors as Record<string, string>)
+            : null;
+        const serverOverdue =
+          server?.procedureOverdueState &&
+          typeof server.procedureOverdueState === 'object' &&
+          !Array.isArray(server.procedureOverdueState)
+            ? (server.procedureOverdueState as OverdueState)
+            : null;
+        // Anchors: union, server wins a conflict — unless this
+        // device changed anchors while the fetch was in flight.
+        const anchorsChangedDuringLoad =
+          JSON.stringify(curAnchors) !== JSON.stringify(localAnchorsAtStart);
+        const mergedAnchors = anchorsChangedDuringLoad
+          ? curAnchors
+          : { ...curAnchors, ...(serverAnchors ?? {}) };
+        // Overdue: union of snoozes (later date wins); the
+        // cleanup-prompt count keeps the larger value. A change
+        // made during the load wins outright, as with anchors.
+        const overdueChangedDuringLoad =
+          JSON.stringify(curOverdue) !== JSON.stringify(localOverdueAtStart);
+        let mergedOverdue = curOverdue;
+        if (!overdueChangedDuringLoad && serverOverdue) {
+          const snoozedUntil: Record<string, string> = {
+            ...(serverOverdue.snoozedUntil ?? {}),
+          };
+          for (const [key, until] of Object.entries(
+            curOverdue.snoozedUntil ?? {}
+          )) {
+            if (!snoozedUntil[key] || until > snoozedUntil[key]) {
+              snoozedUntil[key] = until;
+            }
+          }
+          mergedOverdue = {
+            snoozedUntil,
+            cleanupPromptClosedForCount: Math.max(
+              curOverdue.cleanupPromptClosedForCount ?? 0,
+              serverOverdue.cleanupPromptClosedForCount ?? 0
+            ) || undefined,
+          };
+        }
+        try {
+          localStorage.setItem(this.anchorKey(), JSON.stringify(mergedAnchors));
+          localStorage.setItem(this.overdueKey(), JSON.stringify(mergedOverdue));
+        } catch {
+          // localStorage unavailable — server copy still patched below.
+        }
+        this.syncReadyFor = uid;
+        // Upload the merged result (also seeds the server from
+        // this device on first sync).
+        userStateService.patch({
+          procedureAnchors: mergedAnchors,
+          procedureOverdueState: mergedOverdue,
+        });
+        this.sync();
+      });
     }
     this.sync();
   }
@@ -236,6 +319,9 @@ class ProcedureReminderService {
     } catch (e) {
       console.warn('Failed to save anchor dates:', e);
     }
+    if (this.userId && this.syncReadyFor === this.userId) {
+      userStateService.patch({ procedureAnchors: anchors });
+    }
     this.sync();
   }
 
@@ -265,6 +351,9 @@ class ProcedureReminderService {
       localStorage.setItem(this.overdueKey(), JSON.stringify(state));
     } catch (e) {
       console.warn('Failed to save overdue state:', e);
+    }
+    if (this.userId && this.syncReadyFor === this.userId) {
+      userStateService.patch({ procedureOverdueState: state });
     }
     this.sync();
   }
@@ -421,6 +510,10 @@ class ProcedureReminderService {
   // the procedure_reminder_targets migration is deployed.
   private async syncTargetsToServer(targets: ProcedureTarget[]): Promise<void> {
     if (!this.userId) return;
+    // Never replace-all from a device whose anchor dates have
+    // not merged with the server copy yet: its empty target set
+    // would delete the targets another device mirrored.
+    if (this.syncReadyFor !== this.userId) return;
     try {
       const { data } = await supabase.auth.getUser();
       if (!data.user || data.user.id !== this.userId) return;
