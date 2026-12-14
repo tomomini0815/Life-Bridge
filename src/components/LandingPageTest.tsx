@@ -30,23 +30,6 @@ const CLOUD_A =
 const DAYLIGHT_VALLEY =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261021_093215_b7826239-e451-4e15-b42b-d6bcf9497a32.png';
 
-const GRID_SQUARES = [
-  { col: 1, row: 0, delay: 0.2 },
-  { col: 4, row: 1, delay: 1.4 },
-  { col: 7, row: 0, delay: 2.3 },
-  { col: 10, row: 2, delay: 0.7 },
-  { col: 13, row: 1, delay: 3.1 },
-  { col: 16, row: 0, delay: 1.8 },
-  { col: 19, row: 2, delay: 0.4 },
-  { col: 22, row: 1, delay: 2.6 },
-  { col: 25, row: 0, delay: 1.1 },
-  { col: 27, row: 2, delay: 3.4 },
-  { col: 2, row: 3, delay: 2.0 },
-  { col: 9, row: 4, delay: 0.9 },
-  { col: 15, row: 3, delay: 2.8 },
-  { col: 21, row: 4, delay: 1.5 },
-  { col: 26, row: 3, delay: 0.5 },
-];
 
 const PETALS = Array.from({ length: 18 }, (_, i) => ({
   left: `${(i * 5.7 + 3) % 98}%`,
@@ -177,16 +160,20 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
           id="features"
           className="relative overflow-hidden border-t border-[#d7e2c7]"
         >
-          <div className="lb-sq-field" aria-hidden="true">
-            {GRID_SQUARES.map((sq, idx) => (
-              <div
+          <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+            {PETALS.slice(0, 12).map((petal, idx) => (
+              <span
                 key={idx}
-                className="lb-grid-sq"
-                style={{
-                  left: `${sq.col * 48 - 10}px`,
-                  top: `${sq.row * 48 + 6}px`,
-                  animationDelay: `${sq.delay}s`,
-                }}
+                className="lb-petal"
+                style={
+                  {
+                    left: petal.left,
+                    '--dx': petal.dx,
+                    '--ps': petal.scale,
+                    animationDuration: petal.duration,
+                    animationDelay: petal.delay,
+                  } as React.CSSProperties
+                }
               />
             ))}
           </div>

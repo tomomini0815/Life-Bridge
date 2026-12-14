@@ -13,22 +13,13 @@ const CLOUD_A =
 const CLOUD_B =
   'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261021_093215_0f37c0c3-f82c-485b-87dd-5a35b75a8782.png';
 
-const HERO_GLASS_SQUARES: Array<[number, number, number]> = [
-  [3, 64, 0.2],
-  [3, 71, 1.1],
-  [6.5, 71, 2.0],
-  [10, 71, 0.6],
-  [3, 78, 2.7],
-  [45.5, 76, 1.4],
-  [49, 80, 0.4],
-  [49, 76, 2.3],
-  [52.5, 76, 1.8],
-  [86, 58, 0.9],
-  [86, 67, 2.5],
-  [82, 76, 1.2],
-  [89.5, 76, 0.3],
-  [86, 84, 2.1],
-];
+const HERO_PETALS = Array.from({ length: 16 }, (_, i) => ({
+  left: `${(i * 6.3 + 2) % 98}%`,
+  dx: `${(i % 2 === 0 ? 1 : -1) * (30 + (i * 19) % 60)}px`,
+  duration: `${10 + (i * 2.7) % 9}s`,
+  delay: `-${(i * 2.1) % 15}s`,
+  scale: 0.7 + ((i * 0.17) % 0.8),
+}));
 
 interface MintHeroProps {
   onSelectEvent?: (event: any) => void;
@@ -220,22 +211,24 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
           <img src={CLOUD_B} alt="" className="lb-drift-b w-full h-auto" />
         </div>
 
-        {/* Subtle flickering frosted glass squares */}
-        {HERO_GLASS_SQUARES.map(([x, y, delay], idx) => {
-          const isCenter = x > 40 && x < 60;
-          return (
-            <div
-              key={`${x}-${y}`}
-              className={`lb-glass-sq ${idx % 2 === 1 ? 'hidden md:block' : ''}`}
-              style={{
-                left: `${x}%`,
-                top: `${y}%`,
-                width: isCenter ? 'clamp(26px, 3.2vw, 42px)' : 'clamp(34px, 5vw, 68px)',
-                animationDelay: `${delay}s`,
-              }}
+        {/* Fluttering cherry-blossom petals */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          {HERO_PETALS.map((petal, idx) => (
+            <span
+              key={idx}
+              className="lb-petal"
+              style={
+                {
+                  left: petal.left,
+                  '--dx': petal.dx,
+                  '--ps': petal.scale,
+                  animationDuration: petal.duration,
+                  animationDelay: petal.delay,
+                } as React.CSSProperties
+              }
             />
-          );
-        })}
+          ))}
+        </div>
       </div>
 
       <div className="lb-hero-frame" style={{ zIndex: 5 }}>
