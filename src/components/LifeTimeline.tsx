@@ -41,12 +41,10 @@ export function LifeTimeline() {
 
     // State for task details expansion
     const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
-    const [otherEvents, setOtherEvents] = useState<TimelineEvent[]>([]);
     const [birthDate, setBirthDate] = useState<string | undefined>(() => profileService.getProfile().birthDate);
     const [pastExpanded, setPastExpanded] = useState<boolean | null>(null);
     const nowRef = useRef<HTMLDivElement | null>(null);
     const scrolledForScenario = useRef<string | null>(null);
-    const pendingJumpId = useRef<string | null>(null);
     const currentYear = new Date().getFullYear();
     const birthYear = birthDate ? parseInt(birthDate.slice(0, 4), 10) : NaN;
 
@@ -70,7 +68,6 @@ export function LifeTimeline() {
         // But to be safe, we could re-fetch?
         // Actually, helper setUser calls loadEvents inside service.
         setEvents(timelineService.getEvents(scenario));
-        setOtherEvents(timelineService.getEvents(scenario === 'current' ? 'ideal' : 'current'));
     };
 
     const handleOpenAdd = () => {
@@ -125,16 +122,6 @@ export function LifeTimeline() {
     const pastEvents = events.filter((e) => yearOf(e) < currentYear && e.status === 'completed');
     const restEvents = events.filter((e) => !pastEvents.includes(e));
     const showPast = pastExpanded ?? pastEvents.length <= 3;
-    const bothScenarios = events.length > 0 && otherEvents.length > 0;
-    const currentEvents = scenario === 'current' ? events : otherEvents;
-    const idealEvents = scenario === 'ideal' ? events : otherEvents;
-    const idealOnly = idealEvents.filter(
-        (e) => !currentEvents.some((c) => c.title.trim() === e.title.trim())
-    );
-    const currentOnly = currentEvents.filter(
-        (e) => !idealEvents.some((c) => c.title.trim() === e.title.trim())
-    );
-
     // Decade jump chips: age decades when a birthdate is known,
     // calendar decades otherwise.
     const decades = useMemo(() => {
@@ -164,27 +151,6 @@ export function LifeTimeline() {
             }, 60);
         });
     };
-
-    const goToDiffEvent = (target: TimelineScenario, id: string) => {
-        if (target === scenario) {
-            jumpToEvent(id);
-            return;
-        }
-        pendingJumpId.current = id;
-        // Don't let the auto-scroll-to-now effect override this jump.
-        scrolledForScenario.current = target;
-        setScenario(target);
-    };
-
-    useEffect(() => {
-        if (!pendingJumpId.current || events.length === 0) return;
-        const id = pendingJumpId.current;
-        if (!events.some((e) => e.id === id)) return;
-        pendingJumpId.current = null;
-        const t = setTimeout(() => jumpToEvent(id), 120);
-        return () => clearTimeout(t);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [events, scenario]);
 
     // On open (and on scenario switch) scroll to the 今ここ line once.
     useEffect(() => {
@@ -463,57 +429,6 @@ export function LifeTimeline() {
                     <TimelineGenerator onGenerate={loadEvents} />
                 </div>
             </div>
-
-            {bothScenarios && (
-                <section aria-label="2つの未来の違い" className="mb-4 rounded-[18px] border border-[#d7e2c7] bg-[#fafcf7] p-4 dark:border-slate-800 dark:bg-slate-900/60">
-                    <h2 className="text-[13px] font-bold text-[#08482d] dark:text-emerald-300">
-                        {scenario === 'ideal' ? '現状の未来との違い' : '理想の未来との違い'}
-                    </h2>
-                    {idealOnly.length === 0 && currentOnly.length === 0 ? (
-                        <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-                            2つの未来は同じ内容です。
-                        </p>
-                    ) : (
-                        <div className="mt-2 space-y-2 text-[13px] leading-relaxed">
-                            {idealOnly.length > 0 && (
-                                <p className="text-[#101410] dark:text-slate-100">
-                                    <span className="font-semibold text-[#9a631d] dark:text-amber-300">理想にあって、現状にはない：</span>{' '}
-                                    {idealOnly.map((e, i) => (
-                                        <span key={e.id}>
-                                            {i > 0 && '、'}
-                                            <button
-                                                type="button"
-                                                onClick={() => goToDiffEvent('ideal', e.id)}
-                                                className="font-semibold text-[#08482d] underline decoration-[#b9d19b] underline-offset-2 dark:text-emerald-300"
-                                            >
-                                                {e.title}（{e.year}年）
-                                            </button>
-                                        </span>
-                                    ))}
-                                </p>
-                            )}
-                            {currentOnly.length > 0 && (
-                                <p className="text-[#101410] dark:text-slate-100">
-                                    <span className="font-semibold text-[#5e5e61] dark:text-slate-400">現状にあって、理想にはない：</span>{' '}
-                                    {currentOnly.map((e, i) => (
-                                        <span key={e.id}>
-                                            {i > 0 && '、'}
-                                            <button
-                                                type="button"
-                                                onClick={() => goToDiffEvent('current', e.id)}
-                                                className="font-semibold text-[#08482d] underline decoration-[#b9d19b] underline-offset-2 dark:text-emerald-300"
-                                            >
-                                                {e.title}（{e.year}年）
-                                            </button>
-                                        </span>
-                                    ))}
-                                </p>
-                            )}
-                            <p className="text-[11px] text-muted-foreground">名前を押すと、その未来に切り替わってイベントまで移動します。</p>
-                        </div>
-                    )}
-                </section>
-            )}
 
             {decades.length >= 2 && (
                 <div className="mb-4 flex gap-1.5 overflow-x-auto pb-1" aria-label="年代ジャンプ">
