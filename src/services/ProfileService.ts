@@ -12,6 +12,7 @@ const DEFAULT_PROFILE: UserProfile = {
 };
 
 import { supabase } from '@/lib/supabase';
+import { isGuestUserId } from '@/lib/guest';
 
 class ProfileService {
     private static instance: ProfileService;
@@ -33,7 +34,8 @@ class ProfileService {
         this.profileCache = null; // Clear cache on user change
 
         // Fetch fresh profile from Supabase if logged in
-        if (userId) {
+        // (demo/guest profile is localStorage only)
+        if (userId && !isGuestUserId(userId)) {
             await this.fetchProfileFromSupabase(userId);
         }
 
@@ -99,7 +101,7 @@ class ProfileService {
         const key = this.getStorageKey();
         localStorage.setItem(key, JSON.stringify(updated));
 
-        if (this.currentUserId) {
+        if (this.currentUserId && !isGuestUserId(this.currentUserId)) {
             try {
                 // Upsert to Supabase
                 const { error } = await supabase

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { isGuestUserId } from '@/lib/guest';
 
 // Cross-device sync for state that used to live only in
 // localStorage (procedure completion checks, urgent/star marks,
@@ -30,8 +31,10 @@ class UserStateService {
   private timer: number | null = null;
 
   setUser(userId: string | null) {
-    if (this.userId === userId) return;
-    this.userId = userId;
+    // Demo (guest) has no server row; localStorage only.
+    const effectiveUserId = isGuestUserId(userId) ? null : userId;
+    if (this.userId === effectiveUserId) return;
+    this.userId = effectiveUserId;
     this.cache = {};
     this.dirtyKeys.clear();
     this.loadPromise = null;

@@ -1,6 +1,7 @@
 import { Subscription, SubscriptionCategory } from '@/types/subscription';
 import { notificationService } from './NotificationService';
 import { supabase } from '@/lib/supabase';
+import { isGuestUserId } from '@/lib/guest';
 
 const STORAGE_KEY = 'lifebridge_subscriptions';
 
@@ -86,6 +87,12 @@ export class SubscriptionService {
 
     private async loadSubscriptions(): Promise<void> {
         if (!this.currentUserId) return;
+        // Demo (guest): subscriptions live in memory only.
+        if (isGuestUserId(this.currentUserId)) {
+            this.loadedForUserId = this.currentUserId;
+            this.notifyChange();
+            return;
+        }
 
         try {
             const { data, error } = await supabase
@@ -181,6 +188,16 @@ export class SubscriptionService {
     }
 
     private async insertSubscription(subscription: Omit<Subscription, 'id'>): Promise<Subscription | null> {
+        if (isGuestUserId(this.currentUserId)) {
+            const newSub: Subscription = {
+                ...subscription,
+                id: `guest-sub-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+            };
+            this.subscriptions.push(newSub);
+            this.notifyChange();
+            this.scheduleReminder(newSub);
+            return newSub;
+        }
         try {
             const { data, error } = await supabase
                 .from('subscriptions')
@@ -216,6 +233,18 @@ export class SubscriptionService {
 
     async updateSubscription(id: string, updates: Partial<Subscription>): Promise<Subscription | null> {
         if (!this.currentUserId) return null;
+
+        if (isGuestUserId(this.currentUserId)) {
+            const index = this.subscriptions.findIndex(s => s.id === id);
+            if (index === -1) return null;
+            const updatedSub = { ...this.subscriptions[index], ...updates, id };
+            this.subscriptions[index] = updatedSub;
+            this.notifyChange();
+            if (updates.nextPaymentDate || updates.name || updates.reminderDays || updates.amount !== undefined || updates.currency) {
+                this.scheduleReminder(updatedSub);
+            }
+            return updatedSub;
+        }
 
         try {
             // Map to snake_case
@@ -262,6 +291,13 @@ export class SubscriptionService {
 
     async deleteSubscription(id: string): Promise<boolean> {
         if (!this.currentUserId) return false;
+
+        if (isGuestUserId(this.currentUserId)) {
+            this.subscriptions = this.subscriptions.filter(s => s.id !== id);
+            this.notifyChange();
+            notificationService.clearSubscriptionReminders(id);
+            return true;
+        }
 
         try {
             const { error } = await supabase

@@ -2,6 +2,7 @@ import { Baby, Briefcase, GraduationCap, Heart, Home, Star, Trophy, Users, Plane
 import React from 'react';
 import { supabase } from '@/lib/supabase';
 import { GeminiService } from './GeminiService';
+import { isGuestUserId } from '@/lib/guest';
 import { Task } from '../types/lifeEvent';
 
 export type TimelineStatus = 'completed' | 'active' | 'future';
@@ -149,6 +150,8 @@ export class TimelineService {
     // Load events from Supabase
     private async loadEvents(): Promise<void> {
         if (!this.currentUserId) return;
+        // Demo (guest): events live in memory only.
+        if (isGuestUserId(this.currentUserId)) return;
 
         try {
             const { data, error } = await supabase
@@ -231,6 +234,16 @@ export class TimelineService {
             return null;
         }
 
+        if (isGuestUserId(this.currentUserId)) {
+            const newEvent: TimelineEvent = {
+                ...event,
+                id: `guest-event-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+            };
+            this.events.push(newEvent);
+            this.sortEvents();
+            return newEvent;
+        }
+
         try {
             const { data, error } = await supabase
                 .from('timeline_events')
@@ -261,6 +274,14 @@ export class TimelineService {
 
     async updateEvent(id: string, updates: Partial<Omit<TimelineEvent, 'id'>>): Promise<TimelineEvent | null> {
         if (!this.currentUserId) return null;
+
+        if (isGuestUserId(this.currentUserId)) {
+            const index = this.events.findIndex(e => e.id === id);
+            if (index === -1) return null;
+            this.events[index] = { ...this.events[index], ...updates, id };
+            this.sortEvents();
+            return this.events[index];
+        }
 
         try {
             // Map camelCase to snake_case for DB
@@ -300,6 +321,11 @@ export class TimelineService {
     async deleteEvent(id: string): Promise<boolean> {
         if (!this.currentUserId) return false;
 
+        if (isGuestUserId(this.currentUserId)) {
+            this.events = this.events.filter(e => e.id !== id);
+            return true;
+        }
+
         try {
             const { error } = await supabase
                 .from('timeline_events')
@@ -328,7 +354,7 @@ export class TimelineService {
 
     async generateAiEvents(input: UserInputForAI): Promise<void> {
         if (!GeminiService.isEnabled()) throw new Error("AI Service Unavailable");
-        if (!this.currentUserId) throw new Error("User must be logged in to save AI events");
+        if (!this.currentUserId || isGuestUserId(this.currentUserId)) throw new Error("AI生成を使うにはログインが必要です。ログインし直してから、もう一度お試しください。");
 
         const currentYear = new Date().getFullYear();
         const prompt = `

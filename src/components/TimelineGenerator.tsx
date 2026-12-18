@@ -16,12 +16,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { timelineService, UserInputForAI } from '@/services/TimelineService';
 import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface TimelineGeneratorProps {
     onGenerate: () => void;
 }
 
 export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
+    const { isGuest } = useAuth();
+    const navigate = useNavigate();
     const [isOpen, setIsOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [formData, setFormData] = useState<UserInputForAI>({
@@ -32,6 +36,23 @@ export function TimelineGenerator({ onGenerate }: TimelineGeneratorProps) {
     });
 
     const handleGenerate = async () => {
+        // Demo (guest) has no real session, so the Gemini proxy
+        // (Verify JWT) would always reject it. Explain instead of
+        // surfacing the raw error, same wording as the A/B board.
+        if (isGuest) {
+            toast.info('AI生成を使うにはログインが必要です', {
+                description: 'デモモードではAI生成は使えません。ログインすると利用できます。',
+                duration: 6000,
+                action: {
+                    label: 'ログインする',
+                    onClick: () => {
+                        setIsOpen(false);
+                        navigate('/login');
+                    },
+                },
+            });
+            return;
+        }
         setIsLoading(true);
         try {
             await timelineService.generateAiEvents(formData);
