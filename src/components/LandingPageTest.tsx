@@ -805,16 +805,6 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 </div>
 
                 <DemoButton className="h-12 sm:h-13 px-7 rounded-full bg-white/85 border-[1.5px] border-[#08482d] text-[#08482d] font-semibold text-sm sm:text-base whitespace-nowrap hover:bg-white transition-colors cursor-pointer" />
-
-                {onOpenChat && (
-                  <button
-                    type="button"
-                    onClick={onOpenChat}
-                    className="h-12 sm:h-13 px-7 rounded-full bg-white/85 border border-[#d7e2c7] text-[#08482d] font-semibold text-sm sm:text-base hover:bg-white transition-colors cursor-pointer"
-                  >
-                    AIコンシェルジュに相談する
-                  </button>
-                )}
               </div>
 
               <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm text-[#2b302a] font-medium">
