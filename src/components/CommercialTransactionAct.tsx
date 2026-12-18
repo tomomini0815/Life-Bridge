@@ -72,11 +72,9 @@ export function CommercialTransactionAct() {
                         </div>
 
                         <div className="border-t border-border pt-4">
-                            <h3 className="text-lg font-semibold mb-2">販売価格</h3>
+                            <h3 className="text-lg font-semibold mb-2">利用料金</h3>
                             <p className="text-muted-foreground">
-                                基本サービス: 無料<br />
-                                プレミアムプラン: 月額980円(税込)<br />
-                                ※各サービスページに表示された価格に従います
+                                全機能無料でご利用いただけます。有料プランはありません。
                             </p>
                         </div>
 
@@ -90,38 +88,29 @@ export function CommercialTransactionAct() {
                         <div className="border-t border-border pt-4">
                             <h3 className="text-lg font-semibold mb-2">支払方法</h3>
                             <p className="text-muted-foreground">
-                                クレジットカード決済<br />
-                                対応カード: VISA、MasterCard、JCB、American Express、Diners Club
+                                無料のため、お支払いは発生しません。クレジットカードの登録も不要です。
                             </p>
                         </div>
 
                         <div className="border-t border-border pt-4">
                             <h3 className="text-lg font-semibold mb-2">支払時期</h3>
                             <p className="text-muted-foreground">
-                                クレジットカード決済の場合、各カード会社の引き落とし日に準じます。<br />
-                                月額プランの場合、毎月の契約更新日に自動決済されます。
+                                無料のため、お支払いは発生しません。
                             </p>
                         </div>
 
                         <div className="border-t border-border pt-4">
                             <h3 className="text-lg font-semibold mb-2">サービス提供時期</h3>
                             <p className="text-muted-foreground">
-                                決済完了後、即時ご利用いただけます。
+                                アカウント登録後、すぐにご利用いただけます。登録なしのデモもご利用いただけます。
                             </p>
                         </div>
 
                         <div className="border-t border-border pt-4">
                             <h3 className="text-lg font-semibold mb-2">返品・キャンセルについて</h3>
                             <p className="text-muted-foreground">
-                                デジタルコンテンツという商品の性質上、原則として返品・返金には応じかねます。<br />
-                                ただし、以下の場合は返金対応いたします:
-                            </p>
-                            <ul className="list-disc list-inside mt-2 space-y-1 text-muted-foreground">
-                                <li>サービスに重大な不具合があり、利用できない場合</li>
-                                <li>当社の責めに帰すべき事由により、サービスが提供できない場合</li>
-                            </ul>
-                            <p className="text-muted-foreground mt-2">
-                                月額プランの解約はいつでも可能です。解約後は次回更新日以降、課金されません。
+                                無料サービスのため、返品・返金の対象はありません。<br />
+                                アカウントの削除はいつでも可能です。
                             </p>
                         </div>
 
@@ -149,7 +138,7 @@ export function CommercialTransactionAct() {
 
                     <div className="mt-12 pt-8 border-t border-border">
                         <p className="text-sm text-muted-foreground">
-                            最終更新日: 2025年12月23日
+                            最終更新日: 2026年12月18日
                         </p>
                     </div>
                 </div>

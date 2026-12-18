@@ -345,7 +345,7 @@ export const InteractiveDashboardPreview: React.FC<InteractiveDashboardPreviewPr
             </div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#dae7c7] text-[#08482d] text-xs font-semibold whitespace-nowrap shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-[#08482d]" />
-              AI ロードマップ同期中
+              表示例（サンプル）
             </span>
           </div>
 
@@ -390,7 +390,7 @@ export const InteractiveDashboardPreview: React.FC<InteractiveDashboardPreviewPr
                       {doneCount} / {scenario.tasks.length} 完了
                     </div>
                     <div className="text-xs text-[#5e5e61] mt-0.5">
-                      期限順に整理済み
+                      実行する順番に表示
                     </div>
                   </div>
                 </div>
@@ -400,7 +400,7 @@ export const InteractiveDashboardPreview: React.FC<InteractiveDashboardPreviewPr
               <div className="rounded-2xl bg-[#08482d] text-[#f5f8ef] p-4">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-[#dae7c7] mb-1.5">
                   <Coins className="w-3.5 h-3.5" />
-                  受給見込みシミュレーション
+                  受給見込み（試算例・上限額を含む）
                 </div>
                 <div className="lb-font-headline text-2xl sm:text-[26px] font-bold tracking-[-0.02em] leading-tight">
                   {scenario.benefitTotal}

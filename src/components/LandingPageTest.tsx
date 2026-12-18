@@ -52,14 +52,14 @@ const STEPS = [
   {
     num: '02',
     en: 'Generate',
-    title: '専用ロードマップを自動生成',
+    title: '手続きリストを確認',
     description:
-      '提出先・必要書類・優先順位・申請期限まで整理された、あなただけの手続き一覧が完成します。',
+      '提出先・必要書類・申請期限まで整理された手続き一覧を、実行する順番で確認できます。',
   },
   {
     num: '03',
     en: 'Complete',
-    title: '給付金と期限をAIが伴走管理',
+    title: '給付金と期限をまとめて管理',
     description:
       'もらえる給付金の試算からリマインダー通知、その場での相談まで、完了まで迷わず進められます。',
   },
@@ -191,8 +191,8 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
               <span className="inline-block">今ここで体験。</span>
             </h2>
             <p className="text-[#5e5e61] text-sm sm:text-[17px] leading-[1.75] max-w-xl mx-auto">
-              ライフイベントを切り替えると、必要な手続き・申請期限・もらえる給付金と
-              AIコンシェルジュの回答がすぐに表示されます。
+              ライフイベントを切り替えると、必要な手続き・申請期限・給付金の目安と
+              AI相談の回答例が表示されます（下の画面は表示例です）。
             </p>
           </div>
 
@@ -232,7 +232,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   <span className="inline-block">見逃しにくく。</span>
                 </h3>
                 <p className="text-[#dae7c7]/85 text-sm sm:text-[15px] leading-relaxed">
-                  国の制度を中心に、自治体の補助金も含めて状況に合う給付金を試算。
+                  国の制度を中心に、状況に合う給付金を試算。
                   申請し忘れを防ぐ手助けをします。
                 </p>
               </div>
@@ -284,7 +284,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   <span className="inline-block">最短ルートを提示。</span>
                 </h3>
                 <p className="text-[#101410]/75 text-sm sm:text-[15px] leading-relaxed">
-                  役所・勤務先・金融機関の依存関係を考慮し、無駄な往復や手戻りを減らします。
+                  目標日から逆算して準備の順番を整理し、無駄な往復や手戻りを減らします。
                 </p>
               </div>
 
@@ -338,7 +338,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   <span className="inline-block">並べて納得する。</span>
                 </h3>
                 <p className="text-[#5e5e61] text-sm sm:text-[15px] leading-relaxed">
-                  「転職か独立か」「賃貸か購入か」など、感覚で悩みやすい分岐をスコアと収支で可視化。
+                  「転職か独立か」「賃貸か購入か」など、感覚で悩みやすい分岐をAIがメリット・デメリットとスコアで比較します。
                 </p>
               </div>
 
@@ -371,6 +371,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   </div>
                 </div>
               </div>
+              <p className="text-[11px] text-[#5e5e61] -mt-4">※スコアは表示例です。実際の分析は入力内容をもとにAIが行います。</p>
             </div>
 
             {/* Bento 4 (7 col): Soft Sage - AI Concierge + Smart Memo + Reminder */}
@@ -378,7 +379,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
               <div className="max-w-xl">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#08482d] text-xs font-semibold mb-5">
                   <Bot className="w-3.5 h-3.5" />
-                  AIコンシェルジュ × スマートメモ × リマインダー
+                  AIコンシェルジュ × メモ帳 × リマインダー
                 </span>
                 <h3 className="lb-font-headline text-2xl sm:text-[30px] font-bold tracking-[-0.02em] leading-[1.35] text-[#101410] mb-3">
                   <span className="inline-block">疑問も、控えメモも、</span>
@@ -386,7 +387,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   <span className="inline-block">申請期限もまとめてお任せ。</span>
                 </h3>
                 <p className="text-[#5e5e61] text-sm sm:text-[15px] leading-relaxed">
-                  窓口でもらった受付番号や必要書類メモはAIが自動タグ付け。
+                  窓口でもらった受付番号や必要書類はメモ帳に控えて、ピン留め・色分け・検索で見返せます。
                   期限が近づく手続きはリマインダーでお知らせします。
                 </p>
               </div>
@@ -413,17 +414,17 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   </span>
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-[#101410]">
-                      スマートメモを自動分類しました
+                      メモをピン留めしました
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <span className="px-2 py-0.5 rounded-full bg-[#edf3e3] text-[#08482d] text-[10px] font-semibold">
-                        #市役所窓口
+                        ピン留め
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-[#edf3e3] text-[#08482d] text-[10px] font-semibold">
-                        #必要書類
+                        色分け
                       </span>
                       <span className="px-2 py-0.5 rounded-full bg-[#dae7c7] text-[#08482d] text-[10px] font-semibold">
-                        #給付金
+                        チェックリスト
                       </span>
                     </div>
                   </div>
@@ -486,8 +487,8 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
               </h3>
               <ul className="space-y-4">
                 {[
-                  'イベントを選ぶだけで、あなた専用のロードマップを自動生成',
-                  'オンライン申請できる手続きと必要書類を事前に一括確認',
+                  'イベントを選ぶだけで、必要な手続きリストをすぐに確認',
+                  'オンライン申請できる手続きと必要書類を事前に確認',
                   'もらえる給付金を試算し、期限前にリマインド通知',
                   '疑問はその場でAIコンシェルジュに相談できる',
                 ].map((line) => (
@@ -818,7 +819,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                   <Check className="w-4 h-4 text-[#08482d]" /> デモログインで即体験
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-[#08482d]" /> 10以上のライフイベント対応
+                  <Check className="w-4 h-4 text-[#08482d]" /> 11のライフイベント対応
                 </span>
               </div>
             </div>
