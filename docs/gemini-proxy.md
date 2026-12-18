@@ -11,7 +11,12 @@ automatically (mail: "public API key detected").
 - The function attaches the key from the `GEMINI_API_KEY` secret and
   calls Gemini (`GEMINI_MODEL` secret, default
   `gemini-3.5-flash-lite`).
-- Deploy with **Verify JWT ON** so only signed-in users can call it.
+- Deploy with **Verify JWT ON**, and keep the handler's own
+  `auth.getUser()` check: Verify JWT alone also accepts the public
+  anon key (itself a valid JWT), so without the user check anyone
+  copying that key from the bundle could spend the Gemini quota.
+  Demo (guest) mode has no session and is rejected; the client
+  explains this with a login path instead of calling the proxy.
 - `VITE_GEMINI_API_KEY` is no longer used; do not re-add it to
   GitHub Secrets or the deploy workflow.
 
