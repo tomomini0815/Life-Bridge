@@ -3,9 +3,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Loader2, Mail, ArrowLeft } from 'lucide-react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BrandLogoImg } from '@/components/ui/LifeBridgeLogo';
+import { AuthTabs } from '@/components/auth/AuthTabs';
+import { DemoButton } from '@/components/landing/DemoButton';
 
 const getErrorMessage = (error: any) => {
   const message = error.message.toLowerCase();
@@ -23,8 +25,9 @@ const getErrorMessage = (error: any) => {
 
 export function SignupPage() {
   const { signInWithGoogle, signUp, user } = useAuth();
+  const location = useLocation();
   const [isLoading, setIsLoading] = useState(false);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState<string>((location.state as { email?: string } | null)?.email ?? '');
   const [password, setPassword] = useState('');
   const [isVerificationSent, setIsVerificationSent] = useState(false);
   const navigate = useNavigate();
@@ -102,6 +105,8 @@ export function SignupPage() {
               無料であなた専用の手続きロードマップを始めましょう
             </p>
           </div>
+
+          <AuthTabs active="signup" email={email} />
 
           <button
             type="button"
@@ -193,6 +198,24 @@ export function SignupPage() {
               </button>
             </form>
           )}
+
+          <div className="space-y-4">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-[#e4ecd8]" />
+              </div>
+              <div className="relative flex justify-center text-[11px]">
+                <span className="bg-white px-3 text-[#5e5e61]">
+                  まずは試したい方は
+                </span>
+              </div>
+            </div>
+
+            <DemoButton
+              id="demo-signup-btn"
+              className="w-full h-11 rounded-full bg-[#edf3e3] hover:bg-[#dae7c7] border border-dashed border-[#08482d]/45 text-sm font-semibold text-[#08482d] whitespace-nowrap transition-colors cursor-pointer"
+            />
+          </div>
 
           <div className="text-center text-xs text-[#5e5e61]">
             既にアカウントをお持ちですか？{' '}

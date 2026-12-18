@@ -4,14 +4,14 @@ import { useAuth } from '@/contexts/AuthContext';
 
 interface DemoButtonProps {
   className?: string;
+  id?: string;
 }
 
 /**
- * LPからワンタップでデモログインしてダッシュボードへ遷移する副ボタン。
- * 既存のデモログイン（ログイン画面の「動作確認用デモログイン」）と同じ
- * signInAsGuest を使う。
+ * ワンタップでデモログインしてダッシュボードへ遷移する副ボタン。
+ * LP下部CTAとログイン／新規登録ページで共通に使う（signInAsGuest）。
  */
-export const DemoButton: React.FC<DemoButtonProps> = ({ className }) => {
+export const DemoButton: React.FC<DemoButtonProps> = ({ className, id }) => {
   const { signInAsGuest } = useAuth();
   const navigate = useNavigate();
 
@@ -21,7 +21,7 @@ export const DemoButton: React.FC<DemoButtonProps> = ({ className }) => {
   };
 
   return (
-    <button type="button" className={className} onClick={handleClick}>
+    <button type="button" id={id} className={className} onClick={handleClick}>
       登録なしでデモを試す
     </button>
   );

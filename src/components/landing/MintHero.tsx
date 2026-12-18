@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Pause, Play } from 'lucide-react';
 import { CurvedCarousel, CarouselEventItem } from './CurvedCarousel';
-import { DemoButton } from './DemoButton';
 import { BrandLogoImg } from '@/components/ui/LifeBridgeLogo';
 
 const HERO_VIDEO =
@@ -267,7 +266,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
             <button
               type="button"
               className="lb-btn-signup"
-              onClick={() => navigate('/signup')}
+              onClick={() => navigate('/login')}
             >
               ログイン/新規登録
             </button>
@@ -375,13 +374,12 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
             <button
               type="button"
               className="lb-cta-btn"
-              onClick={() => navigate('/login')}
+              onClick={() => navigate('/signup')}
             >
               ロードマップを作る
               <ArrowRight style={{ width: '1em', height: '1em' }} />
             </button>
           </div>
-          <DemoButton className="lb-demo-btn" />
         </div>
 
         {/* Handwritten "Zero cost" note */}

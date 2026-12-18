@@ -78,7 +78,7 @@ const FAQS = [
   {
     q: '登録しなくても試すことはできますか？',
     qChunks: ['登録しなくても', '試すことはできますか？'],
-    a: 'このページの「登録なしでデモを試す」ボタンから、アカウント登録なしでそのままダッシュボードの操作感をお試しいただけます（ログイン画面の「動作確認用デモログイン」からも入れます）。また、このページのイベントカードをクリックするとAI相談も体験できます。',
+    a: 'ページ下部の「登録なしでデモを試す」ボタンから、アカウント登録なしでそのままダッシュボードの操作感をお試しいただけます。ログイン・新規登録画面にも同じボタンがあります。また、このページのイベントカードをクリックするとAI相談も体験できます。',
   },
   {
     q: '入力した個人情報は安全に管理されますか？',
@@ -145,7 +145,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
 
             <button
               type="button"
-              onClick={() => navigate('/signup')}
+              onClick={() => navigate('/login')}
               className="h-8 px-4 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] text-sm font-semibold transition-colors cursor-pointer"
             >
               ログイン/新規登録
