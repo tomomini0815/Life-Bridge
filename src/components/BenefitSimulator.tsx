@@ -77,7 +77,7 @@ export function BenefitSimulator() {
                             条件を入力して、あなたが受け取れる給付金と制度を試算します
                         </p>
                         <p className="text-[11px] leading-relaxed text-[#5e5e61] dark:text-slate-400 mt-1.5">
-                            ※試算であり、実際の支給額とは異なります（2026年12月時点の制度に基づく概算です）。総受給可能額は一時金＋月額の12か月分＋年額の合算で、育児休業給付金は12か月取得を前提としています。
+                            ※試算であり、実際の支給額とは異なります（2026年12月時点の制度に基づく概算です）。総受給可能額は下の内訳（制度ごとの合計額）の合算です。児童手当は年額、育児休業給付金は12か月取得分、失業給付は最小例の90日分で計算しています。
                         </p>
                     </div>
                     <div className="grid grid-cols-2 sm:flex gap-2 w-full md:w-auto">
@@ -332,7 +332,7 @@ export function BenefitSimulator() {
                                             </p>
                                         </div>
                                         <div className="p-3.5 rounded-2xl bg-white/10">
-                                            <p className="text-[11px] text-[#dae7c7] mb-1">月額</p>
+                                            <p className="text-[11px] text-[#dae7c7] mb-1">月額換算の合計</p>
                                             <p className="text-lg font-bold tabular-nums">
                                                 {formatCurrency(result.monthlyBenefits)}
                                             </p>

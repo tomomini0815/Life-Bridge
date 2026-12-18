@@ -176,13 +176,13 @@ const RESPONSE_TEMPLATES: Record<ChatMode, Record<Intent, string[]>> = {
 
 const ACTION_SUGGESTIONS: Record<ChatMode, Record<Intent, string[]>> = {
     normal: {
-        greeting: ['引越しの手続き', '出産・育児', 'タスク一覧を見る'],
-        distress: ['タスクを整理する', '優先順位をつける', '休憩をスケジュール'],
-        gratitude: ['次のタスクへ', 'ホームに戻る'],
-        moving_deadline: ['カレンダーに追加', 'リストを作成', '役所の場所を確認'],
-        moving_general: ['電気・ガス手続き', '粗大ゴミ予約', 'ネット回線比較'],
-        baby_money: ['給付金を試算', '申請書をDL', '必要書類リスト'],
-        baby_tired: ['一時保育を探す', 'ファミサポ検索', '家事代行を探す'],
+        greeting: ['引越しの手続き', '出産・育児'],
+        distress: [],
+        gratitude: [],
+        moving_deadline: [],
+        moving_general: ['電気・ガス手続き', 'ネット回線比較'],
+        baby_money: ['必要書類リスト'],
+        baby_tired: [],
         baby_general: ['出生届について', '予防接種リスト', '検診スケジュール'],
         marriage_general: ['婚姻届の書き方', '氏名変更リスト', '会社への報告', '保険の切り替え'],
         startup_general: ['開業届のポイント', '青色申告を詳しく', '法人口座の比較', '経理の始め方'],
@@ -199,7 +199,7 @@ const ACTION_SUGGESTIONS: Record<ChatMode, Record<Intent, string[]>> = {
         greeting: ['少し疲れた', '話を聞いてほしい', '不安がある'],
         distress: ['うまく言葉にできない', '何もしたくない', '誰かに相談したい'],
         gratitude: ['ありがとう', '少し落ち着いた'],
-        moving_deadline: ['焦ってしまう', '何とかなる？', '管理をお願い'],
+        moving_deadline: ['焦ってしまう', '何とかなる？'],
         moving_general: ['荷造りが終わらない', '寂しい', '楽しみだけど不安'],
         baby_money: ['将来が心配', '難しくて分からない', '助けてほしい'],
         baby_tired: ['もう限界かも', '少しだけ休みたい', '話を聞いて'],
@@ -308,8 +308,8 @@ export const AiConciergeService = {
 
     // Main Process
     processMessage: async (message: string, context: UserContext, mode: ChatMode = 'normal', history: AiMessage[] = []): Promise<AiMessage> => {
-        // Simulate thinking time
-        await new Promise(resolve => setTimeout(resolve, 800 + Math.random() * 800));
+        // Rule-based guide answer: return immediately, no artificial
+        // "thinking" delay.
 
         // 1. Detect Intent
         let intent = AiConciergeService.detectIntent(message, context);
