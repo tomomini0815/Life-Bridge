@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { MintHero } from '@/components/landing/MintHero';
+import { DemoButton } from '@/components/landing/DemoButton';
 import { CAROUSEL_ITEMS } from '@/components/landing/CurvedCarousel';
 import { InteractiveDashboardPreview } from '@/components/landing/InteractiveDashboardPreview';
 import { BrandLogoImg } from '@/components/ui/LifeBridgeLogo';
@@ -77,7 +78,7 @@ const FAQS = [
   {
     q: '登録しなくても試すことはできますか？',
     qChunks: ['登録しなくても', '試すことはできますか？'],
-    a: 'ログイン画面にある「動作確認用デモログイン」から、アカウント登録なしでダッシュボードの操作感をお試しいただけます。また、このページのイベントカードをクリックするとAI相談も体験できます。',
+    a: 'このページの「登録なしでデモを試す」ボタンから、アカウント登録なしでそのままダッシュボードの操作感をお試しいただけます（ログイン画面の「動作確認用デモログイン」からも入れます）。また、このページのイベントカードをクリックするとAI相談も体験できます。',
   },
   {
     q: '入力した個人情報は安全に管理されますか？',
@@ -791,7 +792,7 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                 結婚・出産・転職・引越しなど、あなた専用のロードマップを今すぐ無料で作成できます。
               </p>
 
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4">
                 <div className="inline-flex p-1.5 rounded-full border border-dashed border-[#08482d]">
                   <button
                     type="button"
@@ -802,6 +803,8 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
+
+                <DemoButton className="h-12 sm:h-13 px-7 rounded-full bg-white/85 border-[1.5px] border-[#08482d] text-[#08482d] font-semibold text-sm sm:text-base whitespace-nowrap hover:bg-white transition-colors cursor-pointer" />
 
                 {onOpenChat && (
                   <button

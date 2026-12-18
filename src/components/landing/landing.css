@@ -488,6 +488,35 @@
   transform: translateY(0);
 }
 
+/* Demo sub-button beside the primary CTA (desktop: absolute so the
+   primary CTA keeps its exact centered position) */
+.lb-demo-btn {
+  position: absolute;
+  left: calc(50% + 148 * var(--u));
+  top: 50%;
+  transform: translateY(-50%);
+  height: calc(58 * var(--u));
+  padding: 0 calc(28 * var(--u));
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--lb-forest);
+  font-size: calc(17 * var(--u));
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border: calc(1.5 * var(--u)) solid var(--lb-forest);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.18s ease;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+.lb-demo-btn:hover {
+  background: #ffffff;
+}
+
 /* Focus styles */
 .lb-lp-root button:focus-visible,
 .lb-lp-root a:focus-visible {
@@ -663,6 +692,16 @@
     padding: 0 28px;
     font-size: 16px;
     gap: 8px;
+  }
+
+  .lb-demo-btn {
+    position: static;
+    transform: none;
+    height: 50px;
+    padding: 0 24px;
+    font-size: 15.5px;
+    border-width: 1.5px;
+    margin-top: 12px;
   }
 
   .lb-note-bottom {
