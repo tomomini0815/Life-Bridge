@@ -488,6 +488,7 @@
   transform: translateY(0);
 }
 
+
 /* Focus styles */
 .lb-lp-root button:focus-visible,
 .lb-lp-root a:focus-visible {
@@ -664,6 +665,7 @@
     font-size: 16px;
     gap: 8px;
   }
+
 
   .lb-note-bottom {
     position: static;

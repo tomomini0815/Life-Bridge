@@ -266,7 +266,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
             <button
               type="button"
               className="lb-btn-signup"
-              onClick={() => navigate('/signup')}
+              onClick={() => navigate('/login')}
             >
               ログイン/新規登録
             </button>
@@ -374,7 +374,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
             <button
               type="button"
               className="lb-cta-btn"
-              onClick={() => navigate('/login')}
+              onClick={() => navigate('/signup')}
             >
               ロードマップを作る
               <ArrowRight style={{ width: '1em', height: '1em' }} />
