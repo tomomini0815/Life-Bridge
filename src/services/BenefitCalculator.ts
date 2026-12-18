@@ -262,7 +262,13 @@ export class BenefitCalculator {
             .filter((b) => b.frequency === 'yearly')
             .reduce((sum, b) => sum + b.amount, 0);
 
-        const totalBenefits = oneTimeBenefits + (monthlyBenefits * 12) + yearlyBenefits;
+        // 総額は制度ごとの合計額（totalAmount）の合算で、内訳表示と
+        // 一致させる。月額×12にすると、失業給付（90日分が合計額なのに
+        // 月額換算×12＝360日分になる）や育児休業給付金（月平均の
+        // 丸め）で内訳とずれる。児童手当は合計額自体が年額
+        // （月額×12）なので、この合算で正しく入る。
+        const totalBenefits = eligibleBenefits
+            .reduce((sum, b) => sum + b.totalAmount, 0);
 
         return {
             profile,

@@ -206,11 +206,53 @@ function getAdvancedRecommendations(profile: UserProfile, recommendations: Recom
 
     // Business Subsidies & Grants (Sole Proprietor / Corporation)
     if (profile.employmentStatus.includes('sole_proprietor') || profile.employmentStatus.includes('corporation')) {
-        // Import startupTasks dynamically to avoid circular dependency issues if possible, or assume it's safe.
-        // Since we are inside a function, we can rely on the imported module.
-        // Note: We need to ensure startupTasks is imported at the top of the file.
+        // 金額表示は各タスクの説明文（lifeEvents.ts）に合わせる。
+        // benefitAmount は例示額のもの（ものづくり500万円・
+        // 新事業進出3,000万円など）があり、そのまま「最大」と
+        // 出すと説明文の上限（2,500万円・7,000万円）と食い違う。
+        const SUBSIDY_CALCULATION: Record<string, string> = {
+            'startup-13': '最大50万円（通常枠、補助率2/3）\nインボイス特例+50万円、賃金引上げ特例+150万円、併用で最大250万円の上乗せがあります',
+            'startup-14': '補助額5万〜450万円（通常枠、業務プロセス数で区分）\n補助率は1/2以内（最低賃金近傍等の条件で2/3以内）',
+            'startup-15': '最大2,500万円（賃上げ特例で3,500万円）\n補助率は中小企業1/2（条件で2/3）、小規模事業者等2/3で、従業員規模による段階もあります',
+            'startup-16': '最大200万円（補助率2/3）\nインボイス特例で+50万円',
+            'startup-17': '最大7,000万円（賃上げ特例で9,000万円）\n補助率1/2（条件で2/3）、従業員規模別の上限・下限があります',
+            'startup-18': '1人あたり最大80万円（重点支援対象者を有期→正規に転換した場合）\n区分により20万〜80万円（大企業は15万〜60万円）',
+            'startup-19': '助成限度額400万円（助成率2/3以内）\n内枠は事業費・従業員人件費300万円＋市場調査・分析の委託費100万円',
+            'startup-20': '経費助成の限度はコース・訓練時間・企業規模により15万／30万／50万円等\n賃金助成は1人1時間760円（中小企業・正規雇用等の条件付き）、1事業所1年度の限度は1,000万円とされます',
+        };
+        const SUBSIDY_REQUIREMENTS: Record<string, string> = {
+            'startup-13': '・小規模事業者が対象で、事業計画書と商工会・商工会議所の事業支援計画書（様式4）が必要です\n・審査があり、金額・要件は年度・公募回で変わるため最新の公募要領をご確認ください',
+            'startup-14': '・登録されたIT導入支援事業者と連携して申請します（GビズIDプライムが必要）\n・交付決定前の契約・発注・支払いは対象外です\n・金額・要件は年度・公募回で変わるため最新の公募要領をご確認ください',
+            'startup-15': '・革新的な新製品・サービスの開発等が対象で、事業計画書が必要です（GビズIDプライムが必要）\n・交付決定前の発注・契約は対象外です\n・金額・要件は年度・公募回で変わるため最新の公募要領をご確認ください',
+            'startup-16': '・対象は創業1年以内です（一人法人も申請可能）\n・特定創業支援等事業の支援を受けた証明や、商工会・商工会議所の事業支援計画書（様式4）が必要です\n・審査があり、金額・要件は年度・公募回で変わるため最新の公募要領をご確認ください',
+            'startup-17': '・新商品開発や新市場参入が対象で、機械装置・システム構築費または建物費が必要です\n・事業計画書が必要です（GビズIDプライムが必要）\n・金額・要件は年度・公募回で変わるため最新の公募要領をご確認ください',
+            'startup-18': '・雇用保険適用事業主で、非正規雇用労働者を雇用していることが前提です\n・キャリアアップ計画書を取組日の前日までに提出します\n・金額・要件は制度改正で変わるため最新の制度内容をご確認ください',
+            'startup-19': '・都内創業予定者または創業5年未満の中小企業者等が対象です\n・都指定の創業支援事業の利用等の申請要件があります\n・金額・要件は年度・公募回で変わるため最新の公募要領をご確認ください',
+            'startup-20': '・雇用保険適用事業主で、従業員に職業訓練を実施することが前提です\n・訓練計画届は訓練開始の6か月前から1か月前までに提出します\n・金額・要件はコース・制度改正で変わるため最新の制度内容をご確認ください',
+        };
 
-        const businessBenefits = startupTasks.filter(task => task.category === 'benefit');
+        // 開業日・設立日が分かる場合は、創業年数の要件で絞る。
+        // 所在地・従業員数・業種・投資計画はプロフィールにないため、
+        // それらが要件の制度（東京都の創業助成金の所在地、
+        // 雇用関係助成金の従業員雇用など）は絞り込めない。
+        const startDate = profile.businessStartDate
+            ? new Date(`${profile.businessStartDate}T00:00:00`)
+            : null;
+        const yearsSinceStart = startDate && !Number.isNaN(startDate.getTime())
+            ? (Date.now() - startDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000)
+            : null;
+        const isApplicable = (taskId: string): boolean => {
+            if (yearsSinceStart === null) return true;
+            // 創業型持続化補助金: 対象は創業1年以内
+            if (taskId === 'startup-16') return yearsSinceStart <= 1;
+            // 創業助成金(東京都): 都内創業予定者または創業5年未満
+            if (taskId === 'startup-19') return yearsSinceStart < 5;
+            return true;
+        };
+
+        const businessBenefits = startupTasks.filter(
+            task => task.category === 'benefit' && isApplicable(task.id)
+        );
 
         businessBenefits.forEach(task => {
             recommendations.push({
@@ -229,8 +271,13 @@ function getAdvancedRecommendations(profile: UserProfile, recommendations: Recom
                 requiredDocuments: task.requiredDocs,
                 details: {
                     description: task.description,
-                    calculation: `最大 ${(task.benefitAmount || 0).toLocaleString()} 円（上限の目安であり、受給が保証される金額ではありません）`,
-                    requirements: '・事業計画書の作成が必要です\n・金額・要件は年度・公募回で変わるため、詳細は最新の公募要領をご確認ください',
+                    // 未登録の制度は benefitAmount を上限と誤表示せず
+                    // 例示額として出す。
+                    calculation: (SUBSIDY_CALCULATION[task.id]
+                        ?? `例示額 ${(task.benefitAmount || 0).toLocaleString()} 円`)
+                        + '\n※上限・例示であり、受給が保証される金額ではありません（審査・要件があります）',
+                    requirements: SUBSIDY_REQUIREMENTS[task.id]
+                        ?? '・金額・要件は年度・公募回で変わるため、詳細は最新の公募要領をご確認ください',
                     applicationSteps: `1. 公募要領の確認\n2. 必要書類の準備\n3. ${task.submitTo}へ申請`,
                     officialLink: task.officialUrl
                 },

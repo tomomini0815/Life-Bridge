@@ -276,7 +276,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
         {/* Mint badge */}
         <div className="lb-badge-wrap">
           <div ref={badgeRef} className="lb-badge">
-            11のライフイベント・給付金手続きをAIがまとめてナビ
+            11のライフイベント・給付金手続きをまとめてナビ
           </div>
         </div>
 
@@ -293,7 +293,7 @@ export const MintHero: React.FC<MintHeroProps> = ({ onSelectEvent, events = [] }
         {/* Subline */}
         <p ref={sublineRef} className="lb-subline">
           <span className="lb-subline-line">結婚・出産・引越し・転職・起業などの複雑な行政手続きを、</span>
-          <span className="lb-subline-line">AIがあなた専用のロードマップに瞬時に整理。</span>
+          <span className="lb-subline-line">必要な手続きをチェックリストに整理。</span>
           <span className="lb-subline-line">受け取れる給付金も、大切な期限も、見落としにくく。</span>
         </p>
 

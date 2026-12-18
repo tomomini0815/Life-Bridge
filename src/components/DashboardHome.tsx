@@ -34,6 +34,21 @@ interface DashboardHomeProps {
   hiddenEvents?: string[];
 }
 
+// 起業イベントの補助金・助成金タスク。benefitAmount は上限額や
+// 例示額で、審査・採択が前提のため、ホームの給付金合計には
+// 含めない（含めると未チェック分が約4,480万円膨らみ、
+// チェック1つで上限額が「獲得済み」に加算されてしまう）。
+const SUBSIDY_TASK_IDS = new Set([
+  'startup-13', // 小規模事業者持続化補助金
+  'startup-14', // デジタル化・AI導入補助金
+  'startup-15', // ものづくり補助金
+  'startup-16', // 小規模事業者持続化補助金(創業型)
+  'startup-17', // 中小企業新事業進出補助金
+  'startup-18', // キャリアアップ助成金
+  'startup-19', // 創業助成金(東京都)
+  'startup-20', // 人材開発支援助成金
+]);
+
 const eventImageMap: Record<string, string> = {
   marriage: '/assets/images/marriage.png',
   birth: '/assets/images/birth.png',
@@ -200,11 +215,18 @@ export function DashboardHome({
       completed.includes(t.id)
     ).length;
     const progress = total > 0 ? (completedCount / total) * 100 : 0;
+    // benefitAmount は制度ごとの例示額（年額・月額・一時金が混在）
+    // で実受給額ではない。補助金・助成金の上限額は合算から外す。
     const totalBenefits = event.tasks
-      .filter((t) => t.benefitAmount)
+      .filter((t) => t.benefitAmount && !SUBSIDY_TASK_IDS.has(t.id))
       .reduce((sum, t) => sum + (t.benefitAmount || 0), 0);
     const claimedBenefits = event.tasks
-      .filter((t) => completed.includes(t.id) && t.benefitAmount)
+      .filter(
+        (t) =>
+          completed.includes(t.id) &&
+          t.benefitAmount &&
+          !SUBSIDY_TASK_IDS.has(t.id)
+      )
       .reduce((sum, t) => sum + (t.benefitAmount || 0), 0);
 
     let urgentTasks = event.tasks.filter(
@@ -408,17 +430,21 @@ export function DashboardHome({
                 </div>
               </div>
 
-              {/* 3. 獲得済み給付金 */}
+              {/* 3. チェック済み給付金（例示額合計。実受給額ではなく、
+                  補助金・助成金の上限額は含めない） */}
               <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-2 bg-[#f3e3c3] dark:bg-amber-950/35">
                 <span className="text-xs sm:text-[13px] font-semibold text-[#6e5023] dark:text-amber-200/80">
-                  獲得済み給付金
+                  チェック済み給付金
                 </span>
                 <div>
                   <div className="text-xl sm:text-[26px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.03em] leading-none truncate">
                     ¥{totalClaimedBenefits.toLocaleString()}
                   </div>
-                  <p className="text-xs sm:text-[13px] text-[#8a5514] dark:text-amber-300 font-semibold mt-1 truncate">
-                    未申請 ¥{remainingBenefits.toLocaleString()}
+                  <p className="text-xs sm:text-[13px] text-[#8a5514] dark:text-amber-300 font-semibold mt-1">
+                    例示額合計・未チェック分 ¥{remainingBenefits.toLocaleString()}
+                  </p>
+                  <p className="text-[10px] leading-tight text-[#6e5023]/80 dark:text-amber-200/60 mt-0.5">
+                    ※実受給額ではありません（補助金の上限額は除く）
                   </p>
                 </div>
               </div>
@@ -884,7 +910,7 @@ export function DashboardHome({
                         </span>
                         {stats.totalBenefits > 0 && (
                           <span className="font-semibold text-[#9a631d] dark:text-amber-300">
-                            ¥{stats.totalBenefits.toLocaleString()}
+                            給付金の例示額合計 ¥{stats.totalBenefits.toLocaleString()}
                           </span>
                         )}
                       </div>

@@ -11,6 +11,10 @@ import { subscriptionService } from '@/services/SubscriptionService';
 import { useAuth } from '@/contexts/AuthContext';
 
 
+// Guest chat limit (1 message) must survive reloads, so the count is
+// persisted instead of living only in component state.
+const GUEST_CHAT_MESSAGE_COUNT_KEY = 'lifebridge_guest_chat_message_count';
+
 interface ChatWidgetProps {
   currentContext?: UserContext;
   onSelectEvent?: (eventId: string | null) => void;
@@ -47,8 +51,26 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
   const [isTyping, setIsTyping] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
   const [isEmpathyMode, setIsEmpathyMode] = useState(false);
-  const [userMessageCount, setUserMessageCount] = useState(0);
+  const [userMessageCount, setUserMessageCount] = useState<number>(() => {
+    try {
+      const stored = Number(localStorage.getItem(GUEST_CHAT_MESSAGE_COUNT_KEY));
+      return Number.isFinite(stored) && stored > 0 ? stored : 0;
+    } catch {
+      return 0;
+    }
+  });
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Persist the guest message count so reloading does not reset the limit.
+  // Only write while guest, so a logged-in session never clears it.
+  useEffect(() => {
+    if (!isGuest) return;
+    try {
+      localStorage.setItem(GUEST_CHAT_MESSAGE_COUNT_KEY, String(userMessageCount));
+    } catch {
+      // Storage unavailable (private mode etc.): limit still applies in-session.
+    }
+  }, [isGuest, userMessageCount]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Auto-resize textarea
@@ -182,17 +204,15 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
 
     // Enforce guest limit
     if (isGuest && userMessageCount >= 1) {
-      setTimeout(() => {
-        const limitMsg: AiMessage = {
-          id: Date.now().toString(),
-          role: 'assistant',
-          content: AiConciergeService.getGuestLimitResponse(isEmpathyMode ? 'empathy' : 'normal'),
-          timestamp: new Date(),
-          actions: ['ログインする', '無料で使い始める']
-        };
-        setMessages(prev => [...prev, limitMsg]);
-        setIsTyping(false);
-      }, 1000);
+      const limitMsg: AiMessage = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: AiConciergeService.getGuestLimitResponse(isEmpathyMode ? 'empathy' : 'normal'),
+        timestamp: new Date(),
+        actions: ['ログインする', '無料で使い始める']
+      };
+      setMessages(prev => [...prev, limitMsg]);
+      setIsTyping(false);
       return;
     }
 
@@ -243,6 +263,11 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
           mode,
           [...messages, userMsg]
         );
+        if (!isGuest) {
+          // Gemini was unavailable (error/disabled): say so instead of
+          // silently presenting the guide answer as an AI answer.
+          response.content = `※AI回答を利用できないため、ガイド回答を表示しています。\n\n${response.content}`;
+        }
         setMessages(prev => [...prev, response]);
         if (user && !isGuest) chatService.saveMessage(response);
       }
@@ -435,17 +460,15 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
 
     // Enforce guest limit for actions as well
     if (isGuest && userMessageCount >= 1) {
-      setTimeout(() => {
-        const limitMsg: AiMessage = {
-          id: Date.now().toString(),
-          role: 'assistant',
-          content: AiConciergeService.getGuestLimitResponse(isEmpathyMode ? 'empathy' : 'normal'),
-          timestamp: new Date(),
-          actions: ['ログインする', '無料で使い始める']
-        };
-        setMessages(prev => [...prev, limitMsg]);
-        setIsTyping(false);
-      }, 1000);
+      const limitMsg: AiMessage = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: AiConciergeService.getGuestLimitResponse(isEmpathyMode ? 'empathy' : 'normal'),
+        timestamp: new Date(),
+        actions: ['ログインする', '無料で使い始める']
+      };
+      setMessages(prev => [...prev, limitMsg]);
+      setIsTyping(false);
       return;
     }
 
@@ -481,6 +504,9 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
             mode,
             [...messages, userMsg]
           );
+          if (!isGuest) {
+            res.content = `※AI回答を利用できないため、ガイド回答を表示しています。\n\n${res.content}`;
+          }
           setMessages(prev => [...prev, res]);
           if (user && !isGuest) chatService.saveMessage(res);
         }
@@ -622,6 +648,13 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
           </div>
         </div>
 
+        {/* Guest answers are rule-based guide replies, not AI: say so. */}
+        {isGuest && (
+          <div className="px-4 py-1.5 bg-[#dae7c7] text-[#08482d] text-[11px] leading-snug text-center">
+            ガイド回答（ログインするとAIに相談できます）
+          </div>
+        )}
+
         {/* Messages Area */}
         <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-slate-50/50 dark:bg-black/20 scroll-smooth">
           {messages.map((message) => (
@@ -634,7 +667,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
             >
               {/* Avatar for Bot */}
               {message.role === 'assistant' && (
-                <span className="text-[10px] text-muted-foreground">AI Assistant</span>
+                <span className="text-[10px] text-muted-foreground">{isGuest ? 'ガイド' : 'AI Assistant'}</span>
               )}
 
               <div
