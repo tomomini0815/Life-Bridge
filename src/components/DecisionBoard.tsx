@@ -6,6 +6,8 @@ import { Loader2, AlertCircle, RotateCcw, CheckCircle2} from 'lucide-react';
 import { toast} from 'sonner';
 import { GeminiService} from '@/services/GeminiService';
 import { profileService} from '@/services/ProfileService';
+import { useAuth} from '@/contexts/AuthContext';
+import { useNavigate} from 'react-router-dom';
 
 interface Point {
 title: string;
@@ -240,6 +242,8 @@ return '分析に失敗しました。時間をおいて再試行してくださ
 }
 
 export function DecisionBoard() {
+const { isGuest} = useAuth();
+const navigate = useNavigate();
 const [situation, setSituation] = useState('');
 const [optionA, setOptionA] = useState('');
 const [optionB, setOptionB] = useState('');
@@ -268,6 +272,13 @@ return () => clearInterval(timer);
 }, [isAnalyzing]);
 
 const handleAnalyze = async () => {
+// Demo (guest) has no real session, so the Gemini proxy rejects it.
+// Explain up front with a login path instead of a failed analysis,
+// same as AI timeline generation.
+if (isGuest) {
+setErrorMessage('AI分析を使うにはログインが必要です。デモモードではAI分析は使えません。ログインすると利用できます。');
+return;
+}
 if (!situation ||!optionA ||!optionB) {
 toast.error('現在の状況と、比較したい2つの選択肢を入力してください。');
 return;
@@ -367,7 +378,7 @@ className="bg-white dark:bg-slate-900 border-[#d7e2c7] dark:border-slate-700 rou
 
 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
 <p className="text-xs text-[#5e5e61] dark:text-slate-400" aria-live="polite">
-{isAnalyzing? ANALYSIS_STAGES[stage]: '分析には30秒ほどかかることがあります。'}
+{isAnalyzing? ANALYSIS_STAGES[stage]: isGuest? 'デモモードではAI分析は使えません。ログインすると利用できます。': '分析には30秒ほどかかることがあります。'}
 </p>
 <button
 type="button"
@@ -405,6 +416,15 @@ className="w-full sm:w-auto h-11 px-7 rounded-full bg-[#08482d] hover:bg-[#0c5c3
 <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-[#9a631d]" />
 {errorMessage}
 </p>
+{isGuest? (
+<button
+type="button"
+onClick={() => navigate('/login')}
+className="h-10 px-5 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors shrink-0"
+>
+ログインする
+</button>
+): (
 <button
 type="button"
 onClick={handleAnalyze}
@@ -413,6 +433,7 @@ className="h-10 px-5 rounded-full bg-[#08482d] hover:bg-[#0c5c3a] text-[#f5f8ef]
 <RotateCcw className="w-4 h-4" />
 もう一度分析する
 </button>
+)}
 </div>
 )}
 </div>

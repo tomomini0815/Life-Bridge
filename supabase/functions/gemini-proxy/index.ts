@@ -5,8 +5,15 @@
 // ("public API key detected" mail). The browser therefore calls this
 // function, which attaches the key from the GEMINI_API_KEY secret.
 //
-// Deploy with Verify JWT ON (the default) so only signed-in users can
-// call it. Required secret: GEMINI_API_KEY. Optional: GEMINI_MODEL.
+// Deploy with Verify JWT ON (the default). That platform check alone
+// does NOT prove a user is signed in: the public anon key is itself a
+// valid JWT, so anyone who copies it from the web bundle passes it.
+// The handler therefore also resolves the bearer token to a real user
+// via auth.getUser() and rejects anon-key-only callers, otherwise this
+// function is an open relay spending the owner's Gemini quota.
+// Required secret: GEMINI_API_KEY. Optional: GEMINI_MODEL.
+
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = [
   "https://lifebridgeapp.jp",
@@ -47,10 +54,25 @@ Deno.serve(async (req: Request) => {
     return json(req, 405, { error: "method_not_allowed" });
   }
 
-  // Verify JWT is ON at deploy time, but double-check a bearer token
-  // is present so a misconfigured deploy cannot become an open relay.
+  // Require a real signed-in user, not just any bearer token. The
+  // public anon key passes the Verify JWT platform check but belongs
+  // to no user, so getUser() rejects it; only a session token passes.
+  // Fail closed if the injected Supabase env is missing.
   const auth = req.headers.get("authorization") ?? "";
   if (!auth.toLowerCase().startsWith("bearer ")) {
+    return json(req, 401, { error: "unauthorized" });
+  }
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return json(req, 500, { error: "server_not_configured" });
+  }
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: auth } },
+  });
+  const { data: userData, error: userError } = await supabase.auth
+    .getUser(auth.slice("bearer ".length).trim());
+  if (userError || !userData?.user?.id) {
     return json(req, 401, { error: "unauthorized" });
   }
 
