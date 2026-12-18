@@ -1,5 +1,6 @@
 import { Memo, CheckboxItem, MemoCategory } from '@/types/memo';
 import { supabase } from '@/lib/supabase';
+import { isGuestUserId } from '@/lib/guest';
 
 const STORAGE_KEY = 'lifebridge_memos';
 
@@ -95,6 +96,25 @@ export class MemoService {
             return null;
         }
 
+        // Demo (guest) has no server row to save to; keep memos
+        // in memory so the demo works instead of erroring.
+        if (isGuestUserId(this.currentUserId)) {
+            const now = new Date();
+            const memo: Memo = {
+                id: `guest-memo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+                title,
+                content,
+                checkboxItems: options?.checkboxItems,
+                category: options?.category || 'general',
+                tags: options?.tags || [],
+                isPinned: options?.isPinned || false,
+                createdAt: now,
+                updatedAt: now,
+            };
+            this.memos.push(memo);
+            return memo;
+        }
+
         const { data, error } = await supabase
             .from('memos')
             .insert({
@@ -124,6 +144,13 @@ export class MemoService {
         if (!this.currentUserId) {
             console.error('No user logged in');
             return null;
+        }
+
+        if (isGuestUserId(this.currentUserId)) {
+            const index = this.memos.findIndex((m) => m.id === id);
+            if (index === -1) return null;
+            this.memos[index] = { ...this.memos[index], ...updates, updatedAt: new Date() };
+            return this.memos[index];
         }
 
         const dbUpdates: any = {};
@@ -202,6 +229,11 @@ export class MemoService {
         if (!this.currentUserId) {
             console.error('No user logged in');
             return false;
+        }
+
+        if (isGuestUserId(this.currentUserId)) {
+            this.memos = this.memos.filter((m) => m.id !== id);
+            return true;
         }
 
         const { error } = await supabase
@@ -313,6 +345,8 @@ export class MemoService {
     // Load memos from Supabase
     private async loadMemos(): Promise<void> {
         if (!this.currentUserId) return;
+        // Guest memos live in memory only; loading would wipe them.
+        if (isGuestUserId(this.currentUserId)) return;
 
         try {
             const { data, error } = await supabase

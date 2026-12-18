@@ -3,6 +3,7 @@ import { Bell, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { subscriptionService } from '@/services/SubscriptionService';
 import { enableNotificationsOneTap } from '@/services/NotificationSetup';
+import { useAuth } from '@/contexts/AuthContext';
 
 // Contextual one-tap enable prompt for the dashboard home.
 //
@@ -28,13 +29,17 @@ function isSnoozed(): boolean {
 }
 
 export function NotificationPrompt() {
+  const { isGuest } = useAuth();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const evaluate = () => {
       setVisible(
-        'Notification' in window &&
+        // Demo (guest) cannot register for push (no real
+        // session), so never prompt for it there.
+        !isGuest &&
+          'Notification' in window &&
           Notification.permission === 'default' &&
           subscriptionService.getSubscriptions().length > 0 &&
           !isSnoozed()
@@ -47,9 +52,9 @@ export function NotificationPrompt() {
       window.removeEventListener('subscriptionsChanged', evaluate);
       window.removeEventListener('focus', evaluate);
     };
-  }, []);
+  }, [isGuest]);
 
-  if (!visible) return null;
+  if (isGuest || !visible) return null;
 
   const dismiss = () => {
     try {

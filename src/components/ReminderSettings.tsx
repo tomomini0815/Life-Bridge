@@ -25,6 +25,7 @@ import { SubscriptionManager } from './SubscriptionManager';
 import { ProcedureDeadlineList } from './ProcedureDeadlines';
 import { eventIdForTask, openProcedureTask } from '@/services/procedureDeepLink';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
 
 // Where the user is, so recovery steps and the "where do
 // notifications appear?" note match their actual device instead
@@ -76,6 +77,7 @@ const ANCHOR_SHORT_LABELS: Record<string, string> = {
 };
 
 export function ReminderSettings() {
+    const { isGuest } = useAuth();
     const [enabled, setEnabled] = useState(false);
     const [hasPermission, setHasPermission] = useState(false);
     const [daysBeforeDeadline, setDaysBeforeDeadline] = useState<number[]>([1, 3, 7]);
@@ -475,7 +477,9 @@ export function ReminderSettings() {
                     {/* Shown only while setup is incomplete; once
                         done it disappears and the test button moves
                         to the 通知設定 card header. */}
-                    {flowState !== 'done' && (
+                    {/* Demo (guest) cannot register for push, so the
+                        setup guide is not shown there. */}
+                    {!isGuest && flowState !== 'done' && (
                     <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
                         <div className="flex items-center gap-2 mb-1.5">
                             <Bell className="w-5 h-5 text-[#08482d] dark:text-emerald-300 shrink-0" />
@@ -729,7 +733,7 @@ export function ReminderSettings() {
                     <div className="rounded-[22px] bg-white dark:bg-slate-900 p-4 sm:p-6 border border-[#d7e2c7] dark:border-slate-800 min-w-0 overflow-hidden">
                         <div className="flex items-center justify-between gap-3 mb-5">
                             <h2 className="text-lg sm:text-xl font-bold text-[#101410] dark:text-slate-100 whitespace-nowrap">通知設定</h2>
-                            {flowState === 'done' && (
+                            {!isGuest && flowState === 'done' && (
                                 <button
                                     type="button"
                                     onClick={handleTestNotification}
@@ -748,15 +752,18 @@ export function ReminderSettings() {
                                 <div className="min-w-0">
                                     <h3 className="font-bold text-[#101410] dark:text-slate-100">リマインダーを有効にする</h3>
                                     <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400">期限が近づいたら通知を受け取る</p>
+                                    {isGuest && (
+                                        <p className="text-xs sm:text-sm text-[#5e5e61] dark:text-slate-400 mt-1"><span className="whitespace-nowrap">デモモードでは通知は使えません。</span><span className="whitespace-nowrap">ログインすると設定できます。</span></p>
+                                    )}
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => handleToggleEnabled(!enabled)}
-                                    disabled={!hasPermission}
+                                    disabled={isGuest || !hasPermission}
                                     className={cn(
                                         "relative w-14 h-8 rounded-full transition-colors shrink-0",
-                                        enabled && hasPermission ? "bg-[#08482d]" : "bg-[#d7e2c7] dark:bg-slate-700",
-                                        !hasPermission && "opacity-50 cursor-not-allowed"
+                                        enabled && hasPermission && !isGuest ? "bg-[#08482d]" : "bg-[#d7e2c7] dark:bg-slate-700",
+                                        (isGuest || !hasPermission) && "opacity-50 cursor-not-allowed"
                                     )}
                                 >
                                     <div

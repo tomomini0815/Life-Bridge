@@ -19,7 +19,7 @@ interface ChatWidgetProps {
 }
 
 export function ChatWidget({ currentContext = 'general', onSelectEvent, externalIsOpen, openTrigger }: ChatWidgetProps) {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -119,8 +119,9 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
 
     const actions = contextActions[currentContext] || contextActions.general;
 
-    // If user is logged in, load history, otherwise show greeting
-    if (user) {
+    // If user is logged in, load history, otherwise show greeting.
+    // Demo (guest) has no server history, so it gets the greeting.
+    if (user && !isGuest) {
       chatService.setUser(user.id);
       chatService.loadMessages().then(history => {
         if (history.length > 0) {
@@ -163,7 +164,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
 
     // Optional: Don't force open, but maybe show indicator if needed
     // setHasUnread(true); // Maybe too intrusive
-  }, [currentContext, user]);
+  }, [currentContext, user, isGuest]);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -180,7 +181,6 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
     setIsTyping(true);
 
     // Enforce guest limit
-    const isGuest = !user;
     if (isGuest && userMessageCount >= 1) {
       setTimeout(() => {
         const limitMsg: AiMessage = {
@@ -200,7 +200,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
       if (isContractListRequest(userMsg.content)) {
         const msg = await buildContractListMessage();
         setMessages(prev => [...prev, msg]);
-        if (user) chatService.saveMessage(msg);
+        if (user && !isGuest) chatService.saveMessage(msg);
         if (isGuest) setUserMessageCount(prev => prev + 1);
         return;
       }
@@ -208,7 +208,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
       const mode = isEmpathyMode ? 'empathy' : 'normal';
 
       // Try Gemini first if enabled
-        if (GeminiService.isEnabled()) {
+        if (!isGuest && GeminiService.isEnabled()) {
           try {
             responseContent = await GeminiService.sendMessage(
               userMsg.content,
@@ -234,7 +234,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
           actions: []
         };
         setMessages(prev => [...prev, geminiMsg]);
-        if (user) chatService.saveMessage(geminiMsg);
+        if (user && !isGuest) chatService.saveMessage(geminiMsg);
       } else {
         // Fallback to Rule-Based AI Concierge
         const response = await AiConciergeService.processMessage(
@@ -244,7 +244,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
           [...messages, userMsg]
         );
         setMessages(prev => [...prev, response]);
-        if (user) chatService.saveMessage(response);
+        if (user && !isGuest) chatService.saveMessage(response);
       }
 
       if (isGuest) {
@@ -269,7 +269,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
   };
 
   const handleClearHistory = async () => {
-    if (!user) return;
+    if (!user || isGuest) return;
 
     const confirmed = window.confirm('会話履歴をクリアしますか？この操作は取り消せません。');
     if (!confirmed) return;
@@ -416,7 +416,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
       buildContractListMessage()
         .then((msg) => {
           setMessages(prev => [...prev, msg]);
-          if (user) chatService.saveMessage(msg);
+          if (user && !isGuest) chatService.saveMessage(msg);
         })
         .finally(() => setIsTyping(false));
       return;
@@ -434,7 +434,6 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
     setIsTyping(true);
 
     // Enforce guest limit for actions as well
-    const isGuest = !user;
     if (isGuest && userMessageCount >= 1) {
       setTimeout(() => {
         const limitMsg: AiMessage = {
@@ -455,7 +454,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
         let responseContent = '';
         const mode = isEmpathyMode ? 'empathy' : 'normal';
 
-        if (GeminiService.isEnabled()) {
+        if (!isGuest && GeminiService.isEnabled()) {
           try {
             responseContent = await GeminiService.sendMessage(action, messages, currentContext, mode);
           } catch (err: any) {
@@ -474,7 +473,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
             actions: []
           };
           setMessages(prev => [...prev, aiMsg]);
-          if (user) chatService.saveMessage(aiMsg);
+          if (user && !isGuest) chatService.saveMessage(aiMsg);
         } else {
           const res = await AiConciergeService.processMessage(
             action,
@@ -483,7 +482,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
             [...messages, userMsg]
           );
           setMessages(prev => [...prev, res]);
-          if (user) chatService.saveMessage(res);
+          if (user && !isGuest) chatService.saveMessage(res);
         }
 
         if (isGuest) {
@@ -605,7 +604,7 @@ export function ChatWidget({ currentContext = 'general', onSelectEvent, external
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {user && (
+            {user && !isGuest && (
               <button
                 onClick={handleClearHistory}
                 className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white"
