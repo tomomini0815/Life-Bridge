@@ -79,29 +79,29 @@ export function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f8ef] text-[#101410] flex flex-col items-center justify-center p-5">
+    <div className="min-h-screen bg-[#f5f8ef] text-[#101410] flex flex-col items-center justify-center p-5 [@media(max-height:860px)]:py-2">
       <div className="w-full max-w-[440px]">
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5e5e61] hover:text-[#08482d] mb-6 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5e5e61] hover:text-[#08482d] mb-6 [@media(max-height:860px)]:mb-2 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           トップページへ戻る
         </button>
 
-        <div className="rounded-[28px] bg-white border border-[#d7e2c7] p-7 sm:p-9 space-y-7">
-          <div className="text-center space-y-2">
+        <div className="rounded-[28px] bg-white border border-[#d7e2c7] p-7 sm:p-9 space-y-7 [@media(max-height:860px)]:p-4 [@media(max-height:860px)]:space-y-3.5">
+          <div className="text-center space-y-2 [@media(max-height:860px)]:space-y-1">
             <div className="inline-flex items-center justify-center gap-2.5 mb-1">
-              <BrandLogoImg className="w-11 h-11 rounded-full shadow-md object-cover" />
-              <span className="font-bold text-2xl tracking-[-0.02em] text-[#08482d]">
+              <BrandLogoImg className="w-11 h-11 [@media(max-height:860px)]:w-8 [@media(max-height:860px)]:h-8 rounded-full shadow-md object-cover" />
+              <span className="font-bold text-2xl [@media(max-height:860px)]:text-xl tracking-[-0.02em] text-[#08482d]">
                 LifeBridge
               </span>
             </div>
-            <h1 className="text-xl font-bold text-[#101410] tracking-[-0.02em]">
+            <h1 className="text-xl [@media(max-height:860px)]:text-lg font-bold text-[#101410] tracking-[-0.02em]">
               アカウントを作成
             </h1>
-            <p className="text-xs text-[#5e5e61]">
+            <p className="text-xs text-[#5e5e61] [@media(max-height:860px)]:hidden">
               無料であなた専用の手続きロードマップを始めましょう
             </p>
           </div>
@@ -139,7 +139,7 @@ export function SignupPage() {
               <div className="inline-flex w-11 h-11 rounded-full bg-[#08482d] text-[#f5f8ef] items-center justify-center">
                 <Mail className="w-5 h-5" />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 [@media(max-height:860px)]:space-y-1">
                 <h3 className="text-base font-bold text-[#101410]">メールを確認してください</h3>
                 <p className="text-xs text-[#5e5e61] leading-relaxed">
                   {email} 宛に確認メールを送信しました。
@@ -156,8 +156,8 @@ export function SignupPage() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSignup} className="space-y-4">
-              <div className="space-y-1.5">
+            <form onSubmit={handleSignup} className="space-y-4 [@media(max-height:860px)]:space-y-2.5">
+              <div className="space-y-1.5 [@media(max-height:860px)]:space-y-1">
                 <Label htmlFor="email" className="text-xs font-semibold text-[#101410]">
                   メールアドレス
                 </Label>
@@ -172,7 +172,7 @@ export function SignupPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 [@media(max-height:860px)]:space-y-1">
                 <Label htmlFor="password" className="text-xs font-semibold text-[#101410]">
                   パスワード
                 </Label>
@@ -199,7 +199,7 @@ export function SignupPage() {
             </form>
           )}
 
-          <div className="space-y-4">
+          <div className="space-y-4 [@media(max-height:860px)]:space-y-2.5">
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
                 <span className="w-full border-t border-[#e4ecd8]" />
