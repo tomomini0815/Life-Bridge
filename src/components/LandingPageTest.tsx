@@ -8,6 +8,7 @@ import {
   CalendarClock,
   Check,
   Coins,
+  Minus,
   Plus,
   Scale,
   StickyNote,
@@ -701,11 +702,13 @@ export function LandingPageTest({ events, onSelectEvent, onOpenChat }: LandingPa
                         ))}
                       </span>
                       <span
-                        className={`w-8 h-8 rounded-full border border-[#d7e2c7] bg-white text-[#08482d] flex items-center justify-center shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-45 bg-[#08482d] text-white border-[#08482d]' : ''
+                        className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition-colors duration-200 ${
+                          isOpen
+                            ? 'bg-[#08482d] text-white border-[#08482d]'
+                            : 'border-[#d7e2c7] bg-white text-[#08482d]'
                         }`}
                       >
-                        <Plus className="w-4 h-4" />
+                        {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                       </span>
                     </button>
                     {isOpen && (
