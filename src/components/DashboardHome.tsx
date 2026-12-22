@@ -267,8 +267,8 @@ export function DashboardHome({
   const totalTasks = allEvents.reduce((sum, e) => sum + e.total, 0);
   const overallProgress = totalTasks > 0 ? (totalCompleted / totalTasks) * 100 : 0;
   const totalClaimedBenefits = allEvents.reduce((sum, e) => sum + e.claimedBenefits, 0);
-  const totalClaimedBenefitCount = allEvents.reduce(
-    (sum, e) => sum + e.claimedBenefitCount,
+  const totalUncheckedBenefits = allEvents.reduce(
+    (sum, e) => sum + (e.totalBenefits - e.claimedBenefits),
     0
   );
   const allUrgentTasks = allEvents
@@ -434,9 +434,9 @@ export function DashboardHome({
                 </div>
               </div>
 
-              {/* 3. 給付金（目安）: チェック済み手続きの例示額合計。
-                  実受給額ではなく、補助金・助成金の上限額は含めない。
-                  ラベルの「目安」で示し、注記行は置かない。 */}
+              {/* 3. 給付金（目安）: 大きな数字はチェック済み手続きの
+                  例示額合計、サブ行は未チェック分の合計。実受給額では
+                  なく、補助金・助成金の上限額は含めない。 */}
               <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-2 bg-[#f3e3c3] dark:bg-amber-950/35">
                 <span className="text-xs sm:text-[13px] font-semibold text-[#6e5023] dark:text-amber-200/80">
                   給付金（目安）
@@ -446,7 +446,7 @@ export function DashboardHome({
                     ¥{totalClaimedBenefits.toLocaleString()}
                   </div>
                   <p className="text-xs text-[#6e5023] dark:text-amber-200/70 mt-1">
-                    チェック済み {totalClaimedBenefitCount} 件
+                    未チェック額 ¥{totalUncheckedBenefits.toLocaleString()}
                   </p>
                 </div>
               </div>
@@ -491,6 +491,13 @@ export function DashboardHome({
               </button>
             </div>
           </section>
+
+          <p
+            className="text-[11px] leading-snug text-[#5e5e61] dark:text-slate-400 px-1"
+            style={{ marginTop: 6, marginBottom: -6 }}
+          >
+            ※給付金は人によって異なります。金額は目安です
+          </p>
 
           {/* One-tap notification enable, shown only when there
               is something to notify about and permission has
