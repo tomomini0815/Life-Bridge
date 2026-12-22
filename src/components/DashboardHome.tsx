@@ -35,9 +35,8 @@ interface DashboardHomeProps {
 }
 
 // 起業イベントの補助金・助成金タスク。benefitAmount は上限額や
-// 例示額で、審査・採択が前提のため、ホームの給付金合計には
-// 含めない（含めると未チェック分が約4,480万円膨らみ、
-// チェック1つで上限額が「獲得済み」に加算されてしまう）。
+// 例示額で、審査・採択が前提のため、ホームの給付金（目安）には
+// 含めない（チェック1つで上限額がそのまま加算されてしまう）。
 const SUBSIDY_TASK_IDS = new Set([
   'startup-13', // 小規模事業者持続化補助金
   'startup-14', // デジタル化・AI導入補助金
@@ -220,14 +219,16 @@ export function DashboardHome({
     const totalBenefits = event.tasks
       .filter((t) => t.benefitAmount && !SUBSIDY_TASK_IDS.has(t.id))
       .reduce((sum, t) => sum + (t.benefitAmount || 0), 0);
-    const claimedBenefits = event.tasks
-      .filter(
-        (t) =>
-          completed.includes(t.id) &&
-          t.benefitAmount &&
-          !SUBSIDY_TASK_IDS.has(t.id)
-      )
-      .reduce((sum, t) => sum + (t.benefitAmount || 0), 0);
+    const claimedBenefitTasks = event.tasks.filter(
+      (t) =>
+        completed.includes(t.id) &&
+        t.benefitAmount &&
+        !SUBSIDY_TASK_IDS.has(t.id)
+    );
+    const claimedBenefits = claimedBenefitTasks.reduce(
+      (sum, t) => sum + (t.benefitAmount || 0),
+      0
+    );
 
     let urgentTasks = event.tasks.filter(
       (t) =>
@@ -247,6 +248,7 @@ export function DashboardHome({
       isComplete: total > 0 && completedCount === total,
       totalBenefits,
       claimedBenefits,
+      claimedBenefitCount: claimedBenefitTasks.length,
       urgentTasks,
     };
   });
@@ -264,9 +266,11 @@ export function DashboardHome({
   const totalCompleted = allEvents.reduce((sum, e) => sum + e.completed, 0);
   const totalTasks = allEvents.reduce((sum, e) => sum + e.total, 0);
   const overallProgress = totalTasks > 0 ? (totalCompleted / totalTasks) * 100 : 0;
-  const totalPotentialBenefits = allEvents.reduce((sum, e) => sum + e.totalBenefits, 0);
   const totalClaimedBenefits = allEvents.reduce((sum, e) => sum + e.claimedBenefits, 0);
-  const remainingBenefits = totalPotentialBenefits - totalClaimedBenefits;
+  const totalClaimedBenefitCount = allEvents.reduce(
+    (sum, e) => sum + e.claimedBenefitCount,
+    0
+  );
   const allUrgentTasks = allEvents
     .filter((e) => !hiddenEvents.includes(e.id))
     .flatMap((e) =>
@@ -430,21 +434,19 @@ export function DashboardHome({
                 </div>
               </div>
 
-              {/* 3. チェック済み給付金（例示額合計。実受給額ではなく、
-                  補助金・助成金の上限額は含めない） */}
+              {/* 3. 給付金（目安）: チェック済み手続きの例示額合計。
+                  実受給額ではなく、補助金・助成金の上限額は含めない。
+                  ラベルの「目安」で示し、注記行は置かない。 */}
               <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-2 bg-[#f3e3c3] dark:bg-amber-950/35">
                 <span className="text-xs sm:text-[13px] font-semibold text-[#6e5023] dark:text-amber-200/80">
-                  チェック済み給付金
+                  給付金（目安）
                 </span>
                 <div>
                   <div className="text-xl sm:text-[26px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.03em] leading-none truncate">
                     ¥{totalClaimedBenefits.toLocaleString()}
                   </div>
-                  <p className="text-xs sm:text-[13px] text-[#8a5514] dark:text-amber-300 font-semibold mt-1">
-                    例示額合計・未チェック分 ¥{remainingBenefits.toLocaleString()}
-                  </p>
-                  <p className="text-[10px] leading-tight text-[#6e5023]/80 dark:text-amber-200/60 mt-0.5">
-                    ※実受給額ではありません（補助金の上限額は除く）
+                  <p className="text-xs text-[#6e5023] dark:text-amber-200/70 mt-1">
+                    チェック済み {totalClaimedBenefitCount} 件
                   </p>
                 </div>
               </div>
@@ -910,7 +912,7 @@ export function DashboardHome({
                         </span>
                         {stats.totalBenefits > 0 && (
                           <span className="font-semibold text-[#9a631d] dark:text-amber-300">
-                            給付金の例示額合計 ¥{stats.totalBenefits.toLocaleString()}
+                            給付金（目安）¥{stats.totalBenefits.toLocaleString()}
                           </span>
                         )}
                       </div>
