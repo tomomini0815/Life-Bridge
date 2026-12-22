@@ -35,7 +35,7 @@ interface DashboardHomeProps {
 }
 
 // 起業イベントの補助金・助成金タスク。benefitAmount は上限額や
-// 例示額で、審査・採択が前提のため、ホームの給付金（目安）には
+// 例示額で、審査・採択が前提のため、ホームのチェック済み給付金には
 // 含めない（チェック1つで上限額がそのまま加算されてしまう）。
 const SUBSIDY_TASK_IDS = new Set([
   'startup-13', // 小規模事業者持続化補助金
@@ -434,12 +434,12 @@ export function DashboardHome({
                 </div>
               </div>
 
-              {/* 3. 給付金（目安）: 大きな数字はチェック済み手続きの
+              {/* 3. チェック済み給付金: 大きな数字はチェック済み手続きの
                   例示額合計、サブ行は未チェック分の合計。実受給額では
                   なく、補助金・助成金の上限額は含めない。 */}
               <div className="p-3.5 sm:p-4 flex flex-col justify-between gap-2 bg-[#f3e3c3] dark:bg-amber-950/35">
                 <span className="text-xs sm:text-[13px] font-semibold text-[#6e5023] dark:text-amber-200/80">
-                  給付金（目安）
+                  チェック済み給付金
                 </span>
                 <div>
                   <div className="text-xl sm:text-[26px] font-bold text-[#101410] dark:text-slate-100 tracking-[-0.03em] leading-none truncate">
@@ -496,7 +496,7 @@ export function DashboardHome({
             className="text-[11px] leading-snug text-[#5e5e61] dark:text-slate-400 px-1"
             style={{ marginTop: 6, marginBottom: -6 }}
           >
-            ※給付金は人によって異なります。金額は目安です
+            ※給付金は目安で、状況や条件によって異なります。
           </p>
 
           {/* One-tap notification enable, shown only when there
@@ -919,7 +919,7 @@ export function DashboardHome({
                         </span>
                         {stats.totalBenefits > 0 && (
                           <span className="font-semibold text-[#9a631d] dark:text-amber-300">
-                            給付金（目安）¥{stats.totalBenefits.toLocaleString()}
+                            給付金 ¥{stats.totalBenefits.toLocaleString()}
                           </span>
                         )}
                       </div>
